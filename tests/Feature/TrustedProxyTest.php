@@ -1,4 +1,5 @@
 <?php
+
 use function Pest\Laravel\withServerVariables;
 
 test('trusted proxy resolves forwarded client ip, https scheme, and port', function () {
@@ -15,6 +16,19 @@ test('trusted proxy resolves forwarded client ip, https scheme, and port', funct
     expect(request()->ip())->toBe('192.168.10.55');
     expect(request()->isSecure())->toBeTrue();
     expect(request()->getPort())->toBe(8443);
+});
+
+test('trusted proxy resolves client ip across multiple trusted hops', function () {
+    config()->set('trustedproxy.proxies', ['10.250.0.0/16']);
+
+    $response = withServerVariables([
+        'REMOTE_ADDR' => '10.250.0.2',
+        'HTTP_X_FORWARDED_FOR' => '192.168.10.55, 10.250.0.9',
+        'HTTP_X_FORWARDED_PROTO' => 'https',
+    ])->get('/up');
+
+    $response->assertOk();
+    expect(request()->ip())->toBe('192.168.10.55');
 });
 
 test('untrusted proxy ignores forwarded client ip and https scheme', function () {
@@ -37,6 +51,7 @@ test('trusted proxy ignores untrusted forwarded host header', function () {
     $response = withServerVariables([
         'REMOTE_ADDR' => '10.250.0.2',
         'HTTP_X_FORWARDED_HOST' => 'evil.example',
+        'HTTP_X_FORWARDED_PREFIX' => '/spoofed',
     ])->get('http://bpr.internal/up');
 
     $response->assertOk();
@@ -56,3 +71,31 @@ test('null trusted proxies leaves direct client ip untouched', function () {
     expect(request()->ip())->toBe('192.168.10.20');
     expect(request()->isSecure())->toBeFalse();
 });
+
+test('trustedproxy config parses empty, wildcard, and cidr list values cleanly', function (string $envValue, array|string|null $expected) {
+    $previous = getenv('TRUSTED_PROXIES');
+
+    putenv("TRUSTED_PROXIES={$envValue}");
+    $_ENV['TRUSTED_PROXIES'] = $envValue;
+    $_SERVER['TRUSTED_PROXIES'] = $envValue;
+
+    try {
+        /** @var array{proxies: array<int, string>|string|null} $loaded */
+        $loaded = require config_path('trustedproxy.php');
+        expect($loaded['proxies'])->toBe($expected);
+    } finally {
+        if ($previous === false) {
+            putenv('TRUSTED_PROXIES');
+            unset($_ENV['TRUSTED_PROXIES'], $_SERVER['TRUSTED_PROXIES']);
+        } else {
+            putenv("TRUSTED_PROXIES={$previous}");
+            $_ENV['TRUSTED_PROXIES'] = $previous;
+            $_SERVER['TRUSTED_PROXIES'] = $previous;
+        }
+    }
+})->with([
+    'empty string' => ['', null],
+    'whitespace only' => ['   ', null],
+    'wildcard' => ['*', '*'],
+    'comma separated cidrs' => ['172.28.0.0/24, 10.250.0.0/16 ,', ['172.28.0.0/24', '10.250.0.0/16']],
+]);

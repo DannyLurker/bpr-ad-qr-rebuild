@@ -23,6 +23,13 @@ if [ -s /etc/ssl/bank/bank-api-ca.crt ]; then
     update-ca-certificates
 fi
 
+# Bridge php-fpm logs from non-root appuser back to container stderr for Docker json-file logging
+FIFO_LOG="/tmp/php-fpm.stderr"
+rm -f "${FIFO_LOG}"
+mkfifo "${FIFO_LOG}"
+chown appuser:appuser "${FIFO_LOG}"
+cat <> "${FIFO_LOG}" >&2 &
+
 # Deliberately do NOT run database migrations on container boot.
 # Drop privileges from root to appuser and replace PID 1 with php-fpm.
 exec su-exec appuser "$@"
