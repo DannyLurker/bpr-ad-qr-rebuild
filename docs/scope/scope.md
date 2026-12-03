@@ -53,9 +53,9 @@ spec [0001](../specs/0001-docker-nginx-lan-https.md)
 
 - [x] Design it (spec): `/architect docker & nginx setup`
 - [ ] Build it: `/develop docker & nginx setup`
-    - [ ] Multi stage Dockerfiles for `app` and `nginx`, PHP FPM tuning, and container entrypoint (`AC-1`, `AC-7`, `AC-8`)
-    - [ ] Laravel `TrustProxies` cached config, SSR env toggle, and `.env.docker.example` setup (`AC-2`, `AC-5`, `AC-7`)
-    - [ ] Nginx HTTPS TLS 1.2/1.3, FastCGI IP forwarding, security headers, and `compose.yaml` healthcheck stack (`AC-1`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
+    - [x] Multi stage Dockerfiles for `app` and `nginx`, PHP FPM tuning, and container entrypoint (`AC-1`, `AC-7`, `AC-8`)
+    - [x] Laravel `TrustProxies` cached config, SSR env toggle, and `.env.docker.example` setup (`AC-2`, `AC-5`, `AC-7`)
+    - [x] Nginx HTTPS TLS 1.2/1.3, FastCGI IP forwarding, security headers, and `compose.yaml` healthcheck stack (`AC-1`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
     - [ ] OpenSSL CA and SAN cert script plus `compose.dev.yaml` Vite HMR HTTPS override (`AC-2`, `AC-3`)
 - [ ] Verify it: `/check verify docker & nginx setup`
 - [ ] Test it: `/test docker & nginx setup`
