@@ -1,0 +1,39 @@
+# Git & IDE
+.git
+.gitignore
+.github
+.vscode
+.idea
+
+# Secrets & Private Certificates (AC-3)
+.env
+.env.*
+!.env.example
+ca.key
+**/ca.key
+*.key
+**/*.key
+*.pem
+*.p12
+
+# Dependencies & Build Artifacts (rebuilt cleanly inside stages)
+node_modules
+vendor
+public/build
+public/hot
+
+# Runtime Storage & Caches
+storage/logs/*
+!storage/logs/.gitkeep
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/public/*
+bootstrap/cache/*.php
+
+# Tests & Local Tooling
+tests
+phpunit.xml
+docker-compose*.yml
+Dockerfile*
+*.log

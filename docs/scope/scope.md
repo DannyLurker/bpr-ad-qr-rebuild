@@ -9,26 +9,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                      | Phase      | Status   |
-| --- | -------------------------------------------- | ---------- | -------- |
-| A   | Starter kit & auth base                      | Existing   | existing |
-| 1   | Coding standards & tooling                   | Foundation | planned  |
-| 2   | Docker & Nginx LAN HTTPS setup               | Foundation | planned  |
-| 3   | Core data model & migrations                 | Foundation | planned  |
-| 4   | API contract & response envelope             | Foundation | planned  |
-| 5   | Master data BFF bridge                       | Foundation | planned  |
-| 6   | RBAC, closed auth & session security         | Foundation | planned  |
-| 7   | Indonesian UI & kiosk design system          | Foundation | planned  |
-| 8   | Single QR generator & PDF sheet              | Slice 1    | planned  |
-| 9   | Lobby device lock, full screen & admin exit  | Slice 1    | planned  |
-| 10  | Kiosk QR scan, account entry & PIN gate      | Slice 1    | planned  |
-| 11  | Deposit & withdrawal slip & thermal print    | Slice 1    | planned  |
-| 12  | Bulk QR upload & batch PDF export            | Slice 2    | planned  |
-| 13  | Customer balance lookup & PIN reset          | Slice 2    | planned  |
-| 14  | Settings & lobby device session control      | Slice 3    | planned  |
-| 15  | Admin CRUD & forced password reset           | Slice 3    | planned  |
-| 16  | Activity & transaction log viewers           | Slice 3    | planned  |
-| 17  | Printer & master API health diagnostics      | Slice 3    | planned  |
+| #   | Feature                                     | Phase      | Status      |
+| --- | ------------------------------------------- | ---------- | ----------- |
+| A   | Starter kit & auth base                     | Existing   | existing    |
+| 1   | Coding standards & tooling                  | Foundation | done        |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | in-progress |
+| 3   | Core data model & migrations                | Foundation | planned     |
+| 4   | API contract & response envelope            | Foundation | planned     |
+| 5   | Master data BFF bridge                      | Foundation | planned     |
+| 6   | RBAC, closed auth & session security        | Foundation | planned     |
+| 7   | Indonesian UI & kiosk design system         | Foundation | planned     |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | planned     |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
+| 14  | Settings & lobby device session control     | Slice 3    | planned     |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
 
 ## Existing context
 
@@ -38,19 +38,29 @@ Laravel, Inertia v3, Vue 3, TypeScript, Fortify auth scaffolding, and `shadcn-vu
 
 ## Foundations
 
-### 1. Coding standards & tooling
+### 1. Coding standards & tooling · done
 
 Capture repository conventions in `AGENTS.md`, and verify linting, static analysis, type checking, and tests run clean before building new slices.
 **Done when:** `AGENTS.md` reflects real project conventions and Pint, PHPStan, `vue-tsc`, `vp check`, and Pest pass cleanly.
 
-- [ ] Capture conventions + tooling: `/audit`
+- [x] Capture conventions + tooling: `/audit`
 
-### 2. Docker & Nginx LAN HTTPS setup · needs a decision
+### 2. Docker & Nginx LAN HTTPS setup · in-progress
 
 Package the application, MySQL database, and Nginx reverse proxy in Docker for private LAN cable deployment (never publicly hosted), serving HTTPS for camera QR scanning and forwarding `X-Forwarded-For` and `X-Real-IP` headers cleanly.
 **Done when:** the Docker Compose stack boots on the local LAN over HTTPS, Laravel resolves client device IPs accurately behind Nginx, and the container can reach LAN thermal printers.
+spec [0001](../specs/0001-docker-nginx-lan-https.md)
 
-- [ ] Design it (spec): `/architect docker & nginx setup`
+- [x] Design it (spec): `/architect docker & nginx setup`
+- [ ] Build it: `/develop docker & nginx setup`
+    - [ ] Multi stage Dockerfiles for `app` and `nginx`, PHP FPM tuning, and container entrypoint (`AC-1`, `AC-7`, `AC-8`)
+    - [ ] Laravel `TrustProxies` cached config, SSR env toggle, and `.env.docker.example` setup (`AC-2`, `AC-5`, `AC-7`)
+    - [ ] Nginx HTTPS TLS 1.2/1.3, FastCGI IP forwarding, security headers, and `compose.yaml` healthcheck stack (`AC-1`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
+    - [ ] OpenSSL CA and SAN cert script plus `compose.dev.yaml` Vite HMR HTTPS override (`AC-2`, `AC-3`)
+- [ ] Verify it: `/check verify docker & nginx setup`
+- [ ] Test it: `/test docker & nginx setup`
+- [ ] Review it (fresh model): `/check review docker & nginx setup`
+- [ ] Document it: `/document docker & nginx setup`
 
 ### 3. Core data model & migrations · needs a decision
 
@@ -170,6 +180,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Dot matrix receipt printer driver**: raw text ESC/P or ESC/POS driver behind `ReceiptPrinterInterface` for Version 2 hardware · needs a decision
 - **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision
 - **Staff two factor & passkey login**: optional two factor authentication or passkeys for Admin and Super Admin accounts · needs a decision
+- **Self hosted offline Instrument Sans font**: bundle font assets locally instead of fetching from fonts.bunny.net if fully offline `docker build` inside branches becomes required (from spec 0001)
 
 ## Legend
 

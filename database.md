@@ -1,9 +1,3 @@
-enum user_role {
-super_admin
-admin
-lobby_device
-}
-
 enum termination_reason {
 remote_admin
 kiosk_exit_modal
@@ -16,19 +10,21 @@ deposit
 withdrawal
 }
 
-enum actor_role {
-super_admin
-admin
-lobby_device
-system
+Table roles [headercolor: #175e7a] {
+id bigint [ pk, increment, not null ]
+code varchar(50) [ not null, unique, note: 'super_admin, admin, lobby_device' ]
+name varchar(100) [ not null ]
+description varchar(255)
+created_at timestamp [ not null, default: `CURRENT_TIMESTAMP` ]
+updated_at timestamp [ not null, default: `CURRENT_TIMESTAMP` ]
 }
 
 Table users [headercolor: #175e7a] {
 id bigint [ pk, increment, not null ]
+role_id bigint [ not null ]
 name varchar(150) [ not null ]
 email varchar(255) [ not null, unique ]
 password varchar(255) [ not null ]
-role user_role [ not null ]
 is_active boolean [ not null, default: true ]
 must_change_password boolean [ not null, default: false ]
 password_changed_at timestamp
@@ -40,7 +36,7 @@ updated_at timestamp [ not null, default: `CURRENT_TIMESTAMP` ]
 deleted_at timestamp
 
     indexes {
-    	(role, is_active) [ name: 'idx_users_role_active' ]
+    	(role_id, is_active) [ name: 'idx_users_role_active' ]
     }
 
 }
@@ -48,7 +44,7 @@ deleted_at timestamp
 Table activity_logs [headercolor: #555555] {
 id bigint [ pk, increment, not null ]
 actor_user_id bigint
-actor_role actor_role
+actor_role_id bigint [ note: 'NULL when action is performed by system' ]
 lobby_device_id bigint
 action varchar(100) [ not null ]
 target_type varchar(100)
@@ -71,7 +67,7 @@ id bigint [ pk, increment, not null ]
 idempotency_key varchar(64) [ not null, unique ]
 lobby_device_id bigint [ not null ]
 lobby_session_id bigint
-account_owner_name varchar(50)
+account_owner_name varchar(150)
 initiator_phone_number varchar(50)
 cif varchar(50) [ not null ]
 transaction_type transaction_type [ not null ]
@@ -150,6 +146,10 @@ updated_by bigint
 updated_at timestamp [ not null, default: `CURRENT_TIMESTAMP` ]
 }
 
+Ref fk_users_role_id_roles {
+users.role_id > roles.id [ delete: restrict, update: no action ]
+}
+
 Ref fk_users_created_by_users {
 users.created_by > users.id [ delete: set null, update: no action ]
 }
@@ -192,6 +192,10 @@ transaction_logs.lobby_session_id > lobby_device_sessions.id [ delete: set null,
 
 Ref fk_activity_logs_actor_user_id_users {
 activity_logs.actor_user_id > users.id [ delete: set null, update: no action ]
+}
+
+Ref fk_activity_logs_actor_role_id_roles {
+activity_logs.actor_role_id > roles.id [ delete: set null, update: no action ]
 }
 
 Ref fk_activity_logs_lobby_device_id_lobby_devices {
