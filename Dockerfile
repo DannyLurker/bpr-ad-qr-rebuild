@@ -32,7 +32,7 @@ FROM php:8.4-cli-alpine AS assets
 WORKDIR /app
 
 RUN apk add --no-cache nodejs npm \
-    && npm install -g pnpm
+    && npm install -g pnpm@12
 
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
@@ -50,8 +50,7 @@ RUN mkdir -p \
     php artisan package:discover --ansi \
     && APP_ENV=production \
     APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-    php artisan wayfinder:generate \
-    && pnpm run build
+    pnpm run build
 
 
 # Stage 3: App Runtime (php:8.4-fpm-alpine + su-exec + appuser)
@@ -100,9 +99,9 @@ RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
     && chmod +x /usr/local/bin/entrypoint.sh
 
 # Copy application source, Composer vendor, and built Vite assets
-COPY --chown=appuser:appuser . .
-COPY --from=composer --chown=appuser:appuser /app/vendor ./vendor
-COPY --from=assets --chown=appuser:appuser /app/public/build ./public/build
+COPY . .
+COPY --from=composer /app/vendor ./vendor
+COPY --from=assets /app/public/build ./public/build
 
 # Regenerate package manifest for production-only packages
 RUN mkdir -p \

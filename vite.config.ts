@@ -6,6 +6,14 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
+const dockerDev = process.env.VITE_DOCKER_DEV === 'true';
+const devOrigin =
+    process.env.VITE_ORIGIN ||
+    (dockerDev ? process.env.APP_URL || 'https://localhost' : undefined);
+const hmrClientPort =
+    process.env.VITE_HMR_CLIENT_PORT ||
+    (dockerDev ? process.env.APP_HTTPS_PORT || '443' : undefined);
+
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
@@ -32,12 +40,10 @@ export default defineConfig({
         }),
     ]),
     server: {
-        ...(process.env.VITE_ORIGIN ? { origin: process.env.VITE_ORIGIN } : {}),
-        ...(process.env.VITE_DOCKER_DEV === 'true'
-            ? { allowedHosts: true }
-            : {}),
+        ...(devOrigin ? { origin: devOrigin } : {}),
+        ...(dockerDev ? { allowedHosts: true } : {}),
         ...(process.env.VITE_HMR_PROTOCOL ||
-        process.env.VITE_HMR_CLIENT_PORT ||
+        hmrClientPort ||
         process.env.VITE_HMR_PATH ||
         process.env.VITE_HMR_HOST
             ? {
@@ -45,11 +51,9 @@ export default defineConfig({
                       ...(process.env.VITE_HMR_PROTOCOL
                           ? { protocol: process.env.VITE_HMR_PROTOCOL }
                           : {}),
-                      ...(process.env.VITE_HMR_CLIENT_PORT
+                      ...(hmrClientPort
                           ? {
-                                clientPort: Number(
-                                    process.env.VITE_HMR_CLIENT_PORT,
-                                ),
+                                clientPort: Number(hmrClientPort),
                             }
                           : {}),
                       ...(process.env.VITE_HMR_PATH

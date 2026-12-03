@@ -22,7 +22,10 @@ docker/certs/
 node_modules
 vendor
 public/build
+public/fonts-manifest.dev.json
 public/hot
+database/*.sqlite
+database/*.sqlite*
 
 # Runtime Storage & Caches
 storage/logs/*
@@ -36,6 +39,7 @@ bootstrap/cache/*.php
 # Tests & Local Tooling
 tests
 phpunit.xml
+compose*.yaml
 docker-compose*.yml
 Dockerfile*
 *.log

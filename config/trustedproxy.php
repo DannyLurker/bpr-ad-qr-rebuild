@@ -13,6 +13,8 @@ if (is_string($proxies)) {
             static fn (string $proxy): bool => $proxy !== '',
         ));
     }
+} else {
+    $proxies = null;
 }
 
 return [

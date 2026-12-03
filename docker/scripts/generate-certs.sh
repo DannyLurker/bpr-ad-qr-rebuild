@@ -20,11 +20,19 @@ while [ "$#" -gt 0 ]; do
             shift
             ;;
         --ip)
-            ARG_LAN_IP="${2:-}"
+            if [ "$#" -lt 2 ] || [ -z "${2}" ]; then
+                echo "Error: --ip requires a non-empty IP address." >&2
+                exit 1
+            fi
+            ARG_LAN_IP="$2"
             shift 2
             ;;
         --hostname)
-            ARG_LAN_HOSTNAME="${2:-}"
+            if [ "$#" -lt 2 ] || [ -z "${2}" ]; then
+                echo "Error: --hostname requires a non-empty hostname." >&2
+                exit 1
+            fi
+            ARG_LAN_HOSTNAME="$2"
             shift 2
             ;;
         -h|--help)
