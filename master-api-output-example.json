@@ -1,0 +1,46 @@
+{
+    "status": {
+        "code": "000",
+        "message": "Success"
+    },
+    "diterima": {
+        "user_id": "ad174",
+        "kode": "212",
+        "nomor": "<no cif>"
+    },
+    "balasan": [
+        {
+            "kdunit": "100",
+            "produk": "T",
+            "norek": "<no_rek>",
+            "cif": "000655",
+            "nama_cif": "gab",
+            "nama_rek": "",
+            "nama_rekening": "gab",
+            "tanggal_buka": "2014-06-05",
+            "saldo": "123123.00"
+        },
+        {
+            "kdunit": "100",
+            "produk": "D",
+            "norek": "<no_rek>",
+            "cif": "000655",
+            "nama_cif": "gab",
+            "nama_rek": "",
+            "nama_rekening": "gab",
+            "tanggal_buka": "2026-11-09",
+            "saldo": "123123.00"
+        },
+        {
+            "kdunit": "100",
+            "produk": "D",
+            "norek": "<no_rek>",
+            "cif": "000655",
+            "nama_cif": "gab",
+            "nama_rek": "",
+            "nama_rekening": "gab",
+            "tanggal_buka": "2026-11-11",
+            "saldo": "123123.00"
+        }
+    ]
+}

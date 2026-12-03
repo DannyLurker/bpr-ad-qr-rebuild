@@ -1,0 +1,195 @@
+# Scope: BPR QR Scanner & Banking Transaction Slip App
+
+An internal bank lobby application where customers scan encrypted QR codes or type their account number, verify a 6 digit PIN, and print deposit or withdrawal slips on thermal printers while staff manage QR sheets, balances, PIN resets, and kiosk sessions from a secured back office. Built for bank lobby kiosk stations, operational Admin staff, and Super Admin governance accessed over a private LAN cable network.
+
+**Build approach:** Tracer Bullet (vertical slices built end to end through database, BFF routes, OpenAPI contract, Vue interface, and audit logs so each slice works as it lands).
+**Workflow:** GA (after `/develop`, run `/check verify`, `/test`, a fresh model `/check review`, then `/document`). The project default level of rigor for banking security and privacy. `/architect` is the recommended first stop for a feature with a real decision, and you can skip anything you already know how to build. Any feature can carry its own tag (such as `· Prototype` or `· Beta`) to do more or less.
+
+_These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
+
+## At a glance
+
+| #   | Feature                                      | Phase      | Status   |
+| --- | -------------------------------------------- | ---------- | -------- |
+| A   | Starter kit & auth base                      | Existing   | existing |
+| 1   | Coding standards & tooling                   | Foundation | planned  |
+| 2   | Docker & Nginx LAN HTTPS setup               | Foundation | planned  |
+| 3   | Core data model & migrations                 | Foundation | planned  |
+| 4   | API contract & response envelope             | Foundation | planned  |
+| 5   | Master data BFF bridge                       | Foundation | planned  |
+| 6   | RBAC, closed auth & session security         | Foundation | planned  |
+| 7   | Indonesian UI & kiosk design system          | Foundation | planned  |
+| 8   | Single QR generator & PDF sheet              | Slice 1    | planned  |
+| 9   | Lobby device lock, full screen & admin exit  | Slice 1    | planned  |
+| 10  | Kiosk QR scan, account entry & PIN gate      | Slice 1    | planned  |
+| 11  | Deposit & withdrawal slip & thermal print    | Slice 1    | planned  |
+| 12  | Bulk QR upload & batch PDF export            | Slice 2    | planned  |
+| 13  | Customer balance lookup & PIN reset          | Slice 2    | planned  |
+| 14  | Settings & lobby device session control      | Slice 3    | planned  |
+| 15  | Admin CRUD & forced password reset           | Slice 3    | planned  |
+| 16  | Activity & transaction log viewers           | Slice 3    | planned  |
+| 17  | Printer & master API health diagnostics      | Slice 3    | planned  |
+
+## Existing context
+
+### A. Starter kit & auth base · existing
+
+Laravel, Inertia v3, Vue 3, TypeScript, Fortify auth scaffolding, and `shadcn-vue` UI components already in the repository. code in `app/`, `resources/js/`
+
+## Foundations
+
+### 1. Coding standards & tooling
+
+Capture repository conventions in `AGENTS.md`, and verify linting, static analysis, type checking, and tests run clean before building new slices.
+**Done when:** `AGENTS.md` reflects real project conventions and Pint, PHPStan, `vue-tsc`, `vp check`, and Pest pass cleanly.
+
+- [ ] Capture conventions + tooling: `/audit`
+
+### 2. Docker & Nginx LAN HTTPS setup · needs a decision
+
+Package the application, MySQL database, and Nginx reverse proxy in Docker for private LAN cable deployment (never publicly hosted), serving HTTPS for camera QR scanning and forwarding `X-Forwarded-For` and `X-Real-IP` headers cleanly.
+**Done when:** the Docker Compose stack boots on the local LAN over HTTPS, Laravel resolves client device IPs accurately behind Nginx, and the container can reach LAN thermal printers.
+
+- [ ] Design it (spec): `/architect docker & nginx setup`
+
+### 3. Core data model & migrations · needs a decision
+
+Translate `database.md` into MySQL migrations, constraints, indexes, models, factories, and seeders covering `users`, `settings`, `lobby_devices`, `lobby_device_sessions`, `customer_pins`, `transaction_logs`, and `activity_logs`.
+**Done when:** migrations run cleanly on a fresh database, the single row `settings` constraint and unique locks hold, and seeders provide initial Super Admin and settings defaults.
+
+- [ ] Design it (spec): `/architect core data model`
+
+### 4. API contract & response envelope · needs a decision
+
+Establish the single source OpenAPI 3.x specification, typed frontend request helpers, and shared Laravel `ApiResponse` trait so every `web.php` JSON endpoint returns one consistent success and error shape.
+**Done when:** the OpenAPI document validates cleanly, frontend types match backend payloads, and all JSON responses use the `ApiResponse` envelope.
+
+- [ ] Design it (spec): `/architect api contract`
+
+### 5. Master data BFF bridge · needs a decision
+
+Route all bank customer lookups strictly through Laravel `web.php` behind `MasterDataClientInterface`, supporting CIF and account number lookups across a `mock` driver matching `master-api-output-example.json` and a live `http` driver ready for cutover.
+**Done when:** the frontend never contacts the bank server directly, the mock driver covers valid, multi account, account number, and missing customer cases, and role based filtering strips sensitive fields before PIN verification.
+
+- [ ] Design it (spec): `/architect master data bridge`
+
+### 6. RBAC, closed auth & session security · needs a decision
+
+Disable starter kit public signup and email verification, isolate `web.php` routes by role (`super_admin`, `admin`, `lobby_device`), trust Nginx proxy headers for client IPs, and enforce `must_change_password` guards on login.
+**Done when:** public registration is unreachable, every route enforces role middleware, forced password change blocks all other pages until updated, and logins record client IP in `activity_logs`.
+
+- [ ] Design it (spec): `/architect rbac & closed auth`
+
+### 7. Indonesian UI & kiosk design system · needs a decision
+
+Generate the base visual design using Wonder Design MCP, define Indonesian interface copy rules, establish source owned `shadcn-vue` and `Vue Bits` component conventions, set large touch target ergonomics for lobby kiosks, and build shared layouts for back office and kiosk screens.
+**Done when:** `design.md` and the Wonder Design MCP base design cover typography, colors, Indonesian labels, and touch accessibility rules, and base back office and kiosk layouts render cleanly.
+
+- [ ] Design it (spec): `/architect ui foundation`
+
+## Slice 1: Core QR to thermal slip thread
+
+### 8. Single QR generator & PDF sheet · needs a decision
+
+Let Admin and Super Admin validate a single customer CIF via the BFF, preview a QR encoding an encrypted `/receipt-generator` redirect token without plaintext PII, and download it as a formatted PDF.
+**Done when:** an Admin can validate a CIF, preview its encrypted QR, download a clean PDF without leaving unauthenticated files in `public/`, and record both actions in `activity_logs`.
+
+- [ ] Design it (spec): `/architect single qr generator`
+
+### 9. Lobby device lock, full screen & admin exit · needs a decision
+
+Restrict each Lobby Device account to one active session, enforce browser full screen on `/receipt-generator` with a blocking overlay, disable self logout, and provide a 3 click bottom left Admin Exit Modal.
+**Done when:** duplicate Lobby Device logins are rejected, exiting full screen blocks kiosk interaction, and valid Admin credentials on the hidden exit modal terminate the session, log the exit, and return to login.
+
+- [ ] Design it (spec): `/architect lobby device lock`
+
+### 10. Kiosk QR scan, account entry & PIN gate · needs a decision
+
+Accept either encrypted CIF redirect URLs (camera scanner, keyboard wedge barcode reader, or manual URL input) or a directly typed customer account number on `/receipt-generator`, strip URL tokens, validate without leaking PII, verify 6 digit PINs (starting from 6 digit CIF `temp_pin` and forcing a PIN change), and enforce failure lockouts.
+**Done when:** scanning a QR or typing a valid account number opens the PIN gate with zero PII leaked beforehand, first time or reset customers must set a new 6 digit PIN, and consecutive failures trigger lockout.
+
+- [ ] Design it (spec): `/architect kiosk entry & pin gate`
+
+### 11. Deposit & withdrawal slip & thermal print · needs a decision
+
+Let PIN verified customers choose Deposit (`Slip Setoran`) or Withdrawal (`Slip Penarikan`), validate all Indonesian slip fields and `terbilang` server side, print raw ESC/POS bytes over TCP port 9100 via `ReceiptPrinterInterface`, log `transaction_logs` with `idempotency_key`, and wipe customer state after print or idle timeout.
+**Done when:** submitting a valid slip prints once on the thermal printer even on double clicks, records `transaction_logs` and `activity_logs`, handles printer errors clearly for retry, and clears customer data while keeping the kiosk logged in.
+
+- [ ] Design it (spec): `/architect deposit & withdrawal slip`
+
+## Slice 2: Bulk QR & customer PIN operations
+
+### 12. Bulk QR upload & batch PDF export · needs a decision
+
+Let Admin and Super Admin upload a comma separated `.txt` file of CIFs, sanitize and deduplicate entries, display valid versus missing CIFs, and download a combined DomPDF QR sheet securely.
+**Done when:** uploading a `.txt` batch validates file limits and each CIF against the BFF, clearly separates valid and failed entries, exports a clean multi QR PDF, and logs the batch action.
+
+- [ ] Design it (spec): `/architect bulk qr upload`
+
+### 13. Customer balance lookup & PIN reset · needs a decision
+
+Let Admin and Super Admin look up read only customer balances via the BFF (logging every view) and reset forgotten or locked customer PINs to a random temporary PIN without staff ever viewing or picking custom PINs.
+**Done when:** balance lookups show read only account details and log each view in `activity_logs`, and PIN resets clear lockouts into a forced `temp_pin` state resolved safely on the next kiosk scan.
+
+- [ ] Design it (spec): `/architect balance lookup & pin reset`
+
+## Slice 3: Governance, diagnostics & audit viewers
+
+### 14. Settings & lobby device session control · needs a decision
+
+Let Super Admin manage the single row `settings` configuration and provision `lobby_devices` within `max_lobby_devices`, while Admin and Super Admin monitor active kiosk sessions and remotely terminate stuck devices.
+**Done when:** creating a Lobby Device past `max_lobby_devices` fails cleanly, active sessions display device IP and activity times, and remote termination revokes the kiosk session and unlocks the account.
+
+- [ ] Design it (spec): `/architect settings & session control`
+
+### 15. Admin CRUD & forced password reset · needs a decision
+
+Let Super Admin create, edit, deactivate, or delete Admin and Lobby Device accounts, set temporary passwords that trigger `must_change_password` and invalidate active sessions, and protect the last active Super Admin.
+**Done when:** Super Admin manages accounts cleanly, password resets revoke active sessions and force a password update on next login, and deleting or demoting the last Super Admin is blocked.
+
+- [ ] Design it (spec): `/architect admin crud & password reset`
+
+### 16. Activity & transaction log viewers · needs a decision
+
+Provide searchable and filterable back office tables for `transaction_logs` and `activity_logs` by date, actor, action, CIF, and Lobby Device while guaranteeing zero sensitive secrets ever appear in logs.
+**Done when:** staff can filter operational and transaction logs accurately in Indonesian UI tables and automated checks confirm no passwords, PINs, or exit credentials are ever logged or returned.
+
+- [ ] Design it (spec): `/architect log viewers`
+
+### 17. Printer & master API health diagnostics · needs a decision
+
+Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action.
+**Done when:** staff can inspect live or mock bank API health and send a thermal test slip from the back office with clear Indonesian error feedback when unreachable.
+
+- [ ] Design it (spec): `/architect health diagnostics`
+
+## Deferred
+
+Out of scope for the current build pass, kept so the plan stays honest.
+
+- **Dot matrix receipt printer driver**: raw text ESC/P or ESC/POS driver behind `ReceiptPrinterInterface` for Version 2 hardware · needs a decision
+- **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision
+- **Staff two factor & passkey login**: optional two factor authentication or passkeys for Admin and Super Admin accounts · needs a decision
+
+## Legend
+
+**The decision box.** Every feature with a real design choice carries one sub task whose label ends with `(spec)`. Skills locate that decision box by its `(spec)` suffix. Every other box is an execution box and `/architect` never ticks one.
+
+**Feature lifecycle**: the scope updates as a feature moves through each stage:
+
+| State                        | Set by                                         | The feature shows                                                                                                                                                                     |
+| ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `planned` · needs a decision | `/scope`                                       | one box: `Design it (spec): /architect <feature>`                                                                                                                                     |
+| `in-progress` (designed)     | `/architect` at spec capture                   | `Design it` ticked; spec linked; `Build it: /develop <feature>` with 2 to 5 milestones; `Verify it`, `Test it`, `Review it`, and `Document it` boxes per tier                         |
+| `in-progress` (building)     | `/develop`                                     | milestone boxes tick one by one; code pointer filled                                                                                                                                  |
+| `in-progress` (verified)     | `/check verify`                                | `Build it` and milestones ticked; `Verify it` ticked                                                                                                                                  |
+| `done`                       | you, when you decide it is; `/sync` reconciles | completed boxes ticked, skipped ones marked skipped; at `GA` tier, `/test` (after `/develop` and `/check verify`, followed by `/check review` and `/document`) closes the build chain |
+
+- **Next step** is always the first unticked box.
+- **needs a decision** means run `/architect` first; otherwise start with `/develop` (or `/audit` for coding standards and tooling). The tag drops once the spec is captured.
+- **Atomic build tasks live in the spec `## Build plan`, not here**: the scope carries only the milestone rollup.
+- **Status** moves from `planned` to `in-progress` to `done`, alongside `existing` (already in the repository before this workflow) and `dropped` (removed from scope, kept for history).
+- **Approach tag** beside a heading (such as `· Facade`) overrides the project default for that feature; no tag inherits it.
+- **Workflow tier tag** beside a heading (such as `· Beta` or `· Prototype`) sets that feature's rigor above or below the project default; no tag inherits `GA`.
+- **Workflow** (header line) is the project default: **Prototype** runs `/develop` only; **Alpha** adds `/check verify`; **Beta** adds `/test`; **GA** adds `/check review` and `/document`. A feature built on an unratified (`Assumed`) spec stays flagged until ratified, without blocking `done`.
+- **Pointer line** (`spec <n> · code in <path>`): the spec link added by `/architect`, and the code path added by `/develop`.
