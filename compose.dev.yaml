@@ -1,0 +1,60 @@
+x-logging: &default-logging
+    driver: json-file
+    options:
+        max-size: '10m'
+        max-file: '5'
+
+services:
+    app:
+        environment:
+            INERTIA_SSR_ENABLED: 'false'
+        volumes:
+            - .:/var/www/html
+            - app_storage:/var/www/html/storage
+            - ./.env.docker:/var/www/html/.env:ro
+            - ${BANK_API_CA_CERT:-./docker/php/empty-ca.crt}:/etc/ssl/bank/bank-api-ca.crt:ro
+
+    nginx:
+        volumes:
+            - ./docker/certs:/etc/nginx/certs:ro
+            - ./public:/var/www/html/public:ro
+            - ./docker/nginx/dev-vite.conf:/etc/nginx/snippets/dev-vite.conf:ro
+        depends_on:
+            app:
+                condition: service_healthy
+            vite:
+                condition: service_started
+
+    vite:
+        build:
+            context: .
+            dockerfile: Dockerfile
+            target: assets
+        working_dir: /var/www/html
+        restart: unless-stopped
+        env_file:
+            - path: .env.docker
+              required: false
+        environment:
+            TZ: ${TZ:-Asia/Jakarta}
+            INERTIA_SSR_ENABLED: 'false'
+            VITE_DOCKER_DEV: 'true'
+            VITE_ORIGIN: ${APP_URL:-https://localhost}
+            VITE_HMR_PROTOCOL: wss
+            VITE_HMR_CLIENT_PORT: ${APP_HTTPS_PORT:-443}
+            VITE_HMR_PATH: /__vite_hmr
+            VITE_USE_POLLING: ${VITE_USE_POLLING:-true}
+        volumes:
+            - .:/var/www/html
+            - vite_node_modules:/var/www/html/node_modules
+            - ./.env.docker:/var/www/html/.env:ro
+        command:
+            - sh
+            - -c
+            - '[ -d node_modules/.pnpm ] || pnpm install --frozen-lockfile; exec pnpm run dev -- --host 0.0.0.0 --port 5173'
+        networks:
+            - app_net
+        logging: *default-logging
+
+volumes:
+    vite_node_modules:

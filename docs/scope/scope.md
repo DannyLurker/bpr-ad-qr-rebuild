@@ -49,14 +49,14 @@ Capture repository conventions in `AGENTS.md`, and verify linting, static analys
 
 Package the application, MySQL database, and Nginx reverse proxy in Docker for private LAN cable deployment (never publicly hosted), serving HTTPS for camera QR scanning and forwarding `X-Forwarded-For` and `X-Real-IP` headers cleanly.
 **Done when:** the Docker Compose stack boots on the local LAN over HTTPS, Laravel resolves client device IPs accurately behind Nginx, and the container can reach LAN thermal printers.
-spec [0001](../specs/0001-docker-nginx-lan-https.md)
+spec [0001](../specs/0001-docker-nginx-lan-https/index.md) · code in `Dockerfile`, `compose.yaml`, `compose.dev.yaml`, `docker/`, `config/trustedproxy.php`, `bootstrap/app.php`
 
 - [x] Design it (spec): `/architect docker & nginx setup`
-- [ ] Build it: `/develop docker & nginx setup`
+- [x] Build it: `/develop docker & nginx setup`
     - [x] Multi stage Dockerfiles for `app` and `nginx`, PHP FPM tuning, and container entrypoint (`AC-1`, `AC-7`, `AC-8`)
     - [x] Laravel `TrustProxies` cached config, SSR env toggle, and `.env.docker.example` setup (`AC-2`, `AC-5`, `AC-7`)
     - [x] Nginx HTTPS TLS 1.2/1.3, FastCGI IP forwarding, security headers, and `compose.yaml` healthcheck stack (`AC-1`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
-    - [ ] OpenSSL CA and SAN cert script plus `compose.dev.yaml` Vite HMR HTTPS override (`AC-2`, `AC-3`)
+    - [x] OpenSSL CA and SAN cert script plus `compose.dev.yaml` Vite HMR HTTPS override (`AC-2`, `AC-3`)
 - [ ] Verify it: `/check verify docker & nginx setup`
 - [ ] Test it: `/test docker & nginx setup`
 - [ ] Review it (fresh model): `/check review docker & nginx setup`

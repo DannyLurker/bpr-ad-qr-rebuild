@@ -32,7 +32,39 @@ export default defineConfig({
         }),
     ]),
     server: {
+        ...(process.env.VITE_ORIGIN ? { origin: process.env.VITE_ORIGIN } : {}),
+        ...(process.env.VITE_DOCKER_DEV === 'true'
+            ? { allowedHosts: true }
+            : {}),
+        ...(process.env.VITE_HMR_PROTOCOL ||
+        process.env.VITE_HMR_CLIENT_PORT ||
+        process.env.VITE_HMR_PATH ||
+        process.env.VITE_HMR_HOST
+            ? {
+                  ws: {
+                      ...(process.env.VITE_HMR_PROTOCOL
+                          ? { protocol: process.env.VITE_HMR_PROTOCOL }
+                          : {}),
+                      ...(process.env.VITE_HMR_CLIENT_PORT
+                          ? {
+                                clientPort: Number(
+                                    process.env.VITE_HMR_CLIENT_PORT,
+                                ),
+                            }
+                          : {}),
+                      ...(process.env.VITE_HMR_PATH
+                          ? { path: process.env.VITE_HMR_PATH }
+                          : {}),
+                      ...(process.env.VITE_HMR_HOST
+                          ? { host: process.env.VITE_HMR_HOST }
+                          : {}),
+                  },
+              }
+            : {}),
         watch: {
+            ...(process.env.VITE_USE_POLLING === 'true'
+                ? { usePolling: true }
+                : {}),
             ignored: [
                 '**/.agents/**',
                 '**/.claude/**',

@@ -14,7 +14,12 @@
 .DS_Store
 .env
 .env.backup
+.env.docker
 .env.production
+/docker/ca/
+/docker/certs/
+*.key
+*.srl
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
