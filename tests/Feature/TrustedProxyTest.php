@@ -2,6 +2,7 @@
 
 use function Pest\Laravel\withServerVariables;
 
+// covers: AC-5, AC-8
 test('trusted proxy resolves forwarded client ip, https scheme, and port', function () {
     config()->set('trustedproxy.proxies', ['10.250.0.0/16']);
 
@@ -16,8 +17,10 @@ test('trusted proxy resolves forwarded client ip, https scheme, and port', funct
     expect(request()->ip())->toBe('192.168.10.55');
     expect(request()->isSecure())->toBeTrue();
     expect(request()->getPort())->toBe(8443);
+    expect(url('/up'))->toStartWith('https://');
 });
 
+// covers: AC-5
 test('trusted proxy resolves client ip across multiple trusted hops', function () {
     config()->set('trustedproxy.proxies', ['10.250.0.0/16']);
 
@@ -31,6 +34,7 @@ test('trusted proxy resolves client ip across multiple trusted hops', function (
     expect(request()->ip())->toBe('192.168.10.55');
 });
 
+// covers: AC-5
 test('untrusted proxy ignores forwarded client ip and https scheme', function () {
     config()->set('trustedproxy.proxies', ['10.250.0.2']);
 
@@ -45,19 +49,25 @@ test('untrusted proxy ignores forwarded client ip and https scheme', function ()
     expect(request()->isSecure())->toBeFalse();
 });
 
-test('trusted proxy ignores untrusted forwarded host header', function () {
+// covers: AC-5
+test('trusted proxy ignores untrusted forwarded host, prefix, standard forwarded, and elb headers', function () {
     config()->set('trustedproxy.proxies', ['10.250.0.2']);
 
     $response = withServerVariables([
         'REMOTE_ADDR' => '10.250.0.2',
         'HTTP_X_FORWARDED_HOST' => 'evil.example',
         'HTTP_X_FORWARDED_PREFIX' => '/spoofed',
+        'HTTP_FORWARDED' => 'for=198.51.100.77;proto=https;host=evil.example',
+        'HTTP_X_FORWARDED_AWS_ELB' => '198.51.100.88',
     ])->get('http://bpr.internal/up');
 
     $response->assertOk();
     expect(request()->getHost())->toBe('bpr.internal');
+    expect(request()->ip())->toBe('10.250.0.2');
+    expect(request()->isSecure())->toBeFalse();
 });
 
+// covers: AC-5
 test('null trusted proxies leaves direct client ip untouched', function () {
     config()->set('trustedproxy.proxies', null);
 
@@ -72,6 +82,7 @@ test('null trusted proxies leaves direct client ip untouched', function () {
     expect(request()->isSecure())->toBeFalse();
 });
 
+// covers: AC-5
 test('trustedproxy config parses empty, wildcard, and cidr list values cleanly', function (string $envValue, array|string|null $expected) {
     $previous = getenv('TRUSTED_PROXIES');
 

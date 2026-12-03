@@ -14,7 +14,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | A   | Starter kit & auth base                     | Existing   | existing    |
 | 1   | Coding standards & tooling                  | Foundation | done        |
 | 2   | Docker & Nginx LAN HTTPS setup              | Foundation | in-progress |
-| 3   | Core data model & migrations                | Foundation | planned     |
+| 3   | Core data model & migrations                | Foundation | in-progress |
 | 4   | API contract & response envelope            | Foundation | planned     |
 | 5   | Master data BFF bridge                      | Foundation | planned     |
 | 6   | RBAC, closed auth & session security        | Foundation | planned     |
@@ -57,17 +57,27 @@ spec [0001](../specs/0001-docker-nginx-lan-https/index.md) · code in `Dockerfil
     - [x] Laravel `TrustProxies` cached config, SSR env toggle, and `.env.docker.example` setup (`AC-2`, `AC-5`, `AC-7`)
     - [x] Nginx HTTPS TLS 1.2/1.3, FastCGI IP forwarding, security headers, and `compose.yaml` healthcheck stack (`AC-1`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
     - [x] OpenSSL CA and SAN cert script plus `compose.dev.yaml` Vite HMR HTTPS override (`AC-2`, `AC-3`)
-- [ ] Verify it: `/check verify docker & nginx setup`
-- [ ] Test it: `/test docker & nginx setup`
-- [ ] Review it (fresh model): `/check review docker & nginx setup`
+- [c] Verify it: `/check verify docker & nginx setup`
+- [x] Test it: `/test docker & nginx setup`
+- [x] Review it (fresh model): `/check review docker & nginx setup`
 - [ ] Document it: `/document docker & nginx setup`
 
-### 3. Core data model & migrations · needs a decision
+### 3. Core data model & migrations · in-progress
 
 Translate `database.md` into MySQL migrations, constraints, indexes, models, factories, and seeders covering `users`, `settings`, `lobby_devices`, `lobby_device_sessions`, `customer_pins`, `transaction_logs`, and `activity_logs`.
 **Done when:** migrations run cleanly on a fresh database, the single row `settings` constraint and unique locks hold, and seeders provide initial Super Admin and settings defaults.
+spec [0002](../specs/0002-core-data-model/index.md)
 
-- [ ] Design it (spec): `/architect core data model`
+- [x] Design it (spec): `/architect core data model`
+- [ ] Build it: `/develop core data model`
+    - [ ] Config, PHP backed enums, and portable MySQL and SQLite migrations across all eight tables (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-8`)
+    - [ ] Typed Eloquent models with hidden hashes, singleton settings, `started_at` hook, and append only guards (`AC-3`, `AC-5`)
+    - [ ] Factories for all eight models plus `CreateNewUser` and `ProfileUpdateTest` compatibility updates (`AC-6`)
+    - [ ] Idempotent role, settings, `Super Admin`, and local dev seeders plus full Pest, Pint, and Larastan suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
+- [ ] Verify it: `/check verify core data model`
+- [ ] Test it: `/test core data model`
+- [ ] Review it (fresh model): `/check review core data model`
+- [ ] Document it: `/document core data model`
 
 ### 4. API contract & response envelope · needs a decision
 
