@@ -1,0 +1,124 @@
+# HTTP (:80) — Local pre-redirect healthcheck + 301 redirect to HTTPS
+server {
+    listen 80 default_server;
+    server_name ${LAN_HOSTNAME} ${LAN_IP} localhost 127.0.0.1;
+    server_tokens off;
+
+    # Pre-redirect healthcheck for Docker Compose wget probe (AC-8)
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Preserve custom APP_HTTPS_PORT (empty when 443, ":<port>" otherwise)
+    location / {
+        return 301 https://$host${HTTPS_REDIRECT_PORT}$request_uri;
+    }
+}
+
+# HTTPS (:443) — TLS 1.2/1.3, Static Assets, and FastCGI to app:9000
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name ${LAN_HOSTNAME} ${LAN_IP} localhost 127.0.0.1;
+    server_tokens off;
+
+    root /var/www/html/public;
+    index index.php;
+    charset utf-8;
+
+    # TLS 1.2 and TLS 1.3 only — intentionally no HSTS (AC-4)
+    ssl_certificate /etc/nginx/certs/server.crt;
+    ssl_certificate_key /etc/nginx/certs/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_tickets off;
+
+    # Upload and timeout limits (AC-4)
+    client_max_body_size 20M;
+    client_body_timeout 60s;
+    send_timeout 60s;
+
+    # Shared security headers
+    include /etc/nginx/snippets/security-headers.conf;
+
+    # Optional dev-only Vite HMR proxy snippet mounted by compose.dev.yaml (AC-2)
+    include /etc/nginx/snippets/dev-*.conf;
+
+    # Direct HTTPS healthcheck (skips PHP-FPM, AC-8)
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Deny all hidden dotfiles except .well-known (AC-4)
+    location ~ /\.(?!well-known).* {
+        access_log off;
+        log_not_found off;
+        return 404;
+    }
+
+    location = /favicon.ico {
+        access_log off;
+        log_not_found off;
+    }
+
+    location = /robots.txt {
+        access_log off;
+        log_not_found off;
+    }
+
+    # Immutable hashed Vite build assets (re-includes security headers because add_header is set)
+    location ^~ /build/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # Laravel front controller (serves /up and all application routes)
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # PHP-FPM FastCGI upstream
+    location ~ \.php$ {
+        try_files $uri =404;
+
+        fastcgi_pass app:9000;
+        fastcgi_index index.php;
+        fastcgi_hide_header X-Powered-By;
+
+        # Include defaults FIRST so our explicit overrides below take precedence
+        include fastcgi_params;
+
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param DOCUMENT_ROOT $realpath_root;
+
+        # Explicit reverse-proxy forwarding for Laravel TrustProxies (AC-5)
+        fastcgi_param REMOTE_ADDR $server_addr;
+        fastcgi_param HTTP_X_FORWARDED_FOR $remote_addr;
+        fastcgi_param HTTP_X_FORWARDED_PROTO $scheme;
+        fastcgi_param HTTP_X_FORWARDED_PORT ${APP_HTTPS_PORT};
+        fastcgi_param HTTPS on;
+
+        # Clear untrusted forwarded headers to prevent host/prefix/ELB spoofing (AC-5)
+        fastcgi_param HTTP_X_FORWARDED_HOST "";
+        fastcgi_param HTTP_X_FORWARDED_PREFIX "";
+        fastcgi_param HTTP_X_FORWARDED_AWS_ELB "";
+        fastcgi_param HTTP_FORWARDED "";
+
+        # Timeouts and FastCGI cookie/header buffer tuning (AC-4)
+        fastcgi_connect_timeout 60s;
+        fastcgi_send_timeout 60s;
+        fastcgi_read_timeout 60s;
+        fastcgi_buffers 16 16k;
+        fastcgi_buffer_size 32k;
+        fastcgi_busy_buffers_size 64k;
+    }
+}

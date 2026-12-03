@@ -120,9 +120,26 @@ ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["php-fpm", "-F"]
 
 
-# Target 4: Nginx Static Asset Image (copies compiled /var/www/html/public)
+# Target 4: Nginx Static Asset & Reverse Proxy Image
 FROM nginx:alpine AS nginx
 
 WORKDIR /var/www/html
 
+# Remove stock default site and prepare snippet/template directories
+RUN rm -f /etc/nginx/conf.d/default.conf \
+    && mkdir -p /etc/nginx/snippets /etc/nginx/templates /etc/nginx/certs
+
+COPY docker/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
+COPY docker/nginx/nginx-entrypoint.sh /usr/local/bin/nginx-entrypoint.sh
+
+# Strip any accidental Windows CRLF endings and mark executable
+RUN sed -i 's/\r$//' /usr/local/bin/nginx-entrypoint.sh \
+    && chmod +x /usr/local/bin/nginx-entrypoint.sh
+
 COPY --from=app /var/www/html/public /var/www/html/public
+
+EXPOSE 80 443
+
+ENTRYPOINT ["/usr/local/bin/nginx-entrypoint.sh"]
+CMD ["nginx", "-g", "daemon off;"]
