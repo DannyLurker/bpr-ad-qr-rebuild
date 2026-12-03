@@ -1,12 +1,15 @@
 <?php
 
 use App\Models\User;
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\post;
+use function Pest\Laravel\assertAuthenticatedAs;
+use function Pest\Laravel\assertGuest;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->get(route('profile.edit'));
 
     $response->assertOk();
@@ -15,8 +18,7 @@ test('profile page is displayed', function () {
 test('profile information can be updated', function () {
     $user = User::factory()->create();
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -36,8 +38,7 @@ test('profile information can be updated', function () {
 test('email is stored in lowercase so the user can still log in', function () {
     $user = User::factory()->create();
 
-    $this
-        ->actingAs($user)
+ actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'Test@Example.com',
@@ -46,14 +47,14 @@ test('email is stored in lowercase so the user can still log in', function () {
 
     expect($user->refresh()->email)->toBe('test@example.com');
 
-    $this->post(route('logout'));
+    post(route('logout'));
 
-    $this->post(route('login.store'), [
+    post(route('login.store'), [
         'email' => 'Test@Example.com',
         'password' => 'password',
     ]);
 
-    $this->assertAuthenticatedAs($user);
+    assertAuthenticatedAs($user);
 });
 
 test('email must be unique regardless of case', function () {
@@ -61,8 +62,7 @@ test('email must be unique regardless of case', function () {
 
     $user = User::factory()->create();
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->from(route('profile.edit'))
         ->patch(route('profile.update'), [
             'name' => 'Test User',
@@ -77,8 +77,7 @@ test('email must be unique regardless of case', function () {
 test('email verification status is unchanged when the email address is unchanged', function () {
     $user = User::factory()->create();
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => $user->email,
@@ -94,8 +93,7 @@ test('email verification status is unchanged when the email address is unchanged
 test('user can delete their account', function () {
     $user = User::factory()->create();
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->delete(route('profile.destroy'), [
             'password' => 'password',
         ]);
@@ -104,15 +102,15 @@ test('user can delete their account', function () {
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('home'));
 
-    $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    assertGuest();
+    expect($user->fresh()?->trashed())->toBeTrue();
+    expect(User::query()->find($user->id))->toBeNull();
 });
 
 test('correct password must be provided to delete account', function () {
     $user = User::factory()->create();
 
-    $response = $this
-        ->actingAs($user)
+    $response = actingAs($user)
         ->from(route('profile.edit'))
         ->delete(route('profile.destroy'), [
             'password' => 'wrong-password',
