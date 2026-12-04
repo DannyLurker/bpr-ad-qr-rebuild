@@ -38,11 +38,11 @@ class Setting extends Model
     protected $keyType = 'int';
 
     /**
-     * The model's default values for attributes.
+     * Default attributes for the singleton settings record.
      *
-     * @var array<string, mixed>
+     * @var array<string, int>
      */
-    protected $attributes = [
+    private const DEFAULT_ATTRIBUTES = [
         'id' => 1,
         'max_lobby_devices' => 1,
         'kiosk_idle_timeout_seconds' => 120,
@@ -51,18 +51,20 @@ class Setting extends Model
     ];
 
     /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = self::DEFAULT_ATTRIBUTES;
+
+    /**
      * Retrieve the singleton settings row, creating baseline defaults if absent.
      */
     public static function current(): self
     {
         return static::query()->firstOrCreate(
             ['id' => 1],
-            [
-                'max_lobby_devices' => 1,
-                'kiosk_idle_timeout_seconds' => 120,
-                'pin_max_failed_attempts' => 3,
-                'pin_lockout_minutes' => 15,
-            ],
+            collect(self::DEFAULT_ATTRIBUTES)->except('id')->all(),
         );
     }
 
@@ -72,6 +74,12 @@ class Setting extends Model
     protected static function booted(): void
     {
         static::creating(function (self $setting): void {
+            if ($setting->id !== 1) {
+                throw new LogicException('The settings table only permits a single row with id = 1.');
+            }
+        });
+
+        static::updating(function (self $setting): void {
             if ($setting->id !== 1) {
                 throw new LogicException('The settings table only permits a single row with id = 1.');
             }

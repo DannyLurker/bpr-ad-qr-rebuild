@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -37,9 +38,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropForeign('fk_users_role_id_roles');
-            $table->dropForeign('fk_users_created_by_users');
+        $isSqlite = DB::getDriverName() === 'sqlite';
+
+        Schema::table('users', function (Blueprint $table) use ($isSqlite) {
+            $table->dropForeign($isSqlite ? ['role_id'] : 'fk_users_role_id_roles');
+            $table->dropForeign($isSqlite ? ['created_by'] : 'fk_users_created_by_users');
             $table->dropIndex('idx_users_role_active');
             $table->dropColumn([
                 'role_id',

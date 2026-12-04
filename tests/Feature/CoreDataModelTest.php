@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Fortify\CreateNewUser;
 use App\Enums\RoleCode;
 use App\Enums\TerminationReason;
 use App\Enums\TransactionType;
@@ -16,11 +17,15 @@ use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\InitialSuperAdminSeeder;
 use Database\Seeders\LocalDevelopmentSeeder;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+
 use function Pest\Laravel\seed;
 
+// covers: AC-1
 test('migrations create all eight core tables and preserve starter kit tables and Fortify columns', function () {
     foreach ([
         'roles',
@@ -57,6 +62,7 @@ test('migrations create all eight core tables and preserve starter kit tables an
     ]))->toBeTrue();
 });
 
+// covers: AC-5, AC-8
 test('application timezone defaults to Asia/Jakarta and LobbyDeviceSession defaults started_at in +07:00 WIB', function () {
     expect(config('app.timezone'))->toBe('Asia/Jakarta')
         ->and(date_default_timezone_get())->toBe('Asia/Jakarta');
@@ -70,6 +76,7 @@ test('application timezone defaults to Asia/Jakarta and LobbyDeviceSession defau
         ->and($session->started_at?->format('P'))->toBe('+07:00');
 });
 
+// covers: AC-2, AC-3
 test('database CHECK constraints reject invalid enums, negative or zero amounts, and non-singleton settings', function () {
     $device = LobbyDevice::factory()->create();
 
@@ -123,6 +130,7 @@ test('database CHECK constraints reject invalid enums, negative or zero amounts,
     ]))->toThrow(QueryException::class);
 });
 
+// covers: AC-3
 test('Setting model enforces singleton row and throws LogicException on non-1 create or delete', function () {
     $current = Setting::current();
 
@@ -136,6 +144,7 @@ test('Setting model enforces singleton row and throws LogicException on non-1 cr
         ->and(fn () => $current->delete())->toThrow(LogicException::class);
 });
 
+// covers: AC-4
 test('database unique constraints and foreign key RESTRICT, CASCADE, and SET NULL rules are enforced', function () {
     $role = Role::factory()->admin()->create();
     $adminUser = User::factory()->admin()->create();
@@ -243,6 +252,7 @@ test('database unique constraints and foreign key RESTRICT, CASCADE, and SET NUL
     expect(LobbyDeviceSession::query()->find($cascadingSession->id))->toBeNull();
 });
 
+// covers: AC-5
 test('models preserve leading zeros, hide sensitive attributes, enforce append-only logs, and wire relationships', function () {
     $pin = CustomerPin::factory()->active()->create([
         'cif' => '000655',
@@ -306,6 +316,7 @@ test('models preserve leading zeros, hide sensitive attributes, enforce append-o
         ->and(fn () => $activityLog->delete())->toThrow(LogicException::class);
 });
 
+// covers: AC-6
 test('UserFactory and RoleFactory create valid records with states and idempotency', function () {
     $roleOne = Role::factory()->superAdmin()->create();
     $roleTwo = Role::factory()->superAdmin()->create();
@@ -329,6 +340,7 @@ test('UserFactory and RoleFactory create valid records with states and idempoten
         ->and($lockedPin->locked_until)->not->toBeNull();
 });
 
+// covers: AC-7
 test('db:seed populates roles, singleton settings, and initial Super Admin idempotently without overwriting live changes', function () {
     config()->set('bpr.seed.dev_samples', false);
     config()->set('bpr.seed.super_admin_password', null);
@@ -365,6 +377,7 @@ test('db:seed populates roles, singleton settings, and initial Super Admin idemp
         ->and($superAdmin->fresh()->must_change_password)->toBeFalse();
 });
 
+// covers: AC-7
 test('InitialSuperAdminSeeder throws RuntimeException in production when password is empty and no super admin exists', function () {
     config()->set('bpr.seed.super_admin_password', null);
     app()->detectEnvironment(fn (): string => 'production');
@@ -381,6 +394,7 @@ test('InitialSuperAdminSeeder throws RuntimeException in production when passwor
     expect(User::withTrashed()->where('role_id', $superAdmin->role_id)->count())->toBe(1);
 });
 
+// covers: AC-7
 test('LocalDevelopmentSeeder seeds sample accounts only when dev_samples is enabled outside production', function () {
     config()->set('bpr.seed.dev_samples', true);
 
@@ -393,4 +407,243 @@ test('LocalDevelopmentSeeder seeds sample accounts only when dev_samples is enab
     // Idempotent repeat run
     seed(LocalDevelopmentSeeder::class);
     expect(LobbyDevice::query()->where('device_code', 'LOBBY-01')->count())->toBe(1);
+});
+
+// covers: AC-1
+test('migrations create all composite query indexes across domain tables', function () {
+    $expectedIndexes = [
+        'users' => ['idx_users_role_active'],
+        'lobby_device_sessions' => ['idx_lobby_sessions_device_ended'],
+        'transaction_logs' => ['idx_tx_logs_cif_date', 'idx_tx_logs_device_date'],
+        'activity_logs' => [
+            'idx_activity_logs_actor_created',
+            'idx_activity_logs_action_created',
+            'idx_activity_logs_target',
+        ],
+    ];
+
+    foreach ($expectedIndexes as $table => $indexNames) {
+        $actualIndexes = collect(Schema::getIndexes($table))->pluck('name')->all();
+
+        foreach ($indexNames as $indexName) {
+            expect($actualIndexes)->toContain($indexName);
+        }
+    }
+});
+
+// covers: AC-2, AC-4, AC-5
+test('nullable termination reason, remaining SET NULL foreign keys, and LobbyDevice soft deletes behave as specified', function () {
+    $operator = User::factory()->superAdmin()->create();
+    $setting = Setting::current();
+    $setting->update(['updated_by' => $operator->id]);
+
+    $device = LobbyDevice::factory()->create();
+    $session = LobbyDeviceSession::factory()->for($device)->create([
+        'termination_reason' => null,
+        'terminated_by' => $operator->id,
+    ]);
+
+    expect($session->termination_reason)->toBeNull();
+
+    $adminRole = Role::factory()->admin()->create();
+    $activityLog = ActivityLog::factory()->create([
+        'actor_user_id' => $operator->id,
+        'actor_role_id' => $adminRole->id,
+        'lobby_device_id' => $device->id,
+    ]);
+
+    $operator->forceDelete();
+    $device->delete();
+
+    expect($setting->fresh()?->updated_by)->toBeNull()
+        ->and($session->fresh()?->terminated_by)->toBeNull()
+        ->and($device->fresh()?->trashed())->toBeTrue();
+
+    $device->forceDelete();
+    $adminRole->delete();
+
+    expect($activityLog->fresh()?->lobby_device_id)->toBeNull()
+        ->and($activityLog->fresh()?->actor_role_id)->toBeNull();
+});
+
+// covers: AC-6
+test('CreateNewUser assigns and reuses the default admin role and rejects invalid input', function () {
+    $creator = app(CreateNewUser::class);
+
+    $firstUser = $creator->create([
+        'name' => 'First Admin',
+        'email' => 'first-admin@bprad.local',
+        'password' => 'StrongPass!123',
+        'password_confirmation' => 'StrongPass!123',
+    ]);
+
+    $secondUser = $creator->create([
+        'name' => 'Second Admin',
+        'email' => 'second-admin@bprad.local',
+        'password' => 'StrongPass!123',
+        'password_confirmation' => 'StrongPass!123',
+    ]);
+
+    expect($firstUser->role->code)->toBe(RoleCode::Admin)
+        ->and($secondUser->role_id)->toBe($firstUser->role_id)
+        ->and(Role::query()->where('code', RoleCode::Admin->value)->count())->toBe(1);
+
+    expect(fn () => $creator->create([
+        'name' => '',
+        'email' => 'not-an-email',
+        'password' => 'short',
+        'password_confirmation' => 'mismatch',
+    ]))->toThrow(ValidationException::class);
+});
+
+// covers: AC-7
+test('InitialSuperAdminSeeder rejects whitespace passwords in production, hashes configured secrets, and LocalDevelopmentSeeder skips production', function () {
+    config()->set('bpr.seed.super_admin_password', '   ');
+    config()->set('bpr.seed.dev_samples', true);
+    app()->detectEnvironment(fn (): string => 'production');
+
+    expect(fn () => app()->make(InitialSuperAdminSeeder::class)->run())
+        ->toThrow(RuntimeException::class);
+
+    config()->set('bpr.seed.super_admin_password', 'ProdSecret!987');
+
+    app()->make(InitialSuperAdminSeeder::class)->run();
+    app()->make(LocalDevelopmentSeeder::class)->run();
+
+    $superAdmin = User::query()->where('email', 'superadmin@bprad.local')->firstOrFail();
+
+    expect(Hash::check('ProdSecret!987', $superAdmin->password))->toBeTrue()
+        ->and($superAdmin->must_change_password)->toBeTrue()
+        ->and(User::query()->where('email', 'admin@bprad.local')->exists())->toBeFalse()
+        ->and(LobbyDevice::query()->where('device_code', 'LOBBY-01')->exists())->toBeFalse();
+});
+
+// covers: AC-3, AC-5, AC-6
+test('newly created CustomerPin, LobbyDevice, and User instances populate non-null default booleans and counters before refresh', function () {
+    $role = Role::factory()->lobbyDevice()->create();
+
+    $user = User::create([
+        'role_id' => $role->id,
+        'name' => 'Default User',
+        'email' => 'default-user@bprad.local',
+        'password' => 'StrongPass!123',
+    ]);
+
+    $device = LobbyDevice::create([
+        'user_id' => $user->id,
+        'device_code' => 'LOBBY-DEF-01',
+        'device_name' => 'Kios Default',
+    ]);
+
+    $pin = CustomerPin::create([
+        'cif' => '000999',
+        'temp_pin_hash' => Hash::make('123456'),
+    ]);
+
+    $registeredUser = app(CreateNewUser::class)->create([
+        'name' => 'Registered Admin',
+        'email' => 'registered-admin@bprad.local',
+        'password' => 'StrongPass!123',
+        'password_confirmation' => 'StrongPass!123',
+    ]);
+
+    expect($user->is_active)->toBeTrue()
+        ->and($user->must_change_password)->toBeFalse()
+        ->and($device->is_active)->toBeTrue()
+        ->and($pin->must_change_pin)->toBeTrue()
+        ->and($pin->failed_attempts)->toBe(0)
+        ->and($registeredUser->is_active)->toBeTrue()
+        ->and($registeredUser->must_change_password)->toBeFalse();
+
+    $setting = Setting::current();
+    expect(function () use ($setting): void {
+        $setting->id = 2;
+        $setting->save();
+    })->toThrow(LogicException::class);
+});
+
+// covers: AC-5, AC-6
+test('secondary factory states and model relationships resolve correctly', function () {
+    $lobbyRole = Role::factory()->lobbyDevice()->create();
+    $admin = User::factory()->admin()->create();
+    $lobbyUser = User::factory()->create(['role_id' => $lobbyRole->id]);
+
+    $inactiveDevice = LobbyDevice::factory()->inactive()->create();
+    $activeDevice = LobbyDevice::factory()->withActiveSession('sess-active-99')->create([
+        'user_id' => $lobbyUser->id,
+    ]);
+    $withdrawal = TransactionLog::factory()->withdrawal()->create([
+        'lobby_device_id' => $activeDevice->id,
+    ]);
+    $pin = CustomerPin::factory()->temporary()->create([
+        'last_reset_by' => $admin->id,
+    ]);
+    $setting = Setting::current();
+    $setting->update(['updated_by' => $admin->id]);
+
+    expect($inactiveDevice->is_active)->toBeFalse()
+        ->and($activeDevice->active_session_id)->toBe('sess-active-99')
+        ->and($activeDevice->last_ip_address)->not->toBeNull()
+        ->and($activeDevice->last_seen_at)->not->toBeNull()
+        ->and($withdrawal->transaction_type)->toBe(TransactionType::Withdrawal)
+        ->and($withdrawal->source_of_funds)->toBeNull()
+        ->and($lobbyRole->users->pluck('id')->all())->toContain($lobbyUser->id)
+        ->and($lobbyUser->lobbyDevice?->is($activeDevice))->toBeTrue()
+        ->and($activeDevice->transactionLogs->pluck('id')->all())->toContain($withdrawal->id)
+        ->and($pin->lastResetBy?->is($admin))->toBeTrue()
+        ->and($setting->fresh()?->updatedBy?->is($admin))->toBeTrue();
+});
+
+// covers: AC-7
+test('InitialSuperAdminSeeder supports custom and blank config fallbacks, email normalization, and config cache serialization', function () {
+    config()->set('bpr.seed.super_admin_name', '  Bank Operator  ');
+    config()->set('bpr.seed.super_admin_email', '  Custom.Admin@BPRAD.Local  ');
+    config()->set('bpr.seed.super_admin_must_change_password', false);
+
+    app()->make(InitialSuperAdminSeeder::class)->run();
+
+    $customAdmin = User::query()->where('email', 'custom.admin@bprad.local')->firstOrFail();
+
+    expect($customAdmin->name)->toBe('Bank Operator')
+        ->and($customAdmin->must_change_password)->toBeFalse();
+
+    $customAdmin->forceDelete();
+
+    config()->set('bpr.seed.super_admin_name', '   ');
+    config()->set('bpr.seed.super_admin_email', '   ');
+    config()->set('bpr.seed.super_admin_must_change_password', true);
+
+    app()->make(InitialSuperAdminSeeder::class)->run();
+
+    $fallbackAdmin = User::query()->where('email', 'superadmin@bprad.local')->firstOrFail();
+
+    expect($fallbackAdmin->name)->toBe('Super Admin')
+        ->and($fallbackAdmin->must_change_password)->toBeTrue();
+
+    $exported = var_export(require config_path('bpr.php'), true);
+    expect($exported)->toContain("'seed'");
+});
+
+// covers: AC-1
+test('all eight domain migrations roll back and re-apply cleanly on SQLite', function () {
+    Artisan::call('migrate:rollback', ['--step' => 8, '--no-interaction' => true]);
+
+    foreach ([
+        'roles',
+        'settings',
+        'lobby_devices',
+        'lobby_device_sessions',
+        'customer_pins',
+        'transaction_logs',
+        'activity_logs',
+    ] as $table) {
+        expect(Schema::hasTable($table))->toBeFalse("Expected table [{$table}] to be dropped on rollback.");
+    }
+
+    expect(Schema::hasColumns('users', ['role_id', 'is_active', 'must_change_password', 'deleted_at']))->toBeFalse();
+
+    Artisan::call('migrate', ['--no-interaction' => true]);
+
+    expect(Schema::hasTable('activity_logs'))->toBeTrue()
+        ->and(Schema::hasColumns('users', ['role_id', 'is_active', 'must_change_password', 'deleted_at']))->toBeTrue();
 });

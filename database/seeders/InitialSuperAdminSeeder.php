@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class InitialSuperAdminSeeder extends Seeder
@@ -41,11 +42,14 @@ class InitialSuperAdminSeeder extends Seeder
 
         $name = config('bpr.seed.super_admin_name', 'Super Admin');
         $email = config('bpr.seed.super_admin_email', 'superadmin@bprad.local');
+        $normalizedEmail = is_string($email) && trim($email) !== ''
+            ? Str::lower(trim($email))
+            : 'superadmin@bprad.local';
 
         User::query()->create([
             'role_id' => $superAdminRole->id,
-            'name' => is_string($name) && trim($name) !== '' ? $name : 'Super Admin',
-            'email' => is_string($email) && trim($email) !== '' ? $email : 'superadmin@bprad.local',
+            'name' => is_string($name) && trim($name) !== '' ? trim($name) : 'Super Admin',
+            'email' => $normalizedEmail,
             'email_verified_at' => now(),
             'password' => Hash::make($password),
             'is_active' => true,

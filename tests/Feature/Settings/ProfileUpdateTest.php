@@ -1,10 +1,11 @@
 <?php
 
 use App\Models\User;
+
 use function Pest\Laravel\actingAs;
-use function Pest\Laravel\post;
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
+use function Pest\Laravel\post;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -38,7 +39,7 @@ test('profile information can be updated', function () {
 test('email is stored in lowercase so the user can still log in', function () {
     $user = User::factory()->create();
 
- actingAs($user)
+    actingAs($user)
         ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'Test@Example.com',

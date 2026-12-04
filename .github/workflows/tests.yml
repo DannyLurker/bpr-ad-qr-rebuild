@@ -22,17 +22,32 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.4'
+          php-version: "8.4"
+          extensions: pdo_sqlite, pdo_mysql, bcmath, gd, intl, zip, sockets
           tools: composer:v2
           coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: "22"
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install Dependencies & Build Assets
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm install -g pnpm@12
+          pnpm install --frozen-lockfile
+          pnpm run build
 
       - name: Run CI Checks
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
         run: composer ci:check

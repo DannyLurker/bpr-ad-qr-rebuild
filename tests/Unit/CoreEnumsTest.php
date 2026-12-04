@@ -4,6 +4,7 @@ use App\Enums\RoleCode;
 use App\Enums\TerminationReason;
 use App\Enums\TransactionType;
 
+// covers: AC-2
 test('RoleCode enum defines canonical cases, Indonesian labels, and descriptions', function () {
     expect(RoleCode::cases())->toHaveCount(3)
         ->and(RoleCode::SuperAdmin->value)->toBe('super_admin')
@@ -17,6 +18,7 @@ test('RoleCode enum defines canonical cases, Indonesian labels, and descriptions
         ->and(RoleCode::LobbyDevice->description())->toBe('Terminal kios lobi untuk cetak slip transaksi nasabah');
 });
 
+// covers: AC-2
 test('TerminationReason enum defines canonical cases and Indonesian labels', function () {
     expect(TerminationReason::cases())->toHaveCount(4)
         ->and(TerminationReason::RemoteAdmin->value)->toBe('remote_admin')
@@ -29,6 +31,7 @@ test('TerminationReason enum defines canonical cases and Indonesian labels', fun
         ->and(TerminationReason::System->label())->toBe('Sistem');
 });
 
+// covers: AC-2
 test('TransactionType enum defines canonical cases and Indonesian labels', function () {
     expect(TransactionType::cases())->toHaveCount(2)
         ->and(TransactionType::Deposit->value)->toBe('deposit')

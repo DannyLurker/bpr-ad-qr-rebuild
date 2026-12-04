@@ -5,30 +5,34 @@ An internal bank lobby application where customers scan encrypted QR codes or ty
 **Build approach:** Tracer Bullet (vertical slices built end to end through database, BFF routes, OpenAPI contract, Vue interface, and audit logs so each slice works as it lands).
 **Workflow:** GA (after `/develop`, run `/check verify`, `/test`, a fresh model `/check review`, then `/document`). The project default level of rigor for banking security and privacy. `/architect` is the recommended first stop for a feature with a real decision, and you can skip anything you already know how to build. Any feature can carry its own tag (such as `· Prototype` or `· Beta`) to do more or less.
 
+**Notes:**
+
+1. Session will last for 9 Hours. From 8 AM to 5 PM
+
 _These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status      |
-| --- | ------------------------------------------- | ---------- | ----------- |
-| A   | Starter kit & auth base                     | Existing   | existing    |
-| 1   | Coding standards & tooling                  | Foundation | done        |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | in-progress |
-| 3   | Core data model & migrations                | Foundation | in-progress |
-| 4   | API contract & response envelope            | Foundation | planned     |
-| 5   | Master data BFF bridge                      | Foundation | planned     |
-| 6   | RBAC, closed auth & session security        | Foundation | planned     |
-| 7   | Indonesian UI & kiosk design system         | Foundation | planned     |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | planned     |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
-| 14  | Settings & lobby device session control     | Slice 3    | planned     |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
+| #   | Feature                                     | Phase      | Status   |
+| --- | ------------------------------------------- | ---------- | -------- |
+| A   | Starter kit & auth base                     | Existing   | existing |
+| 1   | Coding standards & tooling                  | Foundation | done     |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
+| 3   | Core data model & migrations                | Foundation | done     |
+| 4   | API contract & response envelope            | Foundation | planned  |
+| 5   | Master data BFF bridge                      | Foundation | planned  |
+| 6   | RBAC, closed auth & session security        | Foundation | planned  |
+| 7   | Indonesian UI & kiosk design system         | Foundation | planned  |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | planned  |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned  |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned  |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned  |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned  |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned  |
+| 14  | Settings & lobby device session control     | Slice 3    | planned  |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
 
 ## Existing context
 
@@ -45,7 +49,7 @@ Capture repository conventions in `AGENTS.md`, and verify linting, static analys
 
 - [x] Capture conventions + tooling: `/audit`
 
-### 2. Docker & Nginx LAN HTTPS setup · in-progress
+### 2. Docker & Nginx LAN HTTPS setup · done
 
 Package the application, MySQL database, and Nginx reverse proxy in Docker for private LAN cable deployment (never publicly hosted), serving HTTPS for camera QR scanning and forwarding `X-Forwarded-For` and `X-Real-IP` headers cleanly.
 **Done when:** the Docker Compose stack boots on the local LAN over HTTPS, Laravel resolves client device IPs accurately behind Nginx, and the container can reach LAN thermal printers.
@@ -57,27 +61,27 @@ spec [0001](../specs/0001-docker-nginx-lan-https/index.md) · code in `Dockerfil
     - [x] Laravel `TrustProxies` cached config, SSR env toggle, and `.env.docker.example` setup (`AC-2`, `AC-5`, `AC-7`)
     - [x] Nginx HTTPS TLS 1.2/1.3, FastCGI IP forwarding, security headers, and `compose.yaml` healthcheck stack (`AC-1`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
     - [x] OpenSSL CA and SAN cert script plus `compose.dev.yaml` Vite HMR HTTPS override (`AC-2`, `AC-3`)
-- [c] Verify it: `/check verify docker & nginx setup`
+- [x] Verify it: `/check verify docker & nginx setup`
 - [x] Test it: `/test docker & nginx setup`
 - [x] Review it (fresh model): `/check review docker & nginx setup`
-- [ ] Document it: `/document docker & nginx setup`
+- [x] Document it: `/document docker & nginx setup`
 
-### 3. Core data model & migrations · in-progress
+### 3. Core data model & migrations · done
 
 Translate `database.md` into MySQL migrations, constraints, indexes, models, factories, and seeders covering `users`, `settings`, `lobby_devices`, `lobby_device_sessions`, `customer_pins`, `transaction_logs`, and `activity_logs`.
 **Done when:** migrations run cleanly on a fresh database, the single row `settings` constraint and unique locks hold, and seeders provide initial Super Admin and settings defaults.
-spec [0002](../specs/0002-core-data-model/index.md)
+spec [0002](../specs/0002-core-data-model/index.md) · code in `app/Enums/`, `app/Models/`, `config/bpr.php`, `database/`
 
 - [x] Design it (spec): `/architect core data model`
-- [ ] Build it: `/develop core data model`
-    - [ ] Config, PHP backed enums, and portable MySQL and SQLite migrations across all eight tables (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-8`)
-    - [ ] Typed Eloquent models with hidden hashes, singleton settings, `started_at` hook, and append only guards (`AC-3`, `AC-5`)
-    - [ ] Factories for all eight models plus `CreateNewUser` and `ProfileUpdateTest` compatibility updates (`AC-6`)
-    - [ ] Idempotent role, settings, `Super Admin`, and local dev seeders plus full Pest, Pint, and Larastan suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
-- [ ] Verify it: `/check verify core data model`
-- [ ] Test it: `/test core data model`
-- [ ] Review it (fresh model): `/check review core data model`
-- [ ] Document it: `/document core data model`
+- [x] Build it: `/develop core data model`
+    - [x] Config, PHP backed enums, and portable MySQL and SQLite migrations across all eight tables (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-8`)
+    - [x] Typed Eloquent models with hidden hashes, singleton settings, `started_at` hook, and append only guards (`AC-3`, `AC-5`)
+    - [x] Factories for all eight models plus `CreateNewUser` and `ProfileUpdateTest` compatibility updates (`AC-6`)
+    - [x] Idempotent role, settings, `Super Admin`, and local dev seeders plus full Pest, Pint, and Larastan suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`, `AC-8`)
+- [x] Verify it: `/check verify core data model`
+- [x] Test it: `/test core data model`
+- [x] Review it (fresh model): `/check review core data model`
+- [x] Document it: `/document core data model`
 
 ### 4. API contract & response envelope · needs a decision
 
