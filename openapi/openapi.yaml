@@ -1,0 +1,291 @@
+openapi: 3.1.0
+info:
+    title: BPR AD QR Rebuild BFF API
+    version: 1.0.0
+    description: >-
+        Same-origin session-authenticated Backend-for-Frontend (BFF) JSON contract
+        served from Laravel web routes for the BPR Artha Dharma lobby QR scanner
+        and transaction slip application.
+servers:
+    - url: /
+      description: Same-origin Laravel web BFF
+tags:
+    - name: System
+      description: Health and contract readiness endpoints
+paths:
+    /bff/contract-ping:
+        get:
+            operationId: contractPing
+            summary: Verify the BFF JSON envelope, request correlation, and WIB timezone
+            tags:
+                - System
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            responses:
+                '200':
+                    description: BFF service is active
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/ContractPingData'
+                            example:
+                                success: true
+                                message: Layanan BFF aktif.
+                                data:
+                                    status: ok
+                                    timezone: Asia/Jakarta
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                                    timestamp: '2026-12-04T09:30:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+components:
+    securitySchemes:
+        sessionCookie:
+            type: apiKey
+            in: cookie
+            name: laravel-session
+            description: Stateful Laravel web session cookie (${slug(APP_NAME)}-session) paired with X-XSRF-TOKEN CSRF protection.
+    parameters:
+        XRequestIdHeader:
+            name: X-Request-Id
+            in: header
+            required: false
+            description: Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$.
+            schema:
+                type: string
+                pattern: '^[A-Za-z0-9._-]{8,64}$'
+                minLength: 8
+                maxLength: 64
+    headers:
+        XRequestId:
+            description: Resolved request correlation ID echoed on every BFF JSON response.
+            required: true
+            schema:
+                type: string
+        CacheControlNoStore:
+            description: Prevents intermediary LAN proxy or browser caching of BFF JSON payloads.
+            required: true
+            schema:
+                type: string
+                const: 'no-store, private'
+        AllowHeader:
+            description: Comma-separated HTTP methods supported by the requested endpoint.
+            required: false
+            schema:
+                type: string
+        RetryAfter:
+            description: Number of seconds to wait before retrying a rate-limited request.
+            required: false
+            schema:
+                type: integer
+                minimum: 1
+    responses:
+        UnauthenticatedError:
+            description: Caller is not authenticated in the active Laravel session.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Sesi Anda telah berakhir atau Anda belum masuk. Silakan masuk kembali.
+                        error:
+                            code: UNAUTHENTICATED
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        MethodNotAllowedError:
+            description: HTTP method is not allowed for this BFF endpoint.
+            headers:
+                Allow:
+                    $ref: '#/components/headers/AllowHeader'
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Metode permintaan tidak diizinkan.
+                        error:
+                            code: METHOD_NOT_ALLOWED
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        RateLimitedError:
+            description: Too many requests sent within the throttle window.
+            headers:
+                Retry-After:
+                    $ref: '#/components/headers/RetryAfter'
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Terlalu banyak permintaan. Silakan tunggu beberapa saat sebelum mencoba lagi.
+                        error:
+                            code: RATE_LIMITED
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+    schemas:
+        ApiErrorCode:
+            type: string
+            description: Stable machine-readable BFF error codes emitted by App\Enums\ApiErrorCode.
+            enum:
+                - BAD_REQUEST
+                - UNAUTHENTICATED
+                - FORBIDDEN
+                - NOT_FOUND
+                - METHOD_NOT_ALLOWED
+                - CONFLICT
+                - PAYLOAD_TOO_LARGE
+                - CSRF_MISMATCH
+                - VALIDATION_ERROR
+                - LOCKED
+                - RATE_LIMITED
+                - INTERNAL_ERROR
+                - BAD_GATEWAY
+                - SERVICE_UNAVAILABLE
+                - GATEWAY_TIMEOUT
+        PaginationMeta:
+            type: object
+            additionalProperties: false
+            required:
+                - current_page
+                - per_page
+                - total
+                - last_page
+            properties:
+                current_page:
+                    type: integer
+                    minimum: 1
+                per_page:
+                    type: integer
+                    minimum: 1
+                total:
+                    type: integer
+                    minimum: 0
+                last_page:
+                    type: integer
+                    minimum: 1
+        ApiMeta:
+            type: object
+            additionalProperties: true
+            required:
+                - request_id
+            properties:
+                request_id:
+                    type: string
+                pagination:
+                    $ref: '#/components/schemas/PaginationMeta'
+        ApiSuccessEnvelope:
+            type: object
+            additionalProperties: false
+            required:
+                - success
+                - message
+                - data
+                - meta
+            properties:
+                success:
+                    type: boolean
+                    const: true
+                message:
+                    type:
+                        - string
+                        - 'null'
+                data:
+                    type:
+                        - object
+                        - array
+                        - string
+                        - number
+                        - boolean
+                        - 'null'
+                meta:
+                    $ref: '#/components/schemas/ApiMeta'
+        ApiErrorObject:
+            type: object
+            additionalProperties: false
+            required:
+                - code
+                - details
+            properties:
+                code:
+                    $ref: '#/components/schemas/ApiErrorCode'
+                details:
+                    type:
+                        - object
+                        - 'null'
+                    additionalProperties: true
+        ApiErrorEnvelope:
+            type: object
+            additionalProperties: false
+            required:
+                - success
+                - message
+                - error
+                - meta
+            properties:
+                success:
+                    type: boolean
+                    const: false
+                message:
+                    type: string
+                error:
+                    $ref: '#/components/schemas/ApiErrorObject'
+                meta:
+                    $ref: '#/components/schemas/ApiMeta'
+        ContractPingData:
+            type: object
+            additionalProperties: false
+            required:
+                - status
+                - timezone
+                - request_id
+                - timestamp
+            properties:
+                status:
+                    type: string
+                    const: ok
+                timezone:
+                    type: string
+                request_id:
+                    type: string
+                timestamp:
+                    type: string
+                    format: date-time

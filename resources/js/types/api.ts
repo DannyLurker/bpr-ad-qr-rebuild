@@ -1,0 +1,86 @@
+import type { RouteDefinition } from '@/wayfinder';
+import type { components, paths } from './open-api';
+
+export type ApiErrorCode = components['schemas']['ApiErrorCode'];
+export type PaginationMeta = components['schemas']['PaginationMeta'];
+
+export type ClientErrorCode =
+    | ApiErrorCode
+    | 'NETWORK_ERROR'
+    | 'INVALID_RESPONSE';
+
+export type ApiErrorDetails =
+    | Record<string, string[]>
+    | Record<string, unknown>
+    | null;
+
+export interface ApiMeta {
+    request_id: string;
+    pagination?: PaginationMeta;
+    [key: string]: unknown;
+}
+
+export interface ApiErrorObject {
+    code: ClientErrorCode;
+    details: ApiErrorDetails;
+}
+
+export interface ApiSuccessEnvelope<T> {
+    success: true;
+    message: string | null;
+    data: T;
+    meta: ApiMeta;
+}
+
+export interface ApiErrorEnvelope {
+    success: false;
+    message: string;
+    error: {
+        code: ApiErrorCode;
+        details: ApiErrorDetails;
+    };
+    meta: ApiMeta;
+}
+
+export interface ApiSuccessResult<T> {
+    ok: true;
+    status: number;
+    message: string | null;
+    data: T;
+    meta: ApiMeta;
+}
+
+export interface ApiFailureResult {
+    ok: false;
+    status: number;
+    message: string;
+    error: ApiErrorObject;
+    meta: ApiMeta | null;
+}
+
+export type ApiResult<T> = ApiSuccessResult<T> | ApiFailureResult;
+
+export type HttpMethod =
+    | 'get'
+    | 'post'
+    | 'put'
+    | 'patch'
+    | 'delete'
+    | 'head'
+    | 'options';
+
+export type WayfinderRoute = RouteDefinition<HttpMethod>;
+
+export type UnauthorizedHandler = (
+    result: ApiFailureResult,
+) => void | Promise<void>;
+
+export interface ApiRequestOptions {
+    body?: FormData | Record<string, unknown> | unknown[] | null;
+    headers?: HeadersInit;
+    signal?: AbortSignal;
+    onUnauthorized?: UnauthorizedHandler;
+}
+
+export type ContractPingData =
+    paths['/bff/contract-ping']['get']['responses'][200]['content']['application/json']['data'];

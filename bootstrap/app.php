@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Responses\ApiExceptionRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 
@@ -16,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->web(prepend: [
+            AssignRequestId::class,
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -30,7 +37,15 @@ return Application::configure(basePath: dirname(__DIR__))
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        $exceptions->shouldRenderJsonWhen(static function (Request $request, Throwable $e): bool {
+            if ($request->header('X-Inertia')) {
+                return false;
+            }
+
+            return $request->is('bff/*') || $request->expectsJson();
+        });
+
+        $exceptions->render(static function (Throwable $e, Request $request): ?JsonResponse {
+            return ApiExceptionRenderer::render($e, $request);
+        });
     })->create();

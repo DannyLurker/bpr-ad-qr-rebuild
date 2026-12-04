@@ -19,7 +19,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1   | Coding standards & tooling                  | Foundation | done     |
 | 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
 | 3   | Core data model & migrations                | Foundation | done     |
-| 4   | API contract & response envelope            | Foundation | planned  |
+| 4   | API contract & response envelope            | Foundation | done     |
 | 5   | Master data BFF bridge                      | Foundation | planned  |
 | 6   | RBAC, closed auth & session security        | Foundation | planned  |
 | 7   | Indonesian UI & kiosk design system         | Foundation | planned  |
@@ -83,12 +83,22 @@ spec [0002](../specs/0002-core-data-model/index.md) · code in `app/Enums/`, `ap
 - [x] Review it (fresh model): `/check review core data model`
 - [x] Document it: `/document core data model`
 
-### 4. API contract & response envelope · needs a decision
+### 4. API contract & response envelope · done
 
 Establish the single source OpenAPI 3.x specification, typed frontend request helpers, and shared Laravel `ApiResponse` trait so every `web.php` JSON endpoint returns one consistent success and error shape.
 **Done when:** the OpenAPI document validates cleanly, frontend types match backend payloads, and all JSON responses use the `ApiResponse` envelope.
+spec [0003](../specs/0003-api-contract-envelope/index.md) · code in `openapi/openapi.yaml`, `resources/js/types/open-api.d.ts`, `resources/js/types/api.ts`, `resources/js/lib/apiClient.ts`, `app/Enums/ApiErrorCode.php`, `app/Http/Concerns/ApiResponse.php`, `app/Http/Middleware/AssignRequestId.php`, `app/Http/Responses/`, `app/Http/Controllers/Bff/`, `bootstrap/app.php`, `routes/web.php`, `tests/Feature/ApiContractEnvelopeTest.php`
 
-- [ ] Design it (spec): `/architect api contract`
+- [x] Design it (spec): `/architect api contract`
+- [x] Build it: `/develop api contract`
+    - [x] OpenAPI 3.1.0 schema, `openapi-typescript` codegen, `vite.config.ts` exclusion, and `api:check` CI check (`AC-1`)
+    - [x] `ApiErrorCode`, `AssignRequestId` middleware, `ApiEnvelope`, `ApiResponse` trait, and `ApiExceptionRenderer` scoped to `/bff/*` (`AC-2`, `AC-3`, `AC-4`, `AC-5`)
+    - [x] Authenticated `GET /bff/contract-ping` endpoint, Wayfinder types, and `apiClient.ts` typed `fetch` helper (`AC-1`, `AC-6`, `AC-7`)
+    - [x] Pest OpenAPI conformance, exception, pagination, and correlation suite plus `composer test`, `vp check`, and `vue-tsc` (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
+- [x] Verify it: `/check verify api contract`
+- [x] Test it: `/test api contract`
+- [x] Review it (fresh model): `/check review api contract`
+- [x] Document it: `/document api contract`
 
 ### 5. Master data BFF bridge · needs a decision
 
