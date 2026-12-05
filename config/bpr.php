@@ -21,4 +21,36 @@ return [
         'dev_samples' => (bool) env('SEED_DEV_SAMPLES', false),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Bank Master Data BFF Bridge
+    |--------------------------------------------------------------------------
+    |
+    | Configures the swappable MasterDataClientInterface driver ('mock' or
+    | 'http') and internal bank API connection settings. All credentials and
+    | endpoints stay server-side behind Laravel BFF endpoints.
+    |
+    */
+
+    'master_data' => [
+        'driver' => env('MASTER_DATA_DRIVER', 'mock'),
+        'mock_fail_triggers' => (bool) env('MASTER_DATA_MOCK_FAIL_TRIGGERS', false),
+
+        'http' => [
+            'base_url' => env('MASTER_DATA_HTTP_BASE_URL'),
+            'cif_path' => env('MASTER_DATA_HTTP_CIF_PATH', '/customers/lookup'),
+            'account_path' => env('MASTER_DATA_HTTP_ACCOUNT_PATH', '/accounts/lookup'),
+            'cif_payload_key' => env('MASTER_DATA_HTTP_CIF_KEY', 'cif'),
+            'account_payload_key' => env('MASTER_DATA_HTTP_ACCOUNT_KEY', 'account_number'),
+            'auth_header' => env('MASTER_DATA_HTTP_AUTH_HEADER', 'Authorization'),
+            'auth_scheme' => env('MASTER_DATA_HTTP_AUTH_SCHEME', 'Bearer'),
+            'auth_token' => env('MASTER_DATA_HTTP_AUTH_TOKEN'),
+            'timeout' => (int) env('MASTER_DATA_HTTP_TIMEOUT', 8),
+            'connect_timeout' => (int) env('MASTER_DATA_HTTP_CONNECT_TIMEOUT', 3),
+            'retry_times' => (int) env('MASTER_DATA_HTTP_RETRY_TIMES', 1),
+            'retry_sleep_ms' => (int) env('MASTER_DATA_HTTP_RETRY_SLEEP_MS', 150),
+            'verify_tls' => (bool) env('MASTER_DATA_HTTP_VERIFY_TLS', true),
+        ],
+    ],
+
 ];
