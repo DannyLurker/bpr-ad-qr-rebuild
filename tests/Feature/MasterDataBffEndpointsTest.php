@@ -3,7 +3,13 @@
 use App\Enums\ApiErrorCode;
 use App\Enums\MasterDataProjection;
 use App\Models\ActivityLog;
+use App\Models\Role;
 use App\Models\User;
+use App\Services\MasterData\Data\MasterDataAccount;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\Yaml\Yaml;
 
@@ -192,6 +198,134 @@ test('admin and super_admin receive staff projection with balances and write act
         ->and($log?->action)->toBe('master_data.balance_viewed')
         ->and($log?->target_id)->toBe('000655')
         ->and($log?->metadata['request_id'] ?? null)->toBe('staff-lookup-001');
+
+    $superAdmin = User::factory()->superAdmin()->create();
+    actingAs($superAdmin);
+
+    $accountResponse = withHeader('X-Request-Id', 'super-account-001')
+        ->postJson(route('bff.master-data.lookup-account'), ['account_number' => '1000655002']);
+
+    $accountResponse
+        ->assertOk()
+        ->assertJsonPath('message', 'Data nasabah ditemukan.')
+        ->assertJsonPath('data.cif', '000655')
+        ->assertJsonPath('data.matched_norek', '1000655002')
+        ->assertJsonCount(3, 'data.accounts')
+        ->assertJsonPath('meta.request_id', 'super-account-001');
+
+    $accountLog = ActivityLog::query()->latest('id')->first();
+    expect($accountLog?->actor_user_id)->toBe($superAdmin->id)
+        ->and($accountLog?->actor_role_id)->toBe($superAdmin->role_id)
+        ->and($accountLog?->action)->toBe('master_data.balance_viewed')
+        ->and($accountLog?->target_type)->toBe('customer')
+        ->and($accountLog?->target_id)->toBe('000655')
+        ->and($accountLog?->metadata)->toMatchArray([
+            'lookup_type' => 'account_number',
+            'projection' => 'staff',
+            'account_count' => 3,
+            'request_id' => 'super-account-001',
+            'matched_norek' => '1000655002',
+        ])
+        ->and($accountLog?->metadata)->not->toHaveKeys(['saldo', 'nama_cif', 'nama_rek', 'nama_rekening']);
+
+    // Admin can explicitly inspect non-staff projections without writing staff balance_viewed logs
+    postJson(route('bff.master-data.lookup-cif'), [
+        'cif' => '000655',
+        'projection' => MasterDataProjection::Kiosk->value,
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.allowed_transactions', ['deposit', 'withdrawal'])
+        ->assertJsonPath('data.accounts.0.saldo', '123123.00');
+
+    expect(ActivityLog::query()->count())->toBe(2);
+});
+
+// covers: AC-3, AC-4, AC-5
+test('BFF endpoints work end-to-end with HttpMasterDataClient preserving raw names and mapping upstream errors', function () {
+    config([
+        'app.debug' => false,
+        'bpr.master_data.driver' => 'http',
+        'bpr.master_data.http' => [
+            'base_url' => 'https://bank.internal',
+            'cif_path' => '/customers/lookup',
+            'account_path' => '/accounts/lookup',
+            'cif_payload_key' => 'cif',
+            'account_payload_key' => 'account_number',
+            'auth_header' => 'Authorization',
+            'auth_scheme' => 'Bearer',
+            'auth_token' => 'secret-bank-token',
+            'timeout' => 8,
+            'connect_timeout' => 3,
+            'retry_times' => 1,
+            'retry_sleep_ms' => 0,
+            'verify_tls' => true,
+        ],
+    ]);
+
+    Http::fake([
+        'https://bank.internal/customers/lookup' => Http::response([
+            'status' => ['code' => '000', 'message' => 'Success'],
+            'balasan' => [[
+                'kdunit' => '100',
+                'produk' => 'T',
+                'norek' => '0010006551',
+                'cif' => '000655',
+                'nama_cif' => '  gab  ',
+                'nama_rek' => null,
+                'nama_rekening' => 'gab',
+                'tanggal_buka' => '2014-06-05',
+                'saldo' => '123123.00',
+            ]],
+        ], 200),
+    ]);
+
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    postJson(route('bff.master-data.lookup-cif'), ['cif' => '000655'])
+        ->assertOk()
+        ->assertJsonPath('message', 'Data nasabah ditemukan.')
+        ->assertJsonPath('data.nama_cif', '  gab  ')
+        ->assertJsonPath('data.accounts.0.norek', '0010006551')
+        ->assertJsonPath('data.accounts.0.nama_rek', '')
+        ->assertJsonPath('data.accounts.0.nama_rekening', 'gab')
+        ->assertJsonPath('data.accounts.0.produk_label', 'Tabungan');
+
+    Http::assertSent(fn (HttpClientRequest $request): bool => $request->data() === ['cif' => '000655']
+        && ! array_key_exists('diterima', $request->data())
+        && $request->hasHeader('Authorization', 'Bearer secret-bank-token'));
+
+    // Timeout via HTTP driver renders fixed Indonesian 504 without leaking hostnames or tokens
+    Http::swap(new Factory);
+    Http::fake(static function (): never {
+        throw new ConnectionException('cURL error 28: Operation timed out connecting to https://bank.internal with secret-bank-token');
+    });
+
+    $timeoutResponse = postJson(route('bff.master-data.lookup-account'), ['account_number' => '0010006551']);
+    $timeoutResponse
+        ->assertStatus(504)
+        ->assertJsonPath('error.code', ApiErrorCode::GatewayTimeout->value)
+        ->assertJsonPath('message', ApiErrorCode::GatewayTimeout->defaultMessage());
+
+    expect($timeoutResponse->getContent())
+        ->not->toContain('bank.internal')
+        ->not->toContain('secret-bank-token');
+});
+
+// covers: AC-6
+test('BFF lookup endpoints return 403 FORBIDDEN when authenticated user has no assigned role', function () {
+    $role = Role::factory()->admin()->create();
+    $user = User::factory()->create(['role_id' => $role->id]);
+    $user->setRelation('role', null);
+    actingAs($user);
+
+    postJson(route('bff.master-data.lookup-cif'), ['cif' => '000101'])
+        ->assertForbidden()
+        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
+
+    postJson(route('bff.master-data.lookup-account'), ['account_number' => '1001000101'])
+        ->assertForbidden()
+        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
 });
 
 // covers: AC-4, AC-5
@@ -264,4 +398,11 @@ test('openapi.yaml defines master data lookup endpoints, request schemas, projec
         ['$ref' => '#/components/schemas/MasterDataDepositOnlyData'],
         ['$ref' => '#/components/schemas/MasterDataFullData'],
     ]);
+
+    $accountDtoKeys = array_keys((new MasterDataAccount('100', 'T', 'Tabungan', '1001000101', '000101', 'Budi', 'Budi', 'Budi', '2020-03-15', '5000000.00'))->toArray());
+    expect($schemas['MasterDataAccountData']['required'] ?? [])->toBe($accountDtoKeys)
+        ->and($schemas['LookupCifRequest']['required'] ?? [])->toBe(['cif'])
+        ->and($schemas['LookupAccountRequest']['required'] ?? [])->toBe(['account_number'])
+        ->and($schemas['LookupAccountRequest']['properties']['account_number']['minLength'] ?? null)->toBe(4)
+        ->and(file_exists(resource_path('js/routes/bff/master-data/index.ts')))->toBeTrue();
 });
