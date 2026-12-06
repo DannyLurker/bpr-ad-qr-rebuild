@@ -159,6 +159,14 @@ final class HttpMasterDataClient implements MasterDataClientInterface
             throw new MasterDataUpstreamException;
         }
 
+        if (app()->isProduction() && strtolower($scheme) !== 'https') {
+            Log::error('Master data HTTP base_url must use HTTPS outside local development.', [
+                'operation' => $operation,
+            ]);
+
+            throw new MasterDataUpstreamException;
+        }
+
         return [
             'base_url' => $baseUrl,
             'cif_path' => $this->requireNonEmptyString($raw, 'cif_path', $operation),

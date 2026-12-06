@@ -1,7 +1,7 @@
 # 0004. Master Data BFF Bridge
 
 **Date**: 2026-12-04
-**Status**: Proposed
+**Status**: Accepted
 
 ## Summary
 

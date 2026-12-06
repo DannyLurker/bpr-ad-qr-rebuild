@@ -319,3 +319,32 @@ test('HttpMasterDataClient throws MasterDataUpstreamException when required conf
     'blank account_path' => [['account_path' => '']],
     'blank auth_header' => [['auth_header' => '']],
 ]);
+
+// covers: AC-3, AC-4
+test('HttpMasterDataClient rejects plain HTTP base URLs in production', function () {
+    config([
+        'bpr.master_data.http' => [
+            'base_url' => 'http://bank.internal',
+            'cif_path' => '/customers/lookup',
+            'account_path' => '/accounts/lookup',
+            'cif_payload_key' => 'cif',
+            'account_payload_key' => 'account_number',
+            'auth_header' => 'Authorization',
+            'auth_scheme' => 'Bearer',
+            'auth_token' => 'secret-token',
+            'timeout' => 8,
+            'connect_timeout' => 3,
+            'retry_times' => 1,
+            'retry_sleep_ms' => 0,
+            'verify_tls' => true,
+        ],
+    ]);
+
+    app()->detectEnvironment(static fn (): string => 'production');
+    Http::fake();
+
+    $client = app(HttpMasterDataClient::class);
+
+    expect(fn () => $client->findByCif('000101'))->toThrow(MasterDataUpstreamException::class);
+    Http::assertNothingSent();
+});

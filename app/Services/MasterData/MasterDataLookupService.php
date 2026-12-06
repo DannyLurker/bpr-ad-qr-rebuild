@@ -46,8 +46,8 @@ final class MasterDataLookupService
         $customer = $this->client->findByCif(trim($cif));
         $payload = $this->projectCustomer($customer, $projection);
 
-        if ($projection === MasterDataProjection::Staff) {
-            $this->recordStaffAudit($actor, $customer, 'cif', null, $request);
+        if ($projection->exposesBalances()) {
+            $this->recordBalanceViewAudit($actor, $customer, 'cif', $projection, null, $request);
         }
 
         return $payload;
@@ -82,8 +82,8 @@ final class MasterDataLookupService
 
         $payload = $this->projectCustomer($customer, $projection, $matchedAccount->norek);
 
-        if ($projection === MasterDataProjection::Staff) {
-            $this->recordStaffAudit($actor, $customer, 'account_number', $matchedAccount->norek, $request);
+        if ($projection->exposesBalances()) {
+            $this->recordBalanceViewAudit($actor, $customer, 'account_number', $projection, $matchedAccount->norek, $request);
         }
 
         return $payload;
@@ -237,12 +237,15 @@ final class MasterDataLookupService
     }
 
     /**
+     * Audit every successful balance-exposing lookup (`staff` or post-PIN `kiosk`).
+     *
      * @param  'cif'|'account_number'  $lookupType
      */
-    private function recordStaffAudit(
+    private function recordBalanceViewAudit(
         ?User $actor,
         MasterDataCustomer $customer,
         string $lookupType,
+        MasterDataProjection $projection,
         ?string $matchedNorek,
         ?Request $request,
     ): void {
@@ -252,7 +255,7 @@ final class MasterDataLookupService
 
         $metadata = [
             'lookup_type' => $lookupType,
-            'projection' => MasterDataProjection::Staff->value,
+            'projection' => $projection->value,
             'account_count' => count($customer->accounts),
             'request_id' => AssignRequestId::resolve($request),
             'description' => "Melihat data saldo nasabah untuk CIF {$customer->cif}.",

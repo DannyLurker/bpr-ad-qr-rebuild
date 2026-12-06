@@ -17,7 +17,7 @@ final readonly class MasterDataAccount
         public string $namaRek,
         public string $namaRekening,
         public string $tanggalBuka,
-        public ?string $saldo,
+        public string $saldo,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class MasterDataAccount
      *     nama_rek: string,
      *     nama_rekening: string,
      *     tanggal_buka: string,
-     *     saldo: string|null,
+     *     saldo: string,
      * }
      */
     public function toArray(): array

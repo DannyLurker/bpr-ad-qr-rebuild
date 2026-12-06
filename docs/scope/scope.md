@@ -107,14 +107,14 @@ Route all bank customer lookups strictly through Laravel `web.php` behind `Maste
 spec [0004](../specs/0004-master-data-bff-bridge/index.md)
 
 - [x] Design it (spec): `/architect master data bridge`
-- [ ] Build it: `/develop master data bridge`
-    - [ ] Config, contracts, DTOs, `MasterDataProjection` (`pre_pin`, `deposit_only`, `kiosk`, `staff`), `HttpException` classes, `CustomerNameMasker`, and `MasterDataPayloadNormalizer` (`AC-1`, `AC-3`, `AC-4`)
-    - [ ] `MockMasterDataClient` deterministic fixtures and uncached `HttpMasterDataClient` bound lazily via `AppServiceProvider` (`AC-1`, `AC-2`, `AC-3`, `AC-4`)
-    - [ ] Role and PIN gate enforced `MasterDataLookupService` with `ActivityLog` auditing plus `POST /bff/master-data/lookup-cif` and `lookup-account` (`AC-5`, `AC-6`, `AC-7`)
-    - [ ] `openapi/openapi.yaml` schemas, `open-api.d.ts` and `api.ts` types, Wayfinder helpers, and Pest + CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
-- [ ] Verify it: `/check verify master data bridge`
-- [ ] Test it: `/test master data bridge`
-- [ ] Review it (fresh model): `/check review master data bridge`
+- [x] Build it: `/develop master data bridge`
+    - [x] Config, contracts, DTOs, `MasterDataProjection` (`pre_pin`, `deposit_only`, `kiosk`, `staff`), `HttpException` classes, `CustomerNameMasker`, and `MasterDataPayloadNormalizer` (`AC-1`, `AC-3`, `AC-4`)
+    - [x] `MockMasterDataClient` deterministic fixtures and uncached `HttpMasterDataClient` bound lazily via `AppServiceProvider` (`AC-1`, `AC-2`, `AC-3`, `AC-4`)
+    - [x] Role and PIN gate enforced `MasterDataLookupService` with `ActivityLog` auditing plus `POST /bff/master-data/lookup-cif` and `lookup-account` (`AC-5`, `AC-6`, `AC-7`)
+    - [x] `openapi/openapi.yaml` schemas, `open-api.d.ts` and `api.ts` types, Wayfinder helpers, and Pest + CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
+- [x] Verify it: `/check verify master data bridge`
+- [x] Test it: `/test master data bridge`
+- [x] Review it (fresh model): `/check review master data bridge`
 - [ ] Document it: `/document master data bridge`
 
 ### 6. RBAC, closed auth & session security · needs a decision

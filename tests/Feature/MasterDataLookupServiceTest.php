@@ -118,6 +118,13 @@ test('admin and super_admin default to staff projection, write activity_logs wit
     $prePin = $service->lookupByCif($admin, '000101', MasterDataProjection::PrePin);
     expect($prePin['exists'])->toBeTrue()
         ->and(ActivityLog::query()->count())->toBe(2);
+
+    // Kiosk also exposes balances, so a staff kiosk lookup must be audited too
+    $kiosk = $service->lookupByCif($admin, '000101', MasterDataProjection::Kiosk);
+    expect($kiosk['allowed_transactions'])->toBe(['deposit', 'withdrawal'])
+        ->and($kiosk['accounts'][0]['saldo'])->toBe('5000000.00')
+        ->and(ActivityLog::query()->count())->toBe(3)
+        ->and(ActivityLog::query()->latest('id')->first()?->metadata['projection'] ?? null)->toBe('kiosk');
 });
 
 // covers: AC-5, AC-6

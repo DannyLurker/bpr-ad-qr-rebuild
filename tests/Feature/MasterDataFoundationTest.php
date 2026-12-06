@@ -6,6 +6,7 @@ use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\Exceptions\MasterDataTimeoutException;
 use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 
 // covers: AC-1
 test('config bpr.master_data provides expected defaults for mock and http drivers', function () {
@@ -28,6 +29,14 @@ test('config bpr.master_data provides expected defaults for mock and http driver
             'verify_tls' => true,
         ],
     ]);
+});
+
+// covers: AC-1, AC-3
+test('production Docker example never defaults to the mock master data driver', function () {
+    $example = File::get(base_path('.env.docker.example'));
+
+    expect($example)->toMatch('/^APP_ENV=production$/m')
+        ->and($example)->toMatch('/^MASTER_DATA_DRIVER=http$/m');
 });
 
 // covers: AC-4

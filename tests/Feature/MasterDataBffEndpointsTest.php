@@ -5,10 +5,14 @@ use App\Enums\MasterDataProjection;
 use App\Models\ActivityLog;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use App\Services\MasterData\Data\MasterDataAccount;
+use App\Services\MasterData\Data\MasterDataCustomer;
+use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\Yaml\Yaml;
@@ -228,7 +232,7 @@ test('admin and super_admin receive staff projection with balances and write act
         ])
         ->and($accountLog?->metadata)->not->toHaveKeys(['saldo', 'nama_cif', 'nama_rek', 'nama_rekening']);
 
-    // Admin can explicitly inspect non-staff projections without writing staff balance_viewed logs
+    // Explicit kiosk inspection by staff still audits the balance view without logging balances or PII
     postJson(route('bff.master-data.lookup-cif'), [
         'cif' => '000655',
         'projection' => MasterDataProjection::Kiosk->value,
@@ -237,7 +241,16 @@ test('admin and super_admin receive staff projection with balances and write act
         ->assertJsonPath('data.allowed_transactions', ['deposit', 'withdrawal'])
         ->assertJsonPath('data.accounts.0.saldo', '123123.00');
 
-    expect(ActivityLog::query()->count())->toBe(2);
+    $kioskLog = ActivityLog::query()->latest('id')->first();
+    expect(ActivityLog::query()->count())->toBe(3)
+        ->and($kioskLog?->actor_user_id)->toBe($superAdmin->id)
+        ->and($kioskLog?->action)->toBe('master_data.balance_viewed')
+        ->and($kioskLog?->metadata)->toMatchArray([
+            'lookup_type' => 'cif',
+            'projection' => 'kiosk',
+            'account_count' => 3,
+        ])
+        ->and($kioskLog?->metadata)->not->toHaveKeys(['saldo', 'nama_cif', 'nama_rek', 'nama_rekening']);
 });
 
 // covers: AC-3, AC-4, AC-5
@@ -405,4 +418,91 @@ test('openapi.yaml defines master data lookup endpoints, request schemas, projec
         ->and($schemas['LookupAccountRequest']['required'] ?? [])->toBe(['account_number'])
         ->and($schemas['LookupAccountRequest']['properties']['account_number']['minLength'] ?? null)->toBe(4)
         ->and(file_exists(resource_path('js/routes/bff/master-data/index.ts')))->toBeTrue();
+});
+
+// covers: AC-4, AC-5, AC-6
+test('strict norek mismatches return 404 and failed or forbidden lookups never write staff audit rows', function () {
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    app()->instance(MasterDataClientInterface::class, new class implements MasterDataClientInterface
+    {
+        public function findByCif(string $cif): MasterDataCustomer
+        {
+            throw new MasterDataNotFoundException;
+        }
+
+        public function findByAccountNumber(string $accountNumber): MasterDataCustomer
+        {
+            return new MasterDataCustomer(
+                cif: '000101',
+                namaCif: 'Budi',
+                accounts: [
+                    new MasterDataAccount(
+                        kdunit: '100',
+                        produk: 'T',
+                        produkLabel: 'Tabungan',
+                        norek: '1001000101',
+                        cif: '000101',
+                        namaCif: 'Budi',
+                        namaRek: 'Budi',
+                        namaRekening: 'Budi',
+                        tanggalBuka: '2020-03-15',
+                        saldo: '5000000.00',
+                    ),
+                ],
+            );
+        }
+    });
+
+    // Same digits with an extra leading zero must not match the returned norek strictly.
+    postJson(route('bff.master-data.lookup-account'), ['account_number' => '01001000101'])
+        ->assertNotFound()
+        ->assertJsonPath('error.code', ApiErrorCode::NotFound->value);
+
+    postJson(route('bff.master-data.lookup-cif'), ['cif' => '000101'])
+        ->assertNotFound()
+        ->assertJsonPath('error.code', ApiErrorCode::NotFound->value);
+
+    expect(ActivityLog::query()->count())->toBe(0);
+
+    $kioskUser = User::factory()->lobbyDevice()->create();
+    actingAs($kioskUser);
+
+    postJson(route('bff.master-data.lookup-cif'), [
+        'cif' => '000101',
+        'projection' => MasterDataProjection::Staff->value,
+    ])
+        ->assertForbidden()
+        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
+
+    expect(ActivityLog::query()->count())->toBe(0);
+});
+
+// covers: AC-5
+test('master data lookup endpoints enforce the 60 requests per minute throttle', function () {
+    $kioskUser = User::factory()->lobbyDevice()->create();
+    actingAs($kioskUser);
+
+    for ($attempt = 1; $attempt <= 60; $attempt++) {
+        postJson(route('bff.master-data.lookup-cif'), ['cif' => '000101'])
+            ->assertOk();
+    }
+
+    postJson(route('bff.master-data.lookup-cif'), ['cif' => '000101'])
+        ->assertTooManyRequests()
+        ->assertJsonPath('error.code', ApiErrorCode::RateLimited->value)
+        ->assertJsonPath('message', ApiErrorCode::RateLimited->defaultMessage());
+});
+
+// covers: AC-1, AC-5
+test('frontend source never references bank master API configuration or upstream hosts', function () {
+    $sources = collect(File::allFiles(resource_path('js')))
+        ->map(static fn (SplFileInfo $file): string => $file->getContents())
+        ->implode("\n");
+
+    expect($sources)
+        ->not->toContain('MASTER_DATA_')
+        ->not->toContain('bpr.master_data')
+        ->not->toContain('bank.internal');
 });
