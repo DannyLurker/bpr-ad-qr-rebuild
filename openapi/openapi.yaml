@@ -12,6 +12,8 @@ servers:
 tags:
     - name: System
       description: Health and contract readiness endpoints
+    - name: Master Data
+      description: BFF customer and account lookup endpoints backed by the bank master API
 paths:
     /bff/contract-ping:
         get:
@@ -58,6 +60,136 @@ paths:
                     $ref: '#/components/responses/MethodNotAllowedError'
                 '429':
                     $ref: '#/components/responses/RateLimitedError'
+    /bff/master-data/lookup-cif:
+        post:
+            operationId: lookupCustomerByCif
+            summary: Look up customer and accounts by CIF with role and PIN-gate projection filtering
+            tags:
+                - Master Data
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LookupCifRequest'
+                        example:
+                            cif: '000655'
+            responses:
+                '200':
+                    description: Customer found and projected according to caller role and PIN-gate ceiling
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/MasterDataLookupData'
+                            example:
+                                success: true
+                                message: Data nasabah ditemukan.
+                                data:
+                                    cif: '000655'
+                                    exists: true
+                                    masked_name: g*
+                                    account_count: 3
+                                    allowed_transactions: []
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '502':
+                    $ref: '#/components/responses/BadGatewayError'
+                '504':
+                    $ref: '#/components/responses/GatewayTimeoutError'
+    /bff/master-data/lookup-account:
+        post:
+            operationId: lookupCustomerByAccount
+            summary: Look up customer and account by account number (norek) with deposit-only kiosk projection
+            tags:
+                - Master Data
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LookupAccountRequest'
+                        example:
+                            account_number: '1000655002'
+            responses:
+                '200':
+                    description: Account found and projected according to caller role ceiling
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/MasterDataLookupData'
+                            example:
+                                success: true
+                                message: Data nasabah ditemukan.
+                                data:
+                                    matched_norek: '1000655002'
+                                    kdunit: '100'
+                                    produk: D
+                                    produk_label: Deposito
+                                    masked_name: g*
+                                    allowed_transactions:
+                                        - deposit
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '502':
+                    $ref: '#/components/responses/BadGatewayError'
+                '504':
+                    $ref: '#/components/responses/GatewayTimeoutError'
 components:
     securitySchemes:
         sessionCookie:
@@ -158,6 +290,103 @@ components:
                         message: Terlalu banyak permintaan. Silakan tunggu beberapa saat sebelum mencoba lagi.
                         error:
                             code: RATE_LIMITED
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        ForbiddenError:
+            description: Caller role is missing, invalid, or blocked from requesting the target projection.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Anda tidak memiliki izin untuk melakukan tindakan ini.
+                        error:
+                            code: FORBIDDEN
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        NotFoundError:
+            description: Requested customer or account record was not found.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Data atau layanan yang diminta tidak ditemukan.
+                        error:
+                            code: NOT_FOUND
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        ValidationError:
+            description: Request payload failed FormRequest validation.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Data yang dikirim tidak valid.
+                        error:
+                            code: VALIDATION_ERROR
+                            details:
+                                cif:
+                                    - Field cif wajib diisi.
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        BadGatewayError:
+            description: Upstream bank master API returned an invalid response or failed to connect.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Layanan eksternal sedang mengalami gangguan. Silakan coba lagi.
+                        error:
+                            code: BAD_GATEWAY
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        GatewayTimeoutError:
+            description: Upstream bank master API timed out before responding.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Waktu tunggu layanan eksternal habis. Silakan coba lagi.
+                        error:
+                            code: GATEWAY_TIMEOUT
                             details: null
                         meta:
                             request_id: 550e8400-e29b-41d4-a716-446655440000
@@ -289,3 +518,179 @@ components:
                 timestamp:
                     type: string
                     format: date-time
+        MasterDataProjection:
+            type: string
+            description: Projection mode controlling balance, PII, and transaction visibility.
+            enum:
+                - pre_pin
+                - deposit_only
+                - kiosk
+                - staff
+        MasterDataTransactionType:
+            type: string
+            description: Transaction types permitted under a resolved master data projection.
+            enum:
+                - deposit
+                - withdrawal
+        LookupCifRequest:
+            type: object
+            additionalProperties: false
+            required:
+                - cif
+            properties:
+                cif:
+                    type: string
+                    minLength: 1
+                    maxLength: 32
+                    pattern: '^[A-Za-z0-9.-]+$'
+                    description: Customer Information File (CIF) identifier preserving leading zeros.
+                projection:
+                    type:
+                        - string
+                        - 'null'
+                    enum:
+                        - pre_pin
+                        - deposit_only
+                        - kiosk
+                        - staff
+                        - null
+                    description: Optional projection override; lobby devices are locked server-side to pre_pin.
+        LookupAccountRequest:
+            type: object
+            additionalProperties: false
+            required:
+                - account_number
+            properties:
+                account_number:
+                    type: string
+                    minLength: 4
+                    maxLength: 32
+                    pattern: '^[A-Za-z0-9.-]+$'
+                    description: Bank account number (norek) preserving leading zeros.
+                projection:
+                    type:
+                        - string
+                        - 'null'
+                    enum:
+                        - pre_pin
+                        - deposit_only
+                        - kiosk
+                        - staff
+                        - null
+                    description: Optional projection override; lobby devices are locked server-side to deposit_only.
+        MasterDataPrePinData:
+            type: object
+            additionalProperties: false
+            required:
+                - cif
+                - exists
+                - masked_name
+                - account_count
+                - allowed_transactions
+            properties:
+                cif:
+                    type: string
+                exists:
+                    type: boolean
+                    const: true
+                masked_name:
+                    type: string
+                account_count:
+                    type: integer
+                    minimum: 1
+                allowed_transactions:
+                    type: array
+                    maxItems: 0
+                    items:
+                        $ref: '#/components/schemas/MasterDataTransactionType'
+        MasterDataDepositOnlyData:
+            type: object
+            additionalProperties: false
+            required:
+                - matched_norek
+                - kdunit
+                - produk
+                - produk_label
+                - masked_name
+                - allowed_transactions
+            properties:
+                matched_norek:
+                    type: string
+                kdunit:
+                    type: string
+                produk:
+                    type: string
+                produk_label:
+                    type: string
+                masked_name:
+                    type: string
+                allowed_transactions:
+                    type: array
+                    minItems: 1
+                    maxItems: 1
+                    items:
+                        type: string
+                        const: deposit
+        MasterDataAccountData:
+            type: object
+            additionalProperties: false
+            required:
+                - kdunit
+                - produk
+                - produk_label
+                - norek
+                - cif
+                - nama_cif
+                - nama_rek
+                - nama_rekening
+                - tanggal_buka
+                - saldo
+            properties:
+                kdunit:
+                    type: string
+                produk:
+                    type: string
+                produk_label:
+                    type: string
+                norek:
+                    type: string
+                cif:
+                    type: string
+                nama_cif:
+                    type: string
+                nama_rek:
+                    type: string
+                nama_rekening:
+                    type: string
+                tanggal_buka:
+                    type: string
+                saldo:
+                    type: string
+        MasterDataFullData:
+            type: object
+            additionalProperties: false
+            required:
+                - cif
+                - nama_cif
+                - accounts
+            properties:
+                cif:
+                    type: string
+                nama_cif:
+                    type: string
+                accounts:
+                    type: array
+                    minItems: 1
+                    items:
+                        $ref: '#/components/schemas/MasterDataAccountData'
+                allowed_transactions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/MasterDataTransactionType'
+                matched_norek:
+                    type: string
+        MasterDataLookupData:
+            oneOf:
+                - $ref: '#/components/schemas/MasterDataPrePinData'
+                - $ref: '#/components/schemas/MasterDataDepositOnlyData'
+                - $ref: '#/components/schemas/MasterDataFullData'

@@ -84,3 +84,20 @@ export interface ApiRequestOptions {
 
 export type ContractPingData =
     paths['/bff/contract-ping']['get']['responses'][200]['content']['application/json']['data'];
+
+export type MasterDataProjection =
+    components['schemas']['MasterDataProjection'];
+export type MasterDataTransactionType =
+    components['schemas']['MasterDataTransactionType'];
+export type LookupCifRequest = components['schemas']['LookupCifRequest'];
+export type LookupAccountRequest =
+    components['schemas']['LookupAccountRequest'];
+export type MasterDataPrePinData =
+    components['schemas']['MasterDataPrePinData'];
+export type MasterDataDepositOnlyData =
+    components['schemas']['MasterDataDepositOnlyData'];
+export type MasterDataAccountData =
+    components['schemas']['MasterDataAccountData'];
+export type MasterDataFullData = components['schemas']['MasterDataFullData'];
+export type MasterDataLookupData =
+    components['schemas']['MasterDataLookupData'];

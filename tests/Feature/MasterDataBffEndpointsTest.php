@@ -5,6 +5,7 @@ use App\Enums\MasterDataProjection;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
@@ -220,4 +221,47 @@ test('BFF lookup endpoints render Indonesian error envelopes for 404, 502, and 5
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('error.code', ApiErrorCode::GatewayTimeout->value)
         ->assertJsonPath('message', ApiErrorCode::GatewayTimeout->defaultMessage());
+});
+
+// covers: AC-7
+test('openapi.yaml defines master data lookup endpoints, request schemas, projection enum, and MasterDataLookupData oneOf union', function () {
+    /** @var array<string, mixed> $spec */
+    $spec = Yaml::parseFile(base_path('openapi/openapi.yaml'));
+
+    /** @var array<string, array<string, mixed>> $paths */
+    $paths = $spec['paths'] ?? [];
+    expect($paths)->toHaveKeys([
+        '/bff/master-data/lookup-cif',
+        '/bff/master-data/lookup-account',
+    ]);
+
+    expect($paths['/bff/master-data/lookup-cif']['post']['responses'] ?? [])
+        ->toHaveKeys(['200', '401', '403', '404', '405', '422', '429', '502', '504']);
+    expect($paths['/bff/master-data/lookup-account']['post']['responses'] ?? [])
+        ->toHaveKeys(['200', '401', '403', '404', '405', '422', '429', '502', '504']);
+
+    /** @var array<string, array<string, mixed>> $schemas */
+    $schemas = $spec['components']['schemas'] ?? [];
+
+    expect($schemas)->toHaveKeys([
+        'MasterDataProjection',
+        'MasterDataTransactionType',
+        'LookupCifRequest',
+        'LookupAccountRequest',
+        'MasterDataPrePinData',
+        'MasterDataDepositOnlyData',
+        'MasterDataAccountData',
+        'MasterDataFullData',
+        'MasterDataLookupData',
+    ]);
+
+    $yamlProjections = $schemas['MasterDataProjection']['enum'] ?? [];
+    $phpProjections = array_map(static fn (MasterDataProjection $case): string => $case->value, MasterDataProjection::cases());
+    expect($yamlProjections)->toBe($phpProjections);
+
+    expect($schemas['MasterDataLookupData']['oneOf'] ?? [])->toBe([
+        ['$ref' => '#/components/schemas/MasterDataPrePinData'],
+        ['$ref' => '#/components/schemas/MasterDataDepositOnlyData'],
+        ['$ref' => '#/components/schemas/MasterDataFullData'],
+    ]);
 });

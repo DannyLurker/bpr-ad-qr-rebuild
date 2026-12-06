@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/master-data/lookup-cif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look up customer and accounts by CIF with role and PIN-gate projection filtering */
+        post: operations["lookupCustomerByCif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/master-data/lookup-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Look up customer and account by account number (norek) with deposit-only kiosk projection */
+        post: operations["lookupCustomerByAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -70,6 +104,70 @@ export interface components {
             /** Format: date-time */
             timestamp: string;
         };
+        /**
+         * @description Projection mode controlling balance, PII, and transaction visibility.
+         * @enum {string}
+         */
+        MasterDataProjection: "pre_pin" | "deposit_only" | "kiosk" | "staff";
+        /**
+         * @description Transaction types permitted under a resolved master data projection.
+         * @enum {string}
+         */
+        MasterDataTransactionType: "deposit" | "withdrawal";
+        LookupCifRequest: {
+            /** @description Customer Information File (CIF) identifier preserving leading zeros. */
+            cif: string;
+            /**
+             * @description Optional projection override; lobby devices are locked server-side to pre_pin.
+             * @enum {string|null}
+             */
+            projection?: "pre_pin" | "deposit_only" | "kiosk" | "staff" | null;
+        };
+        LookupAccountRequest: {
+            /** @description Bank account number (norek) preserving leading zeros. */
+            account_number: string;
+            /**
+             * @description Optional projection override; lobby devices are locked server-side to deposit_only.
+             * @enum {string|null}
+             */
+            projection?: "pre_pin" | "deposit_only" | "kiosk" | "staff" | null;
+        };
+        MasterDataPrePinData: {
+            cif: string;
+            /** @constant */
+            exists: true;
+            masked_name: string;
+            account_count: number;
+            allowed_transactions: components["schemas"]["MasterDataTransactionType"][];
+        };
+        MasterDataDepositOnlyData: {
+            matched_norek: string;
+            kdunit: string;
+            produk: string;
+            produk_label: string;
+            masked_name: string;
+            allowed_transactions: "deposit"[];
+        };
+        MasterDataAccountData: {
+            kdunit: string;
+            produk: string;
+            produk_label: string;
+            norek: string;
+            cif: string;
+            nama_cif: string;
+            nama_rek: string;
+            nama_rekening: string;
+            tanggal_buka: string;
+            saldo: string;
+        };
+        MasterDataFullData: {
+            cif: string;
+            nama_cif: string;
+            accounts: components["schemas"]["MasterDataAccountData"][];
+            allowed_transactions?: components["schemas"]["MasterDataTransactionType"][];
+            matched_norek?: string;
+        };
+        MasterDataLookupData: components["schemas"]["MasterDataPrePinData"] | components["schemas"]["MasterDataDepositOnlyData"] | components["schemas"]["MasterDataFullData"];
     };
     responses: {
         /** @description Caller is not authenticated in the active Laravel session. */
@@ -146,6 +244,130 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorEnvelope"];
             };
         };
+        /** @description Caller role is missing, invalid, or blocked from requesting the target projection. */
+        ForbiddenError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Anda tidak memiliki izin untuk melakukan tindakan ini.",
+                 *       "error": {
+                 *         "code": "FORBIDDEN",
+                 *         "details": null
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description Requested customer or account record was not found. */
+        NotFoundError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Data atau layanan yang diminta tidak ditemukan.",
+                 *       "error": {
+                 *         "code": "NOT_FOUND",
+                 *         "details": null
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description Request payload failed FormRequest validation. */
+        ValidationError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Data yang dikirim tidak valid.",
+                 *       "error": {
+                 *         "code": "VALIDATION_ERROR",
+                 *         "details": {
+                 *           "cif": [
+                 *             "Field cif wajib diisi."
+                 *           ]
+                 *         }
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description Upstream bank master API returned an invalid response or failed to connect. */
+        BadGatewayError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Layanan eksternal sedang mengalami gangguan. Silakan coba lagi.",
+                 *       "error": {
+                 *         "code": "BAD_GATEWAY",
+                 *         "details": null
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description Upstream bank master API timed out before responding. */
+        GatewayTimeoutError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Waktu tunggu layanan eksternal habis. Silakan coba lagi.",
+                 *       "error": {
+                 *         "code": "GATEWAY_TIMEOUT",
+                 *         "details": null
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
     };
     parameters: {
         /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
@@ -209,6 +431,129 @@ export interface operations {
             401: components["responses"]["UnauthenticatedError"];
             405: components["responses"]["MethodNotAllowedError"];
             429: components["responses"]["RateLimitedError"];
+        };
+    };
+    lookupCustomerByCif: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "cif": "000655"
+                 *     }
+                 */
+                "application/json": components["schemas"]["LookupCifRequest"];
+            };
+        };
+        responses: {
+            /** @description Customer found and projected according to caller role and PIN-gate ceiling */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Data nasabah ditemukan.",
+                     *       "data": {
+                     *         "cif": "000655",
+                     *         "exists": true,
+                     *         "masked_name": "g*",
+                     *         "account_count": 3,
+                     *         "allowed_transactions": []
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["MasterDataLookupData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["BadGatewayError"];
+            504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    lookupCustomerByAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "account_number": "1000655002"
+                 *     }
+                 */
+                "application/json": components["schemas"]["LookupAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Account found and projected according to caller role ceiling */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Data nasabah ditemukan.",
+                     *       "data": {
+                     *         "matched_norek": "1000655002",
+                     *         "kdunit": "100",
+                     *         "produk": "D",
+                     *         "produk_label": "Deposito",
+                     *         "masked_name": "g*",
+                     *         "allowed_transactions": [
+                     *           "deposit"
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["MasterDataLookupData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["BadGatewayError"];
+            504: components["responses"]["GatewayTimeoutError"];
         };
     };
 }
