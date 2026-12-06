@@ -2,11 +2,16 @@
 
 namespace App\Providers;
 
+use App\Services\MasterData\Contracts\MasterDataClientInterface;
+use App\Services\MasterData\HttpMasterDataClient;
+use App\Services\MasterData\MockMasterDataClient;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +20,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(MasterDataClientInterface::class, function (Application $app): MasterDataClientInterface {
+            $driver = config('bpr.master_data.driver');
+
+            return match ($driver) {
+                'mock' => $app->make(MockMasterDataClient::class),
+                'http' => $app->make(HttpMasterDataClient::class),
+                default => throw new InvalidArgumentException(sprintf(
+                    'Unsupported master data driver [%s]. Expected "mock" or "http".',
+                    is_scalar($driver) ? (string) $driver : get_debug_type($driver),
+                )),
+            };
+        });
     }
 
     /**
