@@ -20,7 +20,7 @@ _Steps derived from spec 0004 acceptance criteria (`AC-1` through `AC-7`). `/che
 - [x] `php artisan test --compact tests/Feature/MockMasterDataClientTest.php tests/Feature/HttpMasterDataClientTest.php tests/Feature/MasterDataPayloadNormalizerTest.php tests/Feature/MasterDataLookupServiceTest.php tests/Feature/MasterDataBffEndpointsTest.php tests/Feature/MasterDataFoundationTest.php tests/Unit/MasterDataFoundationTest.php` -> 41 tests / 495 assertions pass -> `AC-1` .. `AC-7`
 - [x] `php artisan wayfinder:generate --with-form` -> helpers regenerate cleanly with no Git drift -> `AC-7`
 - [x] `pnpm run api:check` -> exits `0`, zero drift against `resources/js/types/open-api.d.ts` -> `AC-7`
-- [x] `pnpm run check` -> all 100 files formatted and 65 files lint clean -> `AC-7`
+- [x] `pnpm run check` -> all 102 files formatted and 65 files lint clean -> `AC-7`
 - [x] `pnpm run types:check` -> `vue-tsc --noEmit` exits `0` -> `AC-7`
 - [x] `pnpm test` -> 10 Vitest tests pass -> `AC-7`
 - [x] `composer ci:check` -> `vp check`, `api:check`, `types:check`, Vitest, Pint, PHPStan (`0` errors), and Pest (151 tests / 1255 assertions) pass -> `AC-1` .. `AC-7`

@@ -23,7 +23,8 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 - Pages pass layout props such as `breadcrumbs` via `defineOptions({ layout: { ... } })`.
 - Source owned UI components live under `resources/js/components/ui/` and use `reka-ui` with `@/lib/utils`.
 - Wayfinder generates typed route and controller helpers under `resources/js/actions/`, `resources/js/routes/`, and `resources/js/wayfinder/`.
-- Use `apiRequest()` from `@/lib/apiClient` with Wayfinder `RouteDefinition` helpers for `/bff/*` JSON requests rather than `useHttp`, and regenerate `resources/js/types/open-api.d.ts` with `pnpm run api:types` whenever `openapi/openapi.yaml` changes.
+- Use `apiRequest()` from `@/lib/apiClient` with Wayfinder `RouteDefinition` helpers for `/bff/*` JSON requests rather than `useHttp`, and regenerate `resources/js/types/open-api.d.ts` with `pnpm run api:types` whenever `openapi/openapi.yaml` changes. Run `pnpm run api:check` to verify the generated definitions are current.
+- Master data lookups go through `POST /bff/master-data/*` and return a server enforced projection. Use the exported `MasterDataLookupData` union, and never request or render balances outside the projection the server returned.
 - User facing UI text in new features uses Indonesian, while code identifiers, types, comments, and tests stay in English.
 
 ## Gotchas

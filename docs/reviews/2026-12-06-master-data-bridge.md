@@ -56,6 +56,6 @@ The independent review found two security-relevant gaps: staff could inspect ful
 
 ## Test coverage
 
-**Commands observed after fixes**: `composer ci:check` — `vp check` (100 formatted / 65 linted), `api:check`, `vue-tsc --noEmit`, Vitest (10 passed), Pint (passed), PHPStan (0 errors), Pest (151 tests / 1255 assertions). Master-data-specific suite: 41 tests / 495 assertions.
+**Commands observed after fixes**: `composer ci:check` — `vp check` (102 formatted / 65 linted), `api:check`, `vue-tsc --noEmit`, Vitest (10 passed), Pint (passed), PHPStan (0 errors), Pest (151 tests / 1255 assertions). Master-data-specific suite: 41 tests / 495 assertions.
 
 Covered: all AC-1..AC-7 paths including lazy driver binding, mock fixtures and non-production failure triggers, HTTP request shape/auth/retry/error mapping, all four projections, role ceilings, strict account matching, throttle, audit rows (including `kiosk`) without PII or balances, OpenAPI schema parity, Wayfinder helper presence, and a frontend no-upstream-reference scan. Non-blocking gaps are the minor hardening items listed above.

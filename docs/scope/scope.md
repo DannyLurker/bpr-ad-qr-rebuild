@@ -13,26 +13,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status      |
-| --- | ------------------------------------------- | ---------- | ----------- |
-| A   | Starter kit & auth base                     | Existing   | existing    |
-| 1   | Coding standards & tooling                  | Foundation | done        |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
-| 3   | Core data model & migrations                | Foundation | done        |
-| 4   | API contract & response envelope            | Foundation | done        |
-| 5   | Master data BFF bridge                      | Foundation | in-progress |
-| 6   | RBAC, closed auth & session security        | Foundation | planned     |
-| 7   | Indonesian UI & kiosk design system         | Foundation | planned     |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | planned     |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
-| 14  | Settings & lobby device session control     | Slice 3    | planned     |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
+| #   | Feature                                     | Phase      | Status   |
+| --- | ------------------------------------------- | ---------- | -------- |
+| A   | Starter kit & auth base                     | Existing   | existing |
+| 1   | Coding standards & tooling                  | Foundation | done     |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
+| 3   | Core data model & migrations                | Foundation | done     |
+| 4   | API contract & response envelope            | Foundation | done     |
+| 5   | Master data BFF bridge                      | Foundation | done     |
+| 6   | RBAC, closed auth & session security        | Foundation | planned  |
+| 7   | Indonesian UI & kiosk design system         | Foundation | planned  |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | planned  |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned  |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned  |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned  |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned  |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned  |
+| 14  | Settings & lobby device session control     | Slice 3    | planned  |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
 
 ## Existing context
 
@@ -100,11 +100,11 @@ spec [0003](../specs/0003-api-contract-envelope/index.md) · code in `openapi/op
 - [x] Review it (fresh model): `/check review api contract`
 - [x] Document it: `/document api contract`
 
-### 5. Master data BFF bridge · in-progress
+### 5. Master data BFF bridge · done
 
 Route all bank customer lookups strictly through Laravel `web.php` behind `MasterDataClientInterface`, supporting CIF and account number lookups across a `mock` driver matching `master-api-output-example.json` and a live `http` driver ready for cutover.
 **Done when:** the frontend never contacts the bank server directly, the mock driver covers valid, multi account, account number, and missing customer cases, and role based filtering strips sensitive fields before PIN verification.
-spec [0004](../specs/0004-master-data-bff-bridge/index.md)
+spec [0004](../specs/0004-master-data-bff-bridge/index.md) · code in `app/Services/MasterData/`, `app/Enums/MasterDataProjection.php`, `app/Http/Requests/Bff/`, `app/Http/Controllers/Bff/`, `config/bpr.php`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/types/api.ts`, `resources/js/routes/bff/master-data/`
 
 - [x] Design it (spec): `/architect master data bridge`
 - [x] Build it: `/develop master data bridge`
@@ -115,7 +115,7 @@ spec [0004](../specs/0004-master-data-bff-bridge/index.md)
 - [x] Verify it: `/check verify master data bridge`
 - [x] Test it: `/test master data bridge`
 - [x] Review it (fresh model): `/check review master data bridge`
-- [ ] Document it: `/document master data bridge`
+- [x] Document it: `/document master data bridge`
 
 ### 6. RBAC, closed auth & session security · needs a decision
 
