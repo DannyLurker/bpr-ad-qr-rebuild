@@ -1,19 +1,35 @@
 <?php
 
+use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Bff\ContractPingController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin'])->group(function (): void {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+});
+
+Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::get('password/force-change', [ForcePasswordChangeController::class, 'edit'])
+        ->name('password.force-change');
+
+    Route::put('password/force-change', [ForcePasswordChangeController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('password.force-change.update');
+});
+
+Route::middleware(['auth', 'active', 'password.changed', 'role:lobby_device'])->group(function (): void {
+    Route::inertia('receipt-generator', 'kiosk/ReceiptGenerator')
+        ->name('kiosk.receipt-generator');
 });
 
 Route::prefix('bff')
     ->name('bff.')
-    ->middleware(['auth', 'throttle:60,1'])
+    ->middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'throttle:60,1'])
     ->group(function (): void {
         Route::get('/contract-ping', ContractPingController::class)
             ->name('contract-ping');

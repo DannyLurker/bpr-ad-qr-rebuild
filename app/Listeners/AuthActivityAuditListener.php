@@ -23,6 +23,10 @@ class AuthActivityAuditListener
 
     public const ACTION_SESSION_REVOKED_INACTIVE = 'auth.session_revoked_inactive';
 
+    public const ACTION_PASSWORD_FORCED_CHANGE = 'auth.password_forced_change';
+
+    public const ACTION_PASSWORD_CHANGED = 'auth.password_changed';
+
     public const FAILURE_REASON_ATTRIBUTE = 'auth.failure_reason';
 
     public const FAILURE_USER_ID_ATTRIBUTE = 'auth.failure_user_id';

@@ -18,6 +18,7 @@ test('profile page is displayed', function () {
 
 test('profile information can be updated', function () {
     $user = User::factory()->create();
+    $originalEmail = $user->email;
 
     $response = actingAs($user)
         ->patch(route('profile.update'), [
@@ -32,12 +33,13 @@ test('profile information can be updated', function () {
     $user->refresh();
 
     expect($user->name)->toBe('Test User');
-    expect($user->email)->toBe('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
+    expect($user->email)->toBe($originalEmail);
+    expect($user->email_verified_at)->not->toBeNull();
 });
 
-test('email is stored in lowercase so the user can still log in', function () {
+test('the existing email remains usable for login after a profile update', function () {
     $user = User::factory()->create();
+    $email = $user->email;
 
     actingAs($user)
         ->patch(route('profile.update'), [
@@ -46,22 +48,23 @@ test('email is stored in lowercase so the user can still log in', function () {
         ])
         ->assertSessionHasNoErrors();
 
-    expect($user->refresh()->email)->toBe('test@example.com');
+    expect($user->refresh()->email)->toBe($email);
 
     post(route('logout'));
 
     post(route('login.store'), [
-        'email' => 'Test@Example.com',
+        'email' => strtoupper($email),
         'password' => 'password',
     ]);
 
     assertAuthenticatedAs($user);
 });
 
-test('email must be unique regardless of case', function () {
+test('a submitted email change is ignored', function () {
     User::factory()->create(['email' => 'taken@example.com']);
 
     $user = User::factory()->create();
+    $originalEmail = $user->email;
 
     $response = actingAs($user)
         ->from(route('profile.edit'))
@@ -71,8 +74,10 @@ test('email must be unique regardless of case', function () {
         ]);
 
     $response
-        ->assertSessionHasErrors('email')
+        ->assertSessionHasNoErrors()
         ->assertRedirect(route('profile.edit'));
+
+    expect($user->refresh()->email)->toBe($originalEmail);
 });
 
 test('email verification status is unchanged when the email address is unchanged', function () {

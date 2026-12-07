@@ -127,7 +127,7 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md)
 - [ ] Build it: `/develop rbac & closed auth`
     - [x] Closed Fortify auth (`registration`, `resetPasswords`, `emailVerification`, `passkeys`, `profile.destroy` disabled) and `540`-minute session lifetime (`AC-1`, `AC-5`)
     - [x] `EnsureActiveUser`, `EnsurePasswordChanged`, `EnsureUserRole`, `EnsureStaffOnlyFortifyAccess`, role-aware `LoginResponse`, and `AuthActivityAuditListener` (`AC-2`, `AC-3`, `AC-4`, `AC-6`)
-    - [ ] `ForcePasswordChangeController` (`/password/force-change`), role-isolated `routes/web.php` + `/bff/*` + `/receipt-generator`, and OpenAPI `/bff/contract-ping` `403` sync (`AC-1`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
+    - [x] `ForcePasswordChangeController` (`/password/force-change`), role-isolated `routes/web.php` + `/bff/*` + `/receipt-generator`, and OpenAPI `/bff/contract-ping` `403` sync (`AC-1`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
     - [ ] Inertia `auth.user` + `useAuth` + `authGuard.ts`, `ForcePasswordChange.vue` + minimal `kiosk/ReceiptGenerator.vue`, closed-auth UI cleanup, and Pest/Vitest/CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
 - [ ] Verify it: `/check verify rbac & closed auth`
 - [ ] Test it: `/test rbac & closed auth`
@@ -248,3 +248,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Workflow tier tag** beside a heading (such as `· Beta` or `· Prototype`) sets that feature's rigor above or below the project default; no tag inherits `GA`.
 - **Workflow** (header line) is the project default: **Prototype** runs `/develop` only; **Alpha** adds `/check verify`; **Beta** adds `/test`; **GA** adds `/check review` and `/document`. A feature built on an unratified (`Assumed`) spec stays flagged until ratified, without blocking `done`.
 - **Pointer line** (`spec <n> · code in <path>`): the spec link added by `/architect`, and the code path added by `/develop`.
+
+## Notes
+
+1. for UI design use design.md file

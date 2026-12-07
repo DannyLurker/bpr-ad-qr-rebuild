@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Listeners\AuthActivityAuditListener;
+use App\Models\User;
+use App\Services\Auth\PasswordChangeAuditor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -13,6 +16,8 @@ use Laravel\Fortify\Features;
 
 class SecurityController extends Controller
 {
+    public function __construct(private readonly PasswordChangeAuditor $auditor) {}
+
     /**
      * Show the user's security settings page.
      */
@@ -38,11 +43,26 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            return back();
+        }
+
+        $user->update([
             'password' => $request->password,
+            'must_change_password' => false,
+            'password_changed_at' => now(),
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+        $this->auditor->record(
+            user: $user,
+            action: AuthActivityAuditListener::ACTION_PASSWORD_CHANGED,
+            description: 'Pengguna memperbarui kata sandi.',
+            request: $request,
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kata sandi berhasil diperbarui.']);
 
         return back();
     }

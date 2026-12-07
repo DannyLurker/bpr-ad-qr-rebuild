@@ -429,6 +429,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
             405: components["responses"]["MethodNotAllowedError"];
             429: components["responses"]["RateLimitedError"];
         };

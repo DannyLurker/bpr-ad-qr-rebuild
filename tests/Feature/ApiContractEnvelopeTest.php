@@ -59,7 +59,7 @@ test('openapi specification defines OpenAPI 3.1.0 envelopes and matches ApiError
 
     expect($yamlErrorCodes)->toBe($phpErrorCodes);
     expect($spec['paths']['/bff/contract-ping']['get']['responses'] ?? [])
-        ->toHaveKeys(['200', '401', '405', '429']);
+        ->toHaveKeys(['200', '401', '403', '405', '429']);
 });
 
 // covers: AC-2, AC-5

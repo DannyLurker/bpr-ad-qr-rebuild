@@ -1,35 +1,46 @@
 # Verify: RBAC, closed auth & session security · spec 0005 · updated 2026-12-07
 
-_Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Build plan steps 1 and 2 cover AC-1, AC-2, AC-3, AC-5, and AC-6; later build steps append their own checks._
+_Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Build plan steps 1, 2, and 3 cover AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, and the OpenAPI half of AC-7; build step 4 appends the UI and CI checks._
 
 ## UI / manual
 
 - [ ] Open `/login` → no sign up link and no forgot password link → AC-1
 - [ ] Open `/settings/profile` as an authenticated staff user → no delete account section and no email verification banner → AC-1
+- [ ] Open `/` as a guest → redirects to `/login`; as `super_admin` or `admin` → `/dashboard`; as `lobby_device` → `/receipt-generator`; as a flagged account → `/password/force-change` → AC-2, AC-3, AC-4
 - [ ] Log in as a `super_admin` or `admin` → lands on `/dashboard`; log in as a `lobby_device` → lands on `/receipt-generator` → AC-2, AC-4
-- [ ] Log in with `must_change_password = true` → lands on `/password/force-change`; visiting `/dashboard` keeps redirecting there until the password is changed → AC-3
+- [ ] Log in with `must_change_password = true` → lands on `/password/force-change`; visiting `/dashboard`, `/settings/*`, `/receipt-generator`, or `/bff/*` keeps blocking access until the password is changed → AC-3
+- [ ] Submit the temporary password again on `/password/force-change` → validation fails with an Indonesian message → AC-3
+- [ ] Submit a new valid password on `/password/force-change` → redirects to the role home, clears the flag, sets `password_changed_at`, and records `auth.password_forced_change` → AC-3, AC-6
+- [ ] Open `/receipt-generator` as `admin` or `super_admin` → `403`; open it as `lobby_device` → kiosk page → AC-4
+- [ ] Open `/dashboard` or `/settings/profile` as `lobby_device` → `403` → AC-4
 - [ ] Deactivate an authenticated user, then refresh `/dashboard` → returns to `/login`; a `/bff/*` call returns `401 UNAUTHENTICATED` → AC-2
 
 ## Commands
 
-- [ ] `php artisan route:list --except-vendor` → no `register`, `forgot-password`, `reset-password`, `email/verify`, or `profile.destroy` entries → AC-1
+- [ ] `php artisan route:list` → no `register`, `forgot-password`, `reset-password`, `email/verify`, or `profile.destroy` entries; `/password/force-change`, `/receipt-generator`, and the BFF groups show the declared role middleware → AC-1, AC-3, AC-4
 - [ ] `php artisan test --compact tests/Feature/Auth/ClosedAuthTest.php` → every closed authentication endpoint returns 404 → AC-1
-- [ ] `php artisan test --compact tests/Feature/Settings/ProfileUpdateTest.php` → the self deletion route is gone and the account stays active → AC-1
+- [ ] `php artisan test --compact tests/Feature/Settings/ProfileUpdateTest.php` → the self deletion route is gone, the account stays active, and changing the email address no longer resets verification state → AC-1, AC-6
 - [ ] `php artisan test --compact tests/Feature/Auth/AuthSecurityTest.php` → role-aware redirects, active-session eviction, password-change guard, Fortify staff guard, and login/logout/failure audit pass → AC-2, AC-3, AC-4, AC-6
+- [ ] `php artisan test --compact tests/Feature/Auth/ForcePasswordChangeTest.php` → forced password change rejects the temporary password, rotates the password, regenerates the session, redirects to the role home, and writes `auth.password_forced_change` → AC-3, AC-6
+- [ ] `php artisan test --compact tests/Feature/Auth/RouteIsolationTest.php` → `/` redirects by session state, staff and kiosk routes stay isolated, all active roles reach `/bff/contract-ping`, and the declared middleware lists match → AC-3, AC-4
+- [ ] `php artisan test --compact tests/Feature/Settings/SecurityTest.php` → a voluntary password update sets `password_changed_at` and writes `auth.password_changed` without leaking the password → AC-6
+- [ ] `php artisan test --compact tests/Feature/ApiContractEnvelopeTest.php` → `/bff/contract-ping` documents `401`, `403`, `405`, and `429` responses → AC-7
 - [ ] `php artisan test --compact tests/Feature/MasterDataBffEndpointsTest.php` → a roleless BFF session returns `401 UNAUTHENTICATED` and writes `auth.session_revoked_inactive` → AC-2, AC-4, AC-6
 - [ ] `php artisan tinker --execute 'echo config("session.lifetime");'` with `SESSION_LIFETIME` unset → prints `540` → AC-5
 - [ ] `php artisan tinker --execute 'var_dump(config("session.http_only"), config("session.same_site"));'` → prints `true` and `lax` → AC-5
 - [ ] `php artisan test --compact` → all Pest tests pass → AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
 - [ ] `composer types:check` → no PHPStan errors → AC-7
 - [ ] `pnpm run types:check` → no Vue TypeScript errors → AC-7
+- [ ] `pnpm run api:check` → generated OpenAPI types match `openapi/openapi.yaml` → AC-7
 - [ ] `pnpm test` → Vitest passes → AC-7
+- [ ] `pnpm run check` → Vite Plus lint and formatting pass → AC-7
 
 ## Acceptance-criteria coverage
 
 - AC-1: closed authentication endpoints return 404, and the login and profile pages have no signup, reset, verification, or self deletion controls.
 - AC-2: inactive, soft-deleted, and roleless accounts cannot log in or keep an authenticated session; `auth.login_failed` and `auth.session_revoked_inactive` are recorded.
-- AC-3: `must_change_password` accounts are redirected to `/password/force-change` after login and on protected routes, and receive `403 FORBIDDEN` on `/bff/*`.
-- AC-4: role middleware and the staff-only Fortify guard enforce the three-role boundary; full route isolation lands in build plan step 3.
+- AC-3: `must_change_password` accounts are redirected to `/password/force-change` after login and on protected routes, receive `403 FORBIDDEN` on `/bff/*`, and can replace the temporary password only once with a different valid password.
+- AC-4: role middleware, the staff-only Fortify guard, and the route group middleware lists enforce the three-role boundary between back office pages, the kiosk, and the BFF.
 - AC-5: session lifetime defaults to 540 minutes, with http only and lax same site cookie settings.
-- AC-6: successful logins update `last_login_ip` / `last_login_at` and write `auth.login` with proxy-resolved IPs; failures and logouts are audited without secret leakage.
-- AC-7: remaining OpenAPI and `vp check` parity checks arrive with build plan steps 3 and 4.
+- AC-6: login, failed login, logout, session revocation, forced password change, and voluntary password change are audited with proxy-resolved IPs, immutable rows, and no secret leakage.
+- AC-7: the OpenAPI contract and generated types stay in sync; the remaining UI and CI checks arrive with build plan step 4.

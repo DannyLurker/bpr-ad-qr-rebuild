@@ -56,6 +56,8 @@ paths:
                                     request_id: 550e8400-e29b-41d4-a716-446655440000
                 '401':
                     $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
                 '405':
                     $ref: '#/components/responses/MethodNotAllowedError'
                 '429':

@@ -1,5 +1,7 @@
 <?php
 
+use App\Listeners\AuthActivityAuditListener;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -83,7 +85,23 @@ test('password can be updated', function () {
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('security.edit'));
 
-    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+    $user->refresh();
+
+    expect(Hash::check('new-password', $user->password))->toBeTrue()
+        ->and($user->password_changed_at)->not->toBeNull()
+        ->and($user->must_change_password)->toBeFalse();
+
+    $log = ActivityLog::query()
+        ->where('action', AuthActivityAuditListener::ACTION_PASSWORD_CHANGED)
+        ->firstOrFail();
+
+    expect($log->actor_user_id)->toBe($user->id)
+        ->and($log->actor_role_id)->toBe($user->role_id)
+        ->and($log->target_type)->toBe('user')
+        ->and($log->target_id)->toBe((string) $user->id)
+        ->and($log->metadata['request_id'])->not->toBeEmpty()
+        ->and($log->metadata['description'])->not->toBeEmpty()
+        ->and(json_encode($log->metadata))->not->toContain('new-password');
 });
 
 test('correct password must be provided to update password', function () {

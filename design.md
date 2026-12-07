@@ -190,8 +190,8 @@ resources/views/pdf/
     --gray-500: #6b7280;
     --gray-900: #111827;
 
-    --font-display: "Archivo Black", "Arial Black", sans-serif;
-    --font-sans: "Inter", "Montserrat", system-ui, sans-serif;
+    --font-display: 'Archivo Black', 'Arial Black', sans-serif;
+    --font-sans: 'Inter', 'Montserrat', system-ui, sans-serif;
 
     --radius-sm: 4px;
     --radius-md: 8px;
@@ -207,19 +207,19 @@ export default {
         extend: {
             colors: {
                 brand: {
-                    red: "#C8000A",
-                    "red-dark": "#9E0008",
-                    gold: "#E6B800",
-                    orange: "#FF8A00",
+                    red: '#C8000A',
+                    'red-dark': '#9E0008',
+                    gold: '#E6B800',
+                    orange: '#FF8A00',
                 },
             },
             backgroundImage: {
-                "brand-gradient":
-                    "linear-gradient(180deg, #E6B800 0%, #FF8A00 100%)",
+                'brand-gradient':
+                    'linear-gradient(180deg, #E6B800 0%, #FF8A00 100%)',
             },
             fontFamily: {
-                display: ['"Archivo Black"', '"Arial Black"', "sans-serif"],
-                sans: ["Inter", "Montserrat", "system-ui", "sans-serif"],
+                display: ['"Archivo Black"', '"Arial Black"', 'sans-serif'],
+                sans: ['Inter', 'Montserrat', 'system-ui', 'sans-serif'],
             },
         },
     },
