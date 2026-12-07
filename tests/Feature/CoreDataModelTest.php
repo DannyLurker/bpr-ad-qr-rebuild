@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Fortify\CreateNewUser;
 use App\Enums\RoleCode;
 use App\Enums\TerminationReason;
 use App\Enums\TransactionType;
@@ -21,7 +20,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Validation\ValidationException;
 
 use function Pest\Laravel\seed;
 
@@ -466,36 +464,6 @@ test('nullable termination reason, remaining SET NULL foreign keys, and LobbyDev
         ->and($activityLog->fresh()?->actor_role_id)->toBeNull();
 });
 
-// covers: AC-6
-test('CreateNewUser assigns and reuses the default admin role and rejects invalid input', function () {
-    $creator = app(CreateNewUser::class);
-
-    $firstUser = $creator->create([
-        'name' => 'First Admin',
-        'email' => 'first-admin@bprad.local',
-        'password' => 'StrongPass!123',
-        'password_confirmation' => 'StrongPass!123',
-    ]);
-
-    $secondUser = $creator->create([
-        'name' => 'Second Admin',
-        'email' => 'second-admin@bprad.local',
-        'password' => 'StrongPass!123',
-        'password_confirmation' => 'StrongPass!123',
-    ]);
-
-    expect($firstUser->role->code)->toBe(RoleCode::Admin)
-        ->and($secondUser->role_id)->toBe($firstUser->role_id)
-        ->and(Role::query()->where('code', RoleCode::Admin->value)->count())->toBe(1);
-
-    expect(fn () => $creator->create([
-        'name' => '',
-        'email' => 'not-an-email',
-        'password' => 'short',
-        'password_confirmation' => 'mismatch',
-    ]))->toThrow(ValidationException::class);
-});
-
 // covers: AC-7
 test('InitialSuperAdminSeeder rejects whitespace passwords in production, hashes configured secrets, and LocalDevelopmentSeeder skips production', function () {
     config()->set('bpr.seed.super_admin_password', '   ');
@@ -540,20 +508,11 @@ test('newly created CustomerPin, LobbyDevice, and User instances populate non-nu
         'temp_pin_hash' => Hash::make('123456'),
     ]);
 
-    $registeredUser = app(CreateNewUser::class)->create([
-        'name' => 'Registered Admin',
-        'email' => 'registered-admin@bprad.local',
-        'password' => 'StrongPass!123',
-        'password_confirmation' => 'StrongPass!123',
-    ]);
-
     expect($user->is_active)->toBeTrue()
         ->and($user->must_change_password)->toBeFalse()
         ->and($device->is_active)->toBeTrue()
         ->and($pin->must_change_pin)->toBeTrue()
-        ->and($pin->failed_attempts)->toBe(0)
-        ->and($registeredUser->is_active)->toBeTrue()
-        ->and($registeredUser->must_change_password)->toBeFalse();
+        ->and($pin->failed_attempts)->toBe(0);
 
     $setting = Setting::current();
     expect(function () use ($setting): void {

@@ -1,10 +1,10 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertAuthenticatedAs;
-use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\post;
 
 test('profile page is displayed', function () {
@@ -91,35 +91,17 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('users can not delete their own account', function () {
     $user = User::factory()->create();
 
     $response = actingAs($user)
-        ->delete(route('profile.destroy'), [
+        ->delete('/settings/profile', [
             'password' => 'password',
         ]);
 
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('home'));
+    $response->assertMethodNotAllowed();
 
-    assertGuest();
-    expect($user->fresh()?->trashed())->toBeTrue();
-    expect(User::query()->find($user->id))->toBeNull();
-});
-
-test('correct password must be provided to delete account', function () {
-    $user = User::factory()->create();
-
-    $response = actingAs($user)
-        ->from(route('profile.edit'))
-        ->delete(route('profile.destroy'), [
-            'password' => 'wrong-password',
-        ]);
-
-    $response
-        ->assertSessionHasErrors('password')
-        ->assertRedirect(route('profile.edit'));
-
-    expect($user->fresh())->not->toBeNull();
+    expect(Route::has('profile.destroy'))->toBeFalse();
+    assertAuthenticatedAs($user);
+    expect($user->fresh()?->trashed())->toBeFalse();
 });

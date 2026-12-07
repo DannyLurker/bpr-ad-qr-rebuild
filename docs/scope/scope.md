@@ -125,7 +125,7 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md)
 
 - [x] Design it (spec): `/architect rbac & closed auth`
 - [ ] Build it: `/develop rbac & closed auth`
-    - [ ] Closed Fortify auth (`registration`, `resetPasswords`, `emailVerification`, `profile.destroy` disabled) and `540`-minute session lifetime (`AC-1`, `AC-5`)
+    - [x] Closed Fortify auth (`registration`, `resetPasswords`, `emailVerification`, `profile.destroy` disabled) and `540`-minute session lifetime (`AC-1`, `AC-5`)
     - [ ] `EnsureActiveUser`, `EnsurePasswordChanged`, `EnsureUserRole`, `EnsureStaffOnlyFortifyAccess`, role-aware `LoginResponse`, and `AuthActivityAuditListener` (`AC-2`, `AC-3`, `AC-4`, `AC-6`)
     - [ ] `ForcePasswordChangeController` (`/password/force-change`), role-isolated `routes/web.php` + `/bff/*` + `/receipt-generator`, and OpenAPI `/bff/contract-ping` `403` sync (`AC-1`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
     - [ ] Inertia `auth.user` + `useAuth` + `authGuard.ts`, `ForcePasswordChange.vue` + minimal `kiosk/ReceiptGenerator.vue`, closed-auth UI cleanup, and Pest/Vitest/CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
