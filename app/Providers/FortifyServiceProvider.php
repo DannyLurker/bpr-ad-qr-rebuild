@@ -100,13 +100,35 @@ class FortifyServiceProvider extends ServiceProvider
 
     /**
      * Limit Fortify account management to active staff accounts.
+     *
+     * The staff guard must run before password confirmation so a lobby device
+     * receives 403 instead of a redirect to the confirm password page.
      */
     private function configureRouteGuards(): void
     {
         foreach (Route::getRoutes()->getRoutes() as $route) {
-            if (str_starts_with($route->uri(), 'user/')) {
-                $route->middleware('staff.fortify');
+            if (! str_starts_with($route->uri(), 'user/')) {
+                continue;
             }
+
+            $middleware = array_values(array_filter(
+                $route->middleware(),
+                static fn (string $middleware): bool => $middleware !== 'staff.fortify',
+            ));
+
+            $passwordConfirmationIndex = array_search('password.confirm', $middleware, true);
+
+            array_splice(
+                $middleware,
+                $passwordConfirmationIndex === false ? count($middleware) : $passwordConfirmationIndex,
+                0,
+                ['staff.fortify'],
+            );
+
+            $route->setAction([
+                ...$route->getAction(),
+                'middleware' => $middleware,
+            ]);
         }
     }
 

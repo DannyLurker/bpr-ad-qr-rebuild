@@ -4,43 +4,43 @@ _Steps derived from spec 0005 acceptance criteria and value sourcing rules. `/ch
 
 ## UI / manual
 
-- [ ] Open `/login` → no sign up link and no forgot password link → AC-1
-- [ ] Open `/settings/profile` as an authenticated staff user → no delete account section and no email verification banner → AC-1
-- [ ] Open `/` as a guest → redirects to `/login`; as `super_admin` or `admin` → `/dashboard`; as `lobby_device` → `/receipt-generator`; as a flagged account → `/password/force-change` → AC-2, AC-3, AC-4
-- [ ] Log in as a `super_admin` or `admin` → lands on `/dashboard`; log in as a `lobby_device` → lands on `/receipt-generator` → AC-2, AC-4
-- [ ] Log in with `must_change_password = true` → lands on `/password/force-change`; visiting `/dashboard`, `/settings/*`, `/receipt-generator`, or `/bff/*` keeps blocking access until the password is changed → AC-3
-- [ ] Submit the temporary password again on `/password/force-change` → validation fails with an Indonesian message → AC-3
-- [ ] Submit a new valid password on `/password/force-change` → redirects to the role home, clears the flag, sets `password_changed_at`, and records `auth.password_forced_change` → AC-3, AC-6
-- [ ] Open `/receipt-generator` as `admin` or `super_admin` → `403`; open it as `lobby_device` → kiosk page → AC-4
-- [ ] Open `/dashboard` or `/settings/profile` as `lobby_device` → `403` → AC-4
-- [ ] Deactivate an authenticated user, then refresh `/dashboard` → returns to `/login`; a `/bff/*` call returns `401 UNAUTHENTICATED` → AC-2
-- [ ] On `/password/force-change` with `must_change_password = true`, verify the page renders in Indonesian (`Ganti Kata Sandi Wajib`), client navigation away to `/dashboard` or `/receipt-generator` stays blocked by `authGuard.ts`, and `Keluar dari akun ini` (`POST /logout`) still signs out → AC-3
-- [ ] Open `/receipt-generator` as `lobby_device` → renders `kiosk/ReceiptGenerator` in Indonesian with no `AppLayout` sidebar → AC-4
-- [ ] Inspect Inertia shared `auth.user` on `/dashboard` and `/login` → authenticated response exposes only `id`, `name`, `email`, `is_active`, `must_change_password`, and `role: { id, code, name }` without secrets; guest response exposes `null` → AC-7
-- [ ] Log in behind a trusted proxy (`X-Forwarded-For` from `trustedproxy.proxies`) and behind an untrusted peer → `users.last_login_ip` and `activity_logs.ip_address` store the forwarded LAN IP only when the proxy is trusted → AC-6
-- [ ] Log in as `admin` with `url.intended` set to `/settings/profile` vs `/receipt-generator`, and as `lobby_device` with `url.intended` set to `/dashboard` → `LoginResponse` honors compatible URLs and falls back to role home for cross role URLs → AC-4
+- [x] Open `/login` → no sign up link and no forgot password link → AC-1
+- [x] Open `/settings/profile` as an authenticated staff user → no delete account section and no email verification banner → AC-1
+- [x] Open `/` as a guest → redirects to `/login`; as `super_admin` or `admin` → `/dashboard`; as `lobby_device` → `/receipt-generator`; as a flagged account → `/password/force-change` → AC-2, AC-3, AC-4
+- [x] Log in as a `super_admin` or `admin` → lands on `/dashboard`; log in as a `lobby_device` → lands on `/receipt-generator` → AC-2, AC-4
+- [x] Log in with `must_change_password = true` → lands on `/password/force-change`; visiting `/dashboard`, `/settings/*`, `/receipt-generator`, or `/bff/*` keeps blocking access until the password is changed → AC-3
+- [x] Submit the temporary password again on `/password/force-change` → validation fails with an Indonesian message → AC-3
+- [x] Submit a new valid password on `/password/force-change` → redirects to the role home, clears the flag, sets `password_changed_at`, and records `auth.password_forced_change` → AC-3, AC-6
+- [x] Open `/receipt-generator` as `admin` or `super_admin` → `403`; open it as `lobby_device` → kiosk page → AC-4
+- [x] Open `/dashboard` or `/settings/profile` as `lobby_device` → `403` → AC-4
+- [x] Deactivate an authenticated user, then refresh `/dashboard` → returns to `/login`; a `/bff/*` call returns `401 UNAUTHENTICATED` → AC-2
+- [x] On `/password/force-change` with `must_change_password = true`, verify the page renders in Indonesian (`Ganti Kata Sandi Wajib`), client navigation away to `/dashboard` or `/receipt-generator` stays blocked by `authGuard.ts`, and `Keluar dari akun ini` (`POST /logout`) still signs out → AC-3
+- [x] Open `/receipt-generator` as `lobby_device` → renders `kiosk/ReceiptGenerator` in Indonesian with no `AppLayout` sidebar → AC-4
+- [x] Inspect Inertia shared `auth.user` on `/dashboard` and `/login` → authenticated response exposes only `id`, `name`, `email`, `is_active`, `must_change_password`, and `role: { id, code, name }` without secrets; guest response exposes `null` → AC-7
+- [x] Log in behind a trusted proxy (`X-Forwarded-For` from `trustedproxy.proxies`) and behind an untrusted peer → `users.last_login_ip` and `activity_logs.ip_address` store the forwarded LAN IP only when the proxy is trusted → AC-6
+- [x] Log in as `admin` with `url.intended` set to `/settings/profile` vs `/receipt-generator`, and as `lobby_device` with `url.intended` set to `/dashboard` → `LoginResponse` honors compatible URLs and falls back to role home for cross role URLs → AC-4
 
 ## Commands
 
-- [ ] `php artisan route:list` → no `register`, `forgot-password`, `reset-password`, `email/verify`, or `profile.destroy` entries; `/password/force-change`, `/receipt-generator`, and the BFF groups show the declared role middleware → AC-1, AC-3, AC-4
-- [ ] `php artisan test --compact tests/Feature/Auth/ClosedAuthTest.php` → every closed authentication endpoint returns 404 → AC-1
-- [ ] `php artisan test --compact tests/Feature/Settings/ProfileUpdateTest.php` → the self deletion route is gone, the account stays active, and changing the email address no longer resets verification state → AC-1, AC-6
-- [ ] `php artisan test --compact tests/Feature/Auth/AuthSecurityTest.php` → role-aware redirects, active-session eviction, password-change guard, Fortify staff guard, and login/logout/failure audit pass → AC-2, AC-3, AC-4, AC-6
-- [ ] `php artisan test --compact tests/Feature/Auth/ForcePasswordChangeTest.php` → forced password change rejects the temporary password, rotates the password, regenerates the session, redirects to the role home, and writes `auth.password_forced_change` → AC-3, AC-6
-- [ ] `php artisan test --compact tests/Feature/Auth/RouteIsolationTest.php` → `/` redirects by session state, staff and kiosk routes stay isolated, all active roles reach `/bff/contract-ping`, and the declared middleware lists match → AC-3, AC-4
-- [ ] `php artisan test --compact tests/Feature/Settings/SecurityTest.php` → a voluntary password update sets `password_changed_at` and writes `auth.password_changed` without leaking the password → AC-6
-- [ ] `php artisan test --compact tests/Feature/ApiContractEnvelopeTest.php` → `/bff/contract-ping` documents `401`, `403`, `405`, and `429` responses → AC-7
-- [ ] `php artisan test --compact tests/Feature/MasterDataBffEndpointsTest.php` → a roleless BFF session returns `401 UNAUTHENTICATED` and writes `auth.session_revoked_inactive` → AC-2, AC-4, AC-6
-- [ ] `php artisan tinker --execute 'echo config("session.lifetime");'` with `SESSION_LIFETIME` unset → prints `540` → AC-5
-- [ ] `php artisan tinker --execute 'var_dump(config("session.http_only"), config("session.same_site"));'` → prints `true` and `lax` → AC-5
-- [ ] `php artisan test --compact` → all Pest tests pass → AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
-- [ ] `composer types:check` → no PHPStan errors → AC-7
-- [ ] `pnpm run types:check` → no Vue TypeScript errors → AC-7
-- [ ] `pnpm run api:check` → generated OpenAPI types match `openapi/openapi.yaml` → AC-7
-- [ ] `pnpm test` → Vitest passes → AC-7
-- [ ] `pnpm run check` → Vite Plus lint and formatting pass → AC-7
-- [ ] `pnpm run build` → production Vite bundle builds cleanly without obsolete starter kit pages → AC-1, AC-7
-- [ ] `composer ci:check` → all formatting, OpenAPI sync, TypeScript, Vitest, PHPStan, and Pest gates pass → AC-7
+- [x] `php artisan route:list` → no `register`, `forgot-password`, `reset-password`, `email/verify`, or `profile.destroy` entries; `/password/force-change`, `/receipt-generator`, and the BFF groups show the declared role middleware → AC-1, AC-3, AC-4
+- [x] `php artisan test --compact tests/Feature/Auth/ClosedAuthTest.php` → every closed authentication endpoint returns 404 → AC-1
+- [x] `php artisan test --compact tests/Feature/Settings/ProfileUpdateTest.php` → the self deletion route is gone, the account stays active, and changing the email address no longer resets verification state → AC-1, AC-6
+- [x] `php artisan test --compact tests/Feature/Auth/AuthSecurityTest.php` → role-aware redirects, active-session eviction, password-change guard, Fortify staff guard, and login/logout/failure audit pass → AC-2, AC-3, AC-4, AC-6
+- [x] `php artisan test --compact tests/Feature/Auth/ForcePasswordChangeTest.php` → forced password change rejects the temporary password, rotates the password, regenerates the session, redirects to the role home, and writes `auth.password_forced_change` → AC-3, AC-6
+- [x] `php artisan test --compact tests/Feature/Auth/RouteIsolationTest.php` → `/` redirects by session state, staff and kiosk routes stay isolated, all active roles reach `/bff/contract-ping`, and the declared middleware lists match → AC-3, AC-4
+- [x] `php artisan test --compact tests/Feature/Settings/SecurityTest.php` → a voluntary password update sets `password_changed_at` and writes `auth.password_changed` without leaking the password → AC-6
+- [x] `php artisan test --compact tests/Feature/ApiContractEnvelopeTest.php` → `/bff/contract-ping` documents `401`, `403`, `405`, and `429` responses → AC-7
+- [x] `php artisan test --compact tests/Feature/MasterDataBffEndpointsTest.php` → a roleless BFF session returns `401 UNAUTHENTICATED` and writes `auth.session_revoked_inactive` → AC-2, AC-4, AC-6
+- [x] `php artisan tinker --execute 'echo config("session.lifetime");'` with `SESSION_LIFETIME` unset → prints `540` → AC-5
+- [x] `php artisan tinker --execute 'var_dump(config("session.http_only"), config("session.same_site"));'` → prints `true` and `lax` → AC-5
+- [x] `php artisan test --compact` → all Pest tests pass → AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
+- [x] `composer types:check` → no PHPStan errors → AC-7
+- [x] `pnpm run types:check` → no Vue TypeScript errors → AC-7
+- [x] `pnpm run api:check` → generated OpenAPI types match `openapi/openapi.yaml` → AC-7
+- [x] `pnpm test` → Vitest passes → AC-7
+- [x] `pnpm run check` → Vite Plus lint and formatting pass → AC-7
+- [x] `pnpm run build` → production Vite bundle builds cleanly without obsolete starter kit pages → AC-1, AC-7
+- [x] `composer ci:check` → all formatting, OpenAPI sync, TypeScript, Vitest, PHPStan, and Pest gates pass → AC-7
 
 ## Acceptance-criteria coverage
 

@@ -129,14 +129,14 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md) · code in `app/Http/Middle
     - [x] `EnsureActiveUser`, `EnsurePasswordChanged`, `EnsureUserRole`, `EnsureStaffOnlyFortifyAccess`, role-aware `LoginResponse`, and `AuthActivityAuditListener` (`AC-2`, `AC-3`, `AC-4`, `AC-6`)
     - [x] `ForcePasswordChangeController` (`/password/force-change`), role-isolated `routes/web.php` + `/bff/*` + `/receipt-generator`, and OpenAPI `/bff/contract-ping` `403` sync (`AC-1`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
     - [x] Inertia `auth.user` + `useAuth` + `authGuard.ts`, `ForcePasswordChange.vue` + minimal `kiosk/ReceiptGenerator.vue`, closed-auth UI cleanup, and Pest/Vitest/CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
-- [ ] Verify it: `/check verify rbac & closed auth`
+- [x] Verify it: `/check verify rbac & closed auth`
 - [ ] Test it: `/test rbac & closed auth`
 - [ ] Review it (fresh model): `/check review rbac & closed auth`
 - [ ] Document it: `/document rbac & closed auth`
 
 ### 7. Indonesian UI & kiosk design system · needs a decision
 
-Generate the base visual design using Wonder Design MCP, define Indonesian interface copy rules, establish source owned `shadcn-vue` and `Vue Bits` component conventions, set large touch target ergonomics for lobby kiosks, and build shared layouts for back office and kiosk screens.
+Generate the base visual design using Wonder Design / Google Stitch MCP, define Indonesian interface copy rules, establish source owned `shadcn-vue` and `Vue Bits` component conventions, set large touch target ergonomics for lobby kiosks, and build shared layouts for back office and kiosk screens.
 **Done when:** `design.md` and the Wonder Design MCP base design cover typography, colors, Indonesian labels, and touch accessibility rules, and base back office and kiosk layouts render cleanly.
 
 - [ ] Design it (spec): `/architect ui foundation`

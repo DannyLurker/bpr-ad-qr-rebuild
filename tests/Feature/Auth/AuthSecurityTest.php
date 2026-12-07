@@ -164,7 +164,7 @@ test('explicit logout records an auth logout entry', function () {
 
     actingAs($user)
         ->post(route('logout'))
-        ->assertRedirect('/');
+        ->assertRedirect('/login');
 
     assertGuest();
 
@@ -239,7 +239,7 @@ test('must change password users can still log out', function () {
 
     actingAs($user)
         ->post(route('logout'))
-        ->assertRedirect('/');
+        ->assertRedirect('/login');
 
     assertGuest();
 });
@@ -250,6 +250,26 @@ test('fortify security endpoints stay closed to lobby device accounts', function
     actingAs($user)
         ->get('/user/confirmed-password-status')
         ->assertForbidden();
+
+    actingAs($user)
+        ->get('/user/two-factor-qr-code')
+        ->assertForbidden();
+
+    actingAs($user)
+        ->get('/user/two-factor-recovery-codes')
+        ->assertForbidden();
+});
+
+test('fortify account management still requires password confirmation for staff', function () {
+    $user = User::factory()->admin()->create();
+
+    actingAs($user)
+        ->get('/user/two-factor-qr-code')
+        ->assertRedirect('/user/confirm-password');
+
+    actingAs($user)
+        ->get('/user/two-factor-recovery-codes')
+        ->assertRedirect('/user/confirm-password');
 });
 
 test('fortify security endpoints redirect must change password staff to the force change page', function () {
@@ -257,6 +277,14 @@ test('fortify security endpoints redirect must change password staff to the forc
 
     actingAs($user)
         ->get('/user/confirmed-password-status')
+        ->assertRedirect('/password/force-change');
+
+    actingAs($user)
+        ->get('/user/two-factor-qr-code')
+        ->assertRedirect('/password/force-change');
+
+    actingAs($user)
+        ->get('/user/two-factor-recovery-codes')
         ->assertRedirect('/password/force-change');
 });
 

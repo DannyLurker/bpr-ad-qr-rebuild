@@ -7,6 +7,7 @@ import AlertDescription from '@/components/ui/alert/AlertDescription.vue';
 import AlertTitle from '@/components/ui/alert/AlertTitle.vue';
 import Button from '@/components/ui/button/Button.vue';
 import Label from '@/components/ui/label/Label.vue';
+import Spinner from '@/components/ui/spinner/Spinner.vue';
 import { logout } from '@/routes';
 import { Form, Head, Link, router } from '@inertiajs/vue3';
 import { LogOut, ShieldAlert } from '@lucide/vue';
