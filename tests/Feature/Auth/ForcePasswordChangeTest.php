@@ -4,6 +4,7 @@ use App\Listeners\AuthActivityAuditListener;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -24,7 +25,14 @@ test('users flagged for a password change see the force change page', function (
 
     actingAs($user)
         ->get(route('password.force-change'))
-        ->assertOk();
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('auth/ForcePasswordChange')
+                ->has('passwordRules')
+                ->where('auth.user.id', $user->id)
+                ->where('auth.user.must_change_password', true),
+        );
 });
 
 test('users without the flag are redirected to their role home', function () {

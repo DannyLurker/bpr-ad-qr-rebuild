@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -52,7 +53,13 @@ test('lobby devices can reach the kiosk but not back office pages', function () 
 
     actingAs($kiosk)
         ->get(route('kiosk.receipt-generator'))
-        ->assertOk();
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('kiosk/ReceiptGenerator')
+                ->where('auth.user.id', $kiosk->id)
+                ->where('auth.user.role.code', 'lobby_device'),
+        );
 
     actingAs($kiosk)
         ->get(route('dashboard'))
@@ -65,6 +72,42 @@ test('lobby devices can reach the kiosk but not back office pages', function () 
     actingAs($kiosk)
         ->get(route('appearance.edit'))
         ->assertForbidden();
+});
+
+test('inertia shares sanitized auth user and role metadata without sensitive fields', function () {
+    get(route('login'))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('auth/Login')
+                ->where('auth.user', null),
+        );
+
+    $admin = User::factory()->admin()->withTwoFactor()->create();
+
+    actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertInertia(
+            fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->where('auth.user', [
+                    'id' => $admin->id,
+                    'name' => $admin->name,
+                    'email' => $admin->email,
+                    'is_active' => true,
+                    'must_change_password' => false,
+                    'role' => [
+                        'id' => $admin->role->id,
+                        'code' => 'admin',
+                        'name' => $admin->role->name,
+                    ],
+                ])
+                ->missing('auth.user.password')
+                ->missing('auth.user.two_factor_secret')
+                ->missing('auth.user.two_factor_recovery_codes')
+                ->missing('auth.user.remember_token'),
+        );
 });
 
 test('all active roles can call the BFF contract ping', function () {

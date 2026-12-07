@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,13 +36,53 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            $user->loadMissing('role');
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $this->serializeAuthUser($user),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * Serialize the authenticated user into a sanitized Inertia payload.
+     *
+     * @return array{
+     *     id: int,
+     *     name: string,
+     *     email: string,
+     *     is_active: bool,
+     *     must_change_password: bool,
+     *     role: array{id: int, code: string, name: string}|null
+     * }|null
+     */
+    private function serializeAuthUser(mixed $user): ?array
+    {
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        $role = $user->role;
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'is_active' => (bool) $user->is_active,
+            'must_change_password' => (bool) $user->must_change_password,
+            'role' => $role !== null ? [
+                'id' => $role->id,
+                'code' => $role->code->value,
+                'name' => $role->name,
+            ] : null,
         ];
     }
 }

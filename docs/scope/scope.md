@@ -121,14 +121,14 @@ spec [0004](../specs/0004-master-data-bff-bridge/index.md) · code in `app/Servi
 
 Disable starter kit public signup and email verification, isolate `web.php` routes by role (`super_admin`, `admin`, `lobby_device`), trust Nginx proxy headers for client IPs, and enforce `must_change_password` guards on login.
 **Done when:** public registration is unreachable, every route enforces role middleware, forced password change blocks all other pages until updated, and logins record client IP in `activity_logs`.
-spec [0005](../specs/0005-rbac-closed-auth/index.md)
+spec [0005](../specs/0005-rbac-closed-auth/index.md) · code in `app/Http/Middleware/`, `app/Http/Responses/`, `app/Http/Controllers/Auth/`, `app/Listeners/AuthActivityAuditListener.php`, `app/Providers/FortifyServiceProvider.php`, `config/fortify.php`, `config/session.php`, `bootstrap/app.php`, `routes/`, `resources/js/lib/authGuard.ts`, `resources/js/composables/useAuth.ts`, `resources/js/types/auth.ts`, `resources/js/pages/auth/ForcePasswordChange.vue`, `resources/js/pages/kiosk/ReceiptGenerator.vue`
 
 - [x] Design it (spec): `/architect rbac & closed auth`
-- [ ] Build it: `/develop rbac & closed auth`
+- [x] Build it: `/develop rbac & closed auth`
     - [x] Closed Fortify auth (`registration`, `resetPasswords`, `emailVerification`, `passkeys`, `profile.destroy` disabled) and `540`-minute session lifetime (`AC-1`, `AC-5`)
     - [x] `EnsureActiveUser`, `EnsurePasswordChanged`, `EnsureUserRole`, `EnsureStaffOnlyFortifyAccess`, role-aware `LoginResponse`, and `AuthActivityAuditListener` (`AC-2`, `AC-3`, `AC-4`, `AC-6`)
     - [x] `ForcePasswordChangeController` (`/password/force-change`), role-isolated `routes/web.php` + `/bff/*` + `/receipt-generator`, and OpenAPI `/bff/contract-ping` `403` sync (`AC-1`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
-    - [ ] Inertia `auth.user` + `useAuth` + `authGuard.ts`, `ForcePasswordChange.vue` + minimal `kiosk/ReceiptGenerator.vue`, closed-auth UI cleanup, and Pest/Vitest/CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
+    - [x] Inertia `auth.user` + `useAuth` + `authGuard.ts`, `ForcePasswordChange.vue` + minimal `kiosk/ReceiptGenerator.vue`, closed-auth UI cleanup, and Pest/Vitest/CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
 - [ ] Verify it: `/check verify rbac & closed auth`
 - [ ] Test it: `/test rbac & closed auth`
 - [ ] Review it (fresh model): `/check review rbac & closed auth`

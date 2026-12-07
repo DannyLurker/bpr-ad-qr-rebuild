@@ -300,3 +300,28 @@ test('admin can reach fortify security status endpoints', function () {
         ->get('/user/confirmed-password-status')
         ->assertOk();
 });
+
+test('session config defaults to a 540 minute http only lax session', function () {
+    $previous = getenv('SESSION_LIFETIME');
+
+    putenv('SESSION_LIFETIME');
+    unset($_ENV['SESSION_LIFETIME'], $_SERVER['SESSION_LIFETIME']);
+
+    try {
+        /** @var array{lifetime: int, http_only: bool, same_site: string} $session */
+        $session = require config_path('session.php');
+
+        expect($session['lifetime'])->toBe(540)
+            ->and($session['http_only'])->toBeTrue()
+            ->and($session['same_site'])->toBe('lax');
+    } finally {
+        if ($previous === false) {
+            putenv('SESSION_LIFETIME');
+            unset($_ENV['SESSION_LIFETIME'], $_SERVER['SESSION_LIFETIME']);
+        } else {
+            putenv("SESSION_LIFETIME={$previous}");
+            $_ENV['SESSION_LIFETIME'] = $previous;
+            $_SERVER['SESSION_LIFETIME'] = $previous;
+        }
+    }
+});

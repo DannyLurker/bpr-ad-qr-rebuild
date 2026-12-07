@@ -1,6 +1,6 @@
 # Verify: RBAC, closed auth & session security · spec 0005 · updated 2026-12-07
 
-_Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Build plan steps 1, 2, and 3 cover AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, and the OpenAPI half of AC-7; build step 4 appends the UI and CI checks._
+_Steps derived from spec 0005 acceptance criteria and value sourcing rules. `/check verify` runs these; `/test` locks the durable ones._
 
 ## UI / manual
 
@@ -14,6 +14,11 @@ _Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `
 - [ ] Open `/receipt-generator` as `admin` or `super_admin` → `403`; open it as `lobby_device` → kiosk page → AC-4
 - [ ] Open `/dashboard` or `/settings/profile` as `lobby_device` → `403` → AC-4
 - [ ] Deactivate an authenticated user, then refresh `/dashboard` → returns to `/login`; a `/bff/*` call returns `401 UNAUTHENTICATED` → AC-2
+- [ ] On `/password/force-change` with `must_change_password = true`, verify the page renders in Indonesian (`Ganti Kata Sandi Wajib`), client navigation away to `/dashboard` or `/receipt-generator` stays blocked by `authGuard.ts`, and `Keluar dari akun ini` (`POST /logout`) still signs out → AC-3
+- [ ] Open `/receipt-generator` as `lobby_device` → renders `kiosk/ReceiptGenerator` in Indonesian with no `AppLayout` sidebar → AC-4
+- [ ] Inspect Inertia shared `auth.user` on `/dashboard` and `/login` → authenticated response exposes only `id`, `name`, `email`, `is_active`, `must_change_password`, and `role: { id, code, name }` without secrets; guest response exposes `null` → AC-7
+- [ ] Log in behind a trusted proxy (`X-Forwarded-For` from `trustedproxy.proxies`) and behind an untrusted peer → `users.last_login_ip` and `activity_logs.ip_address` store the forwarded LAN IP only when the proxy is trusted → AC-6
+- [ ] Log in as `admin` with `url.intended` set to `/settings/profile` vs `/receipt-generator`, and as `lobby_device` with `url.intended` set to `/dashboard` → `LoginResponse` honors compatible URLs and falls back to role home for cross role URLs → AC-4
 
 ## Commands
 
@@ -34,6 +39,8 @@ _Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `
 - [ ] `pnpm run api:check` → generated OpenAPI types match `openapi/openapi.yaml` → AC-7
 - [ ] `pnpm test` → Vitest passes → AC-7
 - [ ] `pnpm run check` → Vite Plus lint and formatting pass → AC-7
+- [ ] `pnpm run build` → production Vite bundle builds cleanly without obsolete starter kit pages → AC-1, AC-7
+- [ ] `composer ci:check` → all formatting, OpenAPI sync, TypeScript, Vitest, PHPStan, and Pest gates pass → AC-7
 
 ## Acceptance-criteria coverage
 
@@ -43,4 +50,4 @@ _Steps derived from spec 0005 acceptance criteria. `/check verify` runs these; `
 - AC-4: role middleware, the staff-only Fortify guard, and the route group middleware lists enforce the three-role boundary between back office pages, the kiosk, and the BFF.
 - AC-5: session lifetime defaults to 540 minutes, with http only and lax same site cookie settings.
 - AC-6: login, failed login, logout, session revocation, forced password change, and voluntary password change are audited with proxy-resolved IPs, immutable rows, and no secret leakage.
-- AC-7: the OpenAPI contract and generated types stay in sync; the remaining UI and CI checks arrive with build plan step 4.
+- AC-7: Inertia shares sanitized `auth.user` and role metadata, `useAuth` and `authGuard.ts` enforce client types and navigation guards, obsolete starter kit UI is removed, OpenAPI types stay in sync, and all CI checks pass.
