@@ -130,8 +130,8 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md) · code in `app/Http/Middle
     - [x] `ForcePasswordChangeController` (`/password/force-change`), role-isolated `routes/web.php` + `/bff/*` + `/receipt-generator`, and OpenAPI `/bff/contract-ping` `403` sync (`AC-1`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
     - [x] Inertia `auth.user` + `useAuth` + `authGuard.ts`, `ForcePasswordChange.vue` + minimal `kiosk/ReceiptGenerator.vue`, closed-auth UI cleanup, and Pest/Vitest/CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
 - [x] Verify it: `/check verify rbac & closed auth`
-- [ ] Test it: `/test rbac & closed auth`
-- [ ] Review it (fresh model): `/check review rbac & closed auth`
+- [x] Test it: `/test rbac & closed auth`
+- [x] Review it (fresh model): `/check review rbac & closed auth`
 - [ ] Document it: `/document rbac & closed auth`
 
 ### 7. Indonesian UI & kiosk design system · needs a decision
