@@ -38,7 +38,6 @@ test('migrations create all eight core tables and preserve starter kit tables an
         'sessions',
         'cache',
         'jobs',
-        'passkeys',
     ] as $table) {
         expect(Schema::hasTable($table))->toBeTrue("Expected table [{$table}] to exist.");
     }

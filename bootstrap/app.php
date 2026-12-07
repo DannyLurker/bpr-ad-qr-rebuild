@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsureStaffOnlyFortifyAccess;
+use App\Http\Middleware\EnsureUserRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Responses\ApiExceptionRenderer;
@@ -20,12 +24,21 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        $middleware->alias([
+            'active' => EnsureActiveUser::class,
+            'password.changed' => EnsurePasswordChanged::class,
+            'role' => EnsureUserRole::class,
+            'staff.fortify' => EnsureStaffOnlyFortifyAccess::class,
+        ]);
+
         $middleware->web(prepend: [
             AssignRequestId::class,
         ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
+            EnsureActiveUser::class,
+            EnsurePasswordChanged::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

@@ -2,9 +2,14 @@
 
 namespace App\Providers;
 
+use App\Enums\RoleCode;
+use App\Listeners\AuthActivityAuditListener;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -25,8 +30,84 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureAuthentication();
+        $this->configureRouteGuards();
         $this->configureViews();
         $this->configureRateLimiting();
+    }
+
+    /**
+     * Enforce closed authentication for provisioned, active bank accounts.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $rawEmail = $request->input(Fortify::username());
+            $email = is_string($rawEmail) ? Str::lower(trim($rawEmail)) : '';
+            $password = $request->input('password');
+
+            $user = $email === ''
+                ? null
+                : User::withTrashed()->where('email', $email)->first();
+
+            if ($user === null) {
+                return $this->rejectLogin($request, 'unknown_user', null, $email);
+            }
+
+            $passwordMatches = is_string($password) && Hash::check($password, $user->password);
+
+            if (! $passwordMatches) {
+                return $this->rejectLogin($request, 'invalid_credentials', $user, $email);
+            }
+
+            if ($user->trashed()) {
+                return $this->rejectLogin($request, 'deleted_account', $user, $email);
+            }
+
+            if (! $user->is_active) {
+                return $this->rejectLogin($request, 'inactive_account', $user, $email);
+            }
+
+            if (! $user->role?->code instanceof RoleCode) {
+                return $this->rejectLogin($request, 'invalid_credentials', $user, $email);
+            }
+
+            return $user;
+        });
+    }
+
+    /**
+     * Record why a login failed for the audit listener, without the password.
+     */
+    private function rejectLogin(Request $request, string $reason, ?User $user, string $email): null
+    {
+        // Fortify hands the callback a cloned form request, so mirror the
+        // failure context onto the request instance the listeners can see.
+        $targets = [$request];
+
+        if (app()->bound('request')) {
+            $targets[] = request();
+        }
+
+        foreach ($targets as $target) {
+            $target->attributes->set(AuthActivityAuditListener::FAILURE_REASON_ATTRIBUTE, $reason);
+            $target->attributes->set(AuthActivityAuditListener::FAILURE_USER_ID_ATTRIBUTE, $user?->id);
+            $target->attributes->set(AuthActivityAuditListener::FAILURE_EMAIL_ATTRIBUTE, $email);
+        }
+
+        return null;
+    }
+
+    /**
+     * Limit Fortify account management to active staff accounts.
+     */
+    private function configureRouteGuards(): void
+    {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            if (str_starts_with($route->uri(), 'user/')) {
+                $route->middleware('staff.fortify');
+            }
+        }
     }
 
     /**
@@ -56,12 +137,6 @@ class FortifyServiceProvider extends ServiceProvider
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
-        });
-
-        RateLimiter::for('passkeys', function (Request $request) {
-            return Limit::perMinute(10)->by(
-                ($request->input('credential.id') ?: $request->session()->getId()).'|'.$request->ip(),
-            );
         });
     }
 }

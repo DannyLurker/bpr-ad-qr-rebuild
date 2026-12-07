@@ -14,9 +14,6 @@ importers:
       '@inertiajs/vue3':
         specifier: ^3.0.0
         version: 3.11.0(vue@3.5.46(typescript@5.9.3))
-      '@laravel/passkeys':
-        specifier: ^0.2.0
-        version: 0.2.0(react@19.3.1)(vue@3.5.46(typescript@5.9.3))
       '@lucide/vue':
         specifier: ^1.17.0
         version: 1.85.0(vue@3.5.46(typescript@5.9.3))
@@ -204,21 +201,6 @@ packages:
     engines: {node: '>=22.13.0'}
     os: [darwin, linux]
     hasBin: true
-
-  '@laravel/passkeys@0.2.0':
-    resolution: {integrity: sha512-K+owv26weKrYaoTJutqU40UsJZpwYkqB9jdlz5Bv/C54nxj2+Py9jbVwxASWg21fLsPhn3ngPKZE5RnfakCQKg==}
-    engines: {node: '>=20.19.0'}
-    peerDependencies:
-      react: ^18.0.0 || ^19.0.0
-      svelte: ^5.0.0
-      vue: ^3.0.0
-    peerDependenciesMeta:
-      react:
-        optional: true
-      svelte:
-        optional: true
-      vue:
-        optional: true
 
   '@laravel/vite-plugin-wayfinder@0.1.11':
     resolution: {integrity: sha512-KU7g7+2aVs3OzvdD9RtZaIwh2Bydk/bCzjFDz8G+G6QfloTJpmgF9jTJrrlyqGspi8DhgNYGzSReMwHQKY2OCg==}
@@ -509,9 +491,6 @@ packages:
     resolution: {integrity: sha512-1q+mykKE3Vot1kaFJIDoUFv5TuW+QQVaf2FmTT9krg86pQrGStOSJJ0Zil7CFagyxDuouTepzt5Y5TVzyajOdQ==}
     cpu: [x64]
     os: [win32]
-
-  '@simplewebauthn/browser@13.3.0':
-    resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -1925,13 +1904,6 @@ snapshots:
       - utf-8-validate
     optional: true
 
-  '@laravel/passkeys@0.2.0(react@19.3.1)(vue@3.5.46(typescript@5.9.3))':
-    dependencies:
-      '@simplewebauthn/browser': 13.3.0
-    optionalDependencies:
-      react: 19.3.1
-      vue: 3.5.46(typescript@5.9.3)
-
   '@laravel/vite-plugin-wayfinder@0.1.11': {}
 
   '@lucide/vue@1.85.0(vue@3.5.46(typescript@5.9.3))':
@@ -2090,8 +2062,6 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.9.5':
     optional: true
-
-  '@simplewebauthn/browser@13.3.0': {}
 
   '@swc/helpers@0.5.24': {}
 

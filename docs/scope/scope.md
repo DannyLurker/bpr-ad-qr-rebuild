@@ -13,26 +13,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status   |
-| --- | ------------------------------------------- | ---------- | -------- |
-| A   | Starter kit & auth base                     | Existing   | existing |
-| 1   | Coding standards & tooling                  | Foundation | done     |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
-| 3   | Core data model & migrations                | Foundation | done     |
-| 4   | API contract & response envelope            | Foundation | done     |
-| 5   | Master data BFF bridge                      | Foundation | done     |
+| #   | Feature                                     | Phase      | Status      |
+| --- | ------------------------------------------- | ---------- | ----------- |
+| A   | Starter kit & auth base                     | Existing   | existing    |
+| 1   | Coding standards & tooling                  | Foundation | done        |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
+| 3   | Core data model & migrations                | Foundation | done        |
+| 4   | API contract & response envelope            | Foundation | done        |
+| 5   | Master data BFF bridge                      | Foundation | done        |
 | 6   | RBAC, closed auth & session security        | Foundation | in-progress |
-| 7   | Indonesian UI & kiosk design system         | Foundation | planned  |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | planned  |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned  |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned  |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned  |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned  |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned  |
-| 14  | Settings & lobby device session control     | Slice 3    | planned  |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
+| 7   | Indonesian UI & kiosk design system         | Foundation | planned     |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | planned     |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
+| 14  | Settings & lobby device session control     | Slice 3    | planned     |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
 
 ## Existing context
 
@@ -125,8 +125,8 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md)
 
 - [x] Design it (spec): `/architect rbac & closed auth`
 - [ ] Build it: `/develop rbac & closed auth`
-    - [x] Closed Fortify auth (`registration`, `resetPasswords`, `emailVerification`, `profile.destroy` disabled) and `540`-minute session lifetime (`AC-1`, `AC-5`)
-    - [ ] `EnsureActiveUser`, `EnsurePasswordChanged`, `EnsureUserRole`, `EnsureStaffOnlyFortifyAccess`, role-aware `LoginResponse`, and `AuthActivityAuditListener` (`AC-2`, `AC-3`, `AC-4`, `AC-6`)
+    - [x] Closed Fortify auth (`registration`, `resetPasswords`, `emailVerification`, `passkeys`, `profile.destroy` disabled) and `540`-minute session lifetime (`AC-1`, `AC-5`)
+    - [x] `EnsureActiveUser`, `EnsurePasswordChanged`, `EnsureUserRole`, `EnsureStaffOnlyFortifyAccess`, role-aware `LoginResponse`, and `AuthActivityAuditListener` (`AC-2`, `AC-3`, `AC-4`, `AC-6`)
     - [ ] `ForcePasswordChangeController` (`/password/force-change`), role-isolated `routes/web.php` + `/bff/*` + `/receipt-generator`, and OpenAPI `/bff/contract-ping` `403` sync (`AC-1`, `AC-3`, `AC-4`, `AC-6`, `AC-7`)
     - [ ] Inertia `auth.user` + `useAuth` + `authGuard.ts`, `ForcePasswordChange.vue` + minimal `kiosk/ReceiptGenerator.vue`, closed-auth UI cleanup, and Pest/Vitest/CI suite (`AC-1`, `AC-2`, `AC-3`, `AC-4`, `AC-5`, `AC-6`, `AC-7`)
 - [ ] Verify it: `/check verify rbac & closed auth`
@@ -223,7 +223,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 
 - **Dot matrix receipt printer driver**: raw text ESC/P or ESC/POS driver behind `ReceiptPrinterInterface` for Version 2 hardware · needs a decision
 - **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision
-- **Staff two factor & passkey login**: optional two factor authentication or passkeys for Admin and Super Admin accounts · needs a decision
+- **Staff two factor login**: optional two factor authentication for Admin and Super Admin accounts · needs a decision
 - **Self hosted offline Instrument Sans font**: bundle font assets locally instead of fetching from fonts.bunny.net if fully offline `docker build` inside branches becomes required (from spec 0001)
 
 ## Legend

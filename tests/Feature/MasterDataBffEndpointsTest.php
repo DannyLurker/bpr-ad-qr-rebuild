@@ -326,19 +326,19 @@ test('BFF endpoints work end-to-end with HttpMasterDataClient preserving raw nam
 });
 
 // covers: AC-6
-test('BFF lookup endpoints return 403 FORBIDDEN when authenticated user has no assigned role', function () {
+test('BFF lookup endpoints return 401 UNAUTHENTICATED and revoke a roleless session', function () {
     $role = Role::factory()->admin()->create();
     $user = User::factory()->create(['role_id' => $role->id]);
     $user->setRelation('role', null);
     actingAs($user);
 
     postJson(route('bff.master-data.lookup-cif'), ['cif' => '000101'])
-        ->assertForbidden()
-        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
 
-    postJson(route('bff.master-data.lookup-account'), ['account_number' => '1001000101'])
-        ->assertForbidden()
-        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
+    $this->assertGuest();
+
+    expect(ActivityLog::query()->where('action', 'auth.session_revoked_inactive')->exists())->toBeTrue();
 });
 
 // covers: AC-4, AC-5

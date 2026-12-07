@@ -295,16 +295,7 @@ test('Laravel prepared exceptions preserve validation statuses, merge headers, a
 });
 
 // covers: AC-4
-test('Inertia requests and vendor JSON routes bypass BFF exception wrapping', function () {
-    $passkeysResponse = getJson(route('well-known.passkeys'));
-
-    $passkeysResponse
-        ->assertOk()
-        ->assertExactJson([
-            'enroll' => route('security.edit'),
-            'manage' => route('security.edit'),
-        ]);
-
+test('Inertia requests bypass BFF exception wrapping', function () {
     $inertiaBffResponse = withHeaders([
         'X-Inertia' => 'true',
         'Accept' => 'application/json',
