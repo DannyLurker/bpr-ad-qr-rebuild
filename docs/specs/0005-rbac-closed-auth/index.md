@@ -1,7 +1,7 @@
 # 0005. RBAC, Closed Auth, and Session Security
 
 **Date**: 2026-12-06
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

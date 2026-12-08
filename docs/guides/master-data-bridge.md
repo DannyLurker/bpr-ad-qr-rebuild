@@ -16,7 +16,7 @@ Vue page / kiosk flow
 POST /bff/master-data/lookup-cif
 POST /bff/master-data/lookup-account
         |
-        |  auth + throttle:60,1 + CSRF + validation
+        |  auth + active + password.changed + role + throttle:60,1 + CSRF + validation
         v
 MasterDataLookupService
   - role ceiling
@@ -64,7 +64,7 @@ Key properties:
 
 ## 2. Endpoints
 
-Both endpoints are `POST` routes under the `web` middleware group with `['auth', 'throttle:60,1']`. Requests must include the session cookie and the `X-XSRF-TOKEN` header; `apiRequest()` handles both.
+Both endpoints are `POST` routes under the `web` middleware group with `['auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'throttle:60,1']`. Requests must include the session cookie and the `X-XSRF-TOKEN` header; `apiRequest()` handles both.
 
 | Endpoint                               | Purpose                                    | Default projection by role                                     |
 | -------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
@@ -374,3 +374,4 @@ If you change `openapi/openapi.yaml`, regenerate types with `pnpm run api:types`
 - [Spec 0003: API contract and response envelope](../specs/0003-api-contract-envelope/index.md)
 - [Docker, Nginx & LAN HTTPS guide](docker-nginx-https.md)
 - [Release v0.3.0](../releases/v0.3.0.md)
+- [Release v0.4.0](../releases/v0.4.0.md)

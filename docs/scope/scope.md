@@ -13,26 +13,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status      |
-| --- | ------------------------------------------- | ---------- | ----------- |
-| A   | Starter kit & auth base                     | Existing   | existing    |
-| 1   | Coding standards & tooling                  | Foundation | done        |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
-| 3   | Core data model & migrations                | Foundation | done        |
-| 4   | API contract & response envelope            | Foundation | done        |
-| 5   | Master data BFF bridge                      | Foundation | done        |
-| 6   | RBAC, closed auth & session security        | Foundation | in-progress |
-| 7   | Indonesian UI & kiosk design system         | Foundation | planned     |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | planned     |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
-| 14  | Settings & lobby device session control     | Slice 3    | planned     |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
+| #   | Feature                                     | Phase      | Status   |
+| --- | ------------------------------------------- | ---------- | -------- |
+| A   | Starter kit & auth base                     | Existing   | existing |
+| 1   | Coding standards & tooling                  | Foundation | done     |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
+| 3   | Core data model & migrations                | Foundation | done     |
+| 4   | API contract & response envelope            | Foundation | done     |
+| 5   | Master data BFF bridge                      | Foundation | done     |
+| 6   | RBAC, closed auth & session security        | Foundation | done     |
+| 7   | Indonesian UI & kiosk design system         | Foundation | planned  |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | planned  |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned  |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned  |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned  |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned  |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned  |
+| 14  | Settings & lobby device session control     | Slice 3    | planned  |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
 
 ## Existing context
 
@@ -117,7 +117,7 @@ spec [0004](../specs/0004-master-data-bff-bridge/index.md) · code in `app/Servi
 - [x] Review it (fresh model): `/check review master data bridge`
 - [x] Document it: `/document master data bridge`
 
-### 6. RBAC, closed auth & session security · in-progress
+### 6. RBAC, closed auth & session security · done
 
 Disable starter kit public signup and email verification, isolate `web.php` routes by role (`super_admin`, `admin`, `lobby_device`), trust Nginx proxy headers for client IPs, and enforce `must_change_password` guards on login.
 **Done when:** public registration is unreachable, every route enforces role middleware, forced password change blocks all other pages until updated, and logins record client IP in `activity_logs`.
@@ -132,7 +132,7 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md) · code in `app/Http/Middle
 - [x] Verify it: `/check verify rbac & closed auth`
 - [x] Test it: `/test rbac & closed auth`
 - [x] Review it (fresh model): `/check review rbac & closed auth`
-- [ ] Document it: `/document rbac & closed auth`
+- [x] Document it: `/document rbac & closed auth`
 
 ### 7. Indonesian UI & kiosk design system · needs a decision
 

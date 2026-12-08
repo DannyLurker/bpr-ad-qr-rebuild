@@ -2,6 +2,52 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-08
+
+### Added
+
+- Closed authentication and role based access control for `super_admin`, `admin`, and `lobby_device` accounts, with `active`, `password.changed`, and `role` middleware on every protected page, Fortify security endpoint, and `/bff/*` route.
+- Forced password change flow at `/password/force-change` for temporary or reset passwords, including current password reuse rejection, session regeneration, and Indonesian copy.
+- Role aware login, home, and guest redirects (`/dashboard`, `/receipt-generator`, `/password/force-change`) with same host intended URL handling.
+- Minimal `/receipt-generator` lobby device shell isolated from the back office `AppLayout`.
+- Authentication audit events in `activity_logs`: `auth.login`, `auth.login_failed`, `auth.logout`, `auth.session_revoked_inactive`, `auth.password_forced_change`, and `auth.password_changed`, with proxy resolved client IPs and no secret values.
+- Maintainer guidance in `guidance.md` and user facing release notes in `docs/releases/v0.4.0.md`.
+
+### Changed
+
+- Public registration, self service password reset, email verification, passkeys, and profile self deletion are disabled. Closed endpoints return `404`, `DELETE /settings/profile` returns `405`, and profile email is immutable in this slice.
+- Session lifetime defaults to 540 minutes (9 hours), aligned across `config/session.php`, `.env.example`, and `.env.docker.example`.
+- Fortify login rejects inactive, soft deleted, roleless, and invalid stored role code accounts. Already authenticated users with invalid state are logged out on their next request.
+- Authenticated users visiting `/login` are redirected by role.
+- `GET /` redirects guests to `/login` and authenticated users to their role home.
+- BFF master data routes now sit behind the full `auth`, `active`, `password.changed`, role, and `throttle:60,1` stack.
+
+### Fixed
+
+- Invalid stored role codes no longer throw a `ValueError`; they are treated as an invalid role and denied or revoked.
+- Intended URLs are honored only when they stay on the same host and inside the role's allowed paths.
+- Verification documents and formatting checks now reflect actual results, and `.agents/**` is excluded from Vite Plus checks.
+- Master data BFF middleware tests assert the full guard stack.
+- Kiosk layout isolation and closed auth copy are covered by frontend tests.
+
+### Security
+
+- Deactivated, soft deleted, roleless, or invalid role sessions are revoked immediately (`302 /login` on web, `401 UNAUTHENTICATED` on BFF).
+- Forced password change blocks all protected pages, Fortify security endpoints, and BFF routes until a different valid password is set.
+- Login, failed login, logout, session revocation, and password changes are audited with proxy resolved IPs; plaintext passwords and secrets are never logged.
+- Staff and kiosk routes are isolated by role, and lobby kiosk pages never mount the back office sidebar.
+- Profile email changes are ignored; `email_verified_at` is never reset.
+
+### Upgrade notes
+
+- No new database migrations. All required columns exist from v0.2.0. If your database still has the starter kit `passkeys` table, it is no longer used and can be dropped manually after a backup.
+- Set `SESSION_LIFETIME=540` in existing `.env` files if it is missing or different.
+- Clear cached configuration after changing auth or session settings with `php artisan optimize:clear`.
+- Rebuild frontend assets with `pnpm run build` before running the full Pest suite on a clean checkout because Inertia page tests need `public/build/manifest.json`.
+- Run `composer ci:check` and `pnpm run check`; the current suite reports 183 Pest tests with 1466 assertions and 22 Vitest tests.
+- Existing users who relied on self service password reset must have a Super Admin reset their password and set `must_change_password = true` until Feature 15 ships admin CRUD.
+- Passkeys and public email verification are no longer available; existing passkey credentials cannot be used.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

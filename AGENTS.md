@@ -174,6 +174,18 @@ Vue components must have a single root element.
 
 </laravel-boost-guidelines>
 
+## Project
+
+BPR Agra Dhana QR is an internal bank lobby application on a private LAN. Customers scan an encrypted QR code or type an account identifier, verify a six digit PIN, and print deposit or withdrawal slips on thermal printers. Staff manage QR sheets, balances, PIN resets, and kiosk sessions from a secured back office. The application is never deployed to the public internet and has no public sign up.
+
+## Before you start
+
+1. Read this file, then `guidance.md` for the human maintainer workflow.
+2. Read the nearest nested `AGENTS.md` for the area you will change. Frontend work starts with `resources/js/AGENTS.md`.
+3. Read the matching spec under `docs/specs/` and the feature row in `docs/scope/scope.md`. If a load bearing decision is missing, stop and use `/architect`.
+4. Activate the matching skill from `.agents/skills/` before coding. Use `laravel-best-practices` for backend PHP, `testing-best-practices` for tests, `wayfinder-development` for route helpers, `inertia-vue-development` for Inertia and Vue, `fortify-development` for auth, and `tailwindcss-development` for UI work.
+5. Run the narrowest test first, then the full gate before you finish.
+
 ## Stack
 
 - **Language / Runtime**: PHP 8.4 (composer `^8.3`), TypeScript (`vue-tsc`)
@@ -184,6 +196,37 @@ Vue components must have a single root element.
 ## Build approach
 
 Tracer Bullet (vertical slices built end to end through database, BFF routes, OpenAPI contract, Vue interface, and audit logs so each slice works as it lands).
+
+## Architecture map
+
+- `routes/web.php` owns every Inertia page, Fortify entry point, and `/bff/*` JSON route. Keep BFF routes in this file.
+- `app/Http/Controllers/Bff/` and `app/Services/` hold the server side BFF flow. The Vue client never calls the bank master API directly.
+- `openapi/openapi.yaml` is the single API contract. `resources/js/types/open-api.d.ts` and Wayfinder helpers are generated; never hand edit them.
+- `resources/js/pages/` holds Inertia pages. `resources/js/lib/layoutResolver.ts` maps page names to layouts.
+- `app/Http/Middleware/` holds the auth and role guards. `bootstrap/app.php` registers aliases and the global `web` stack.
+- `app/Listeners/AuthActivityAuditListener.php` and `app/Models/ActivityLog.php` own the append only audit trail.
+- `docs/specs/` holds decisions, `docs/scope/scope.md` holds the plan, `docs/reviews/` holds review records, `docs/releases/` holds release notes, and `docs/guides/` holds operations guides.
+
+## Security invariants
+
+- Authentication is closed. Public registration, self service password reset, email verification, passkeys, and profile self deletion stay disabled. Do not add UI links or routes for them.
+- Roles are `super_admin`, `admin`, and `lobby_device`. Staff use `/dashboard` and `/settings/*`; lobby devices use `/receipt-generator`; `/bff/*` is shared by all three roles. Never widen a route without a spec.
+- Protected routes carry `auth`, `active`, `password.changed`, and a `role:` guard. BFF routes also carry `throttle:60,1`.
+- `must_change_password` accounts may only reach `/password/force-change` and `POST /logout` until they set a different valid password.
+- Deactivated, soft deleted, roleless, or invalid role accounts are revoked on their next request (`302 /login` on web, `401 UNAUTHENTICATED` on BFF). Treat a corrupted role code as invalid, never as a server error.
+- Profile email is immutable in this slice. Validate only `name`; ignore submitted email values.
+- Never log plaintext passwords, temporary passwords, PINs, recovery codes, two factor secrets, or customer PII. Audit metadata must stay minimal.
+- Master data projections are enforced server side. Never request, render, cache, or persist balances or unmasked customer data outside the projection the server returned.
+- `X-Forwarded-For` is trusted only through `config/trustedproxy.php` and Nginx. Do not trust arbitrary proxy headers.
+
+## Workflow and definition of done
+
+- Plan with `/scope`, design with `/architect`, build with `/develop`, prove with `/check verify`, lock with `/test`, review with `/check review`, write with `/document`, and close with `/sync`.
+- A feature is done only when its spec acceptance criteria are met, its scope boxes are ticked, its tests pass, and its release or changelog entry exists.
+- Behavior changes need a regression test. Copy, styling, and layout only changes do not.
+- Run `pnpm run build` before the full Pest suite on a clean checkout; Inertia page tests need `public/build/manifest.json`.
+- Before you finish, run the narrowest tests, then `composer ci:check` and `pnpm run check` when the change touches both backend and frontend. Fix formatting with `vendor/bin/pint --dirty --format agent` and `pnpm run check:fix`.
+- Update `CHANGELOG.md` and `docs/releases/<version>.md` for a release. Update `docs/specs/` and `docs/scope/scope.md` through the owning skill, not by hand.
 
 ## Commands
 
@@ -199,10 +242,12 @@ pnpm run build
 
 # Lint, format & static checks
 pnpm run check
+pnpm run check:fix
 pnpm run api:types
 pnpm run api:check
 pnpm run types:check
 composer types:check
+vendor/bin/pint --dirty --format agent
 
 # Test
 pnpm test
@@ -210,9 +255,11 @@ composer test
 composer ci:check
 ```
 
+Run `pnpm run build` before the full Pest suite on a clean checkout. Inertia page tests need `public/build/manifest.json`.
+
 ## Specs
 
-Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`.
+Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md`, with `rationale.md` and `verify.md` beside it. A spec starts `Proposed`, moves to `In Progress` when build starts, and becomes `Accepted` when the feature is done. The feature plan and status live in `docs/scope/scope.md`.
 
 ## Rules
 
@@ -220,16 +267,36 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title.md`.
 - All frontend builds and checks use `pnpm` with Vite Plus (`pnpm run check` enforces `denyWarnings: true`, `typeAware: true`, and `vp fmt` formatting).
 - PHP static analysis runs via `composer types:check` (`phpstan analyse` at level 7 across `app/`, `bootstrap/app.php`, `config/`, `database/`, `routes/`).
 - Every `/bff/*` JSON endpoint lives in `routes/web.php` using `App\Http\Concerns\ApiResponse`, `App\Enums\ApiErrorCode`, and `openapi/openapi.yaml` (`pnpm run api:check` and `pnpm test` run inside `composer ci:check`).
+- Closed auth and role isolation must stay in place. Do not add public signup, self service password reset, email verification, passkeys, or profile self deletion.
+- The Vue frontend never calls the bank master API directly. Use the Laravel BFF and the server enforced projection.
+- Never log or return plaintext passwords, PINs, recovery codes, two factor secrets, or customer PII outside the approved projection.
+- Use Wayfinder helpers and `apiRequest()` for `/bff/*` calls. Never hand edit generated Wayfinder or OpenAPI files.
+- Build UI to `design.md`. Kiosk pages use `kiosk/*` and never mount `AppLayout`.
 
 ## Agent skills
 
+- [architect](.agents/skills/architect/), [develop](.agents/skills/develop/), [check](.agents/skills/check/), [test](.agents/skills/test/), [document](.agents/skills/document/), [sync](.agents/skills/sync/), [scope](.agents/skills/scope/), [audit](.agents/skills/audit/), and [debug](.agents/skills/debug/): the project workflow skills.
 - [laravel-best-practices](.agents/skills/laravel-best-practices/): Laravel backend PHP, Eloquent models, migrations, and query conventions
 - [testing-best-practices](.agents/skills/testing-best-practices/): Pest and Laravel test design, isolation, and review guidelines
 - [wayfinder-development](.agents/skills/wayfinder-development/): Laravel Wayfinder typed controller and route functions
+- [fortify-development](.agents/skills/fortify-development/): Fortify auth, login, two factor, and password flows
+- [inertia-vue-development](.agents/skills/inertia-vue-development/): Inertia v3 and Vue client patterns
+- [tailwindcss-development](.agents/skills/tailwindcss-development/): Tailwind v4 and UI work
 - Declined: openapi-typescript / OpenAPI Agent Skills and MCP servers (per spec 0003)
+
+## Documentation map
+
+- `docs/scope/scope.md`: feature plan and status.
+- `docs/specs/`: accepted decisions, rationale, and verification records.
+- `docs/guides/`: operations guides for Docker and Nginx, master data, and related setup.
+- `docs/reviews/`: independent review records.
+- `docs/releases/`: user facing release notes.
+- `design.md`: BPR Agra Dhana visual system.
+- `guidance.md`: human maintainer guide for setup, architecture, testing, release, and operations.
 
 ## Context files
 
 - [resources/js/AGENTS.md](resources/js/AGENTS.md) (Frontend Inertia v3, Vue 3, `shadcn-vue`, and Wayfinder conventions)
+- [guidance.md](guidance.md) (Human maintainer guide)
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

@@ -1,4 +1,4 @@
-# Verify: RBAC, closed auth & session security · spec 0005 · updated 2026-12-07
+# Verify: RBAC, closed auth & session security · spec 0005 · updated 2026-12-08
 
 _Steps derived from spec 0005 acceptance criteria and value sourcing rules. `/check verify` runs these; `/test` locks the durable ones._
 
@@ -33,7 +33,7 @@ _Steps derived from spec 0005 acceptance criteria and value sourcing rules. `/ch
 - [x] `php artisan test --compact tests/Feature/MasterDataBffEndpointsTest.php` → a roleless BFF session returns `401 UNAUTHENTICATED` and writes `auth.session_revoked_inactive`, and both master data routes declare the full `auth`, `active`, `password.changed`, role, and throttle stack → AC-2, AC-4, AC-6
 - [x] `php artisan tinker --execute 'echo config("session.lifetime");'` with `SESSION_LIFETIME` unset → prints `540` → AC-5
 - [x] `php artisan tinker --execute 'var_dump(config("session.http_only"), config("session.same_site"));'` → prints `true` and `lax` → AC-5
-- [x] After `pnpm run build` (Inertia page tests require `public/build/manifest.json`), `php artisan test --compact` → 183 Pest tests pass → AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
+- [x] After `pnpm run build` (Inertia page tests require `public/build/manifest.json`), `php artisan test --compact` → 183 Pest tests pass with 1466 assertions → AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
 - [x] `composer types:check` → no PHPStan errors → AC-7
 - [x] `pnpm run types:check` → no Vue TypeScript errors → AC-7
 - [x] `pnpm run api:check` → generated OpenAPI types match `openapi/openapi.yaml` → AC-7

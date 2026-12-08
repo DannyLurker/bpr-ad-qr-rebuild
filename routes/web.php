@@ -41,4 +41,4 @@ Route::prefix('bff')
             ->name('master-data.lookup-account');
     });
 
-require __DIR__ . '/settings.php';
+require __DIR__.'/settings.php';
