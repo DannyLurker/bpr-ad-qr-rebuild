@@ -195,6 +195,13 @@
     }
 }
 
+@layer base {
+    :is(a, button, input, select, textarea, [role='button'], [tabindex]):focus-visible {
+        outline: 2px solid var(--color-brand-orange) !important;
+        outline-offset: 2px !important;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .animate-pulse,
     .animate-bounce,
