@@ -46,7 +46,6 @@ defineProps<{
                     name="email"
                     required
                     v-focus
-                    :tabindex="1"
                     autocomplete="email"
                     placeholder="nama@contoh.com"
                 />
@@ -61,7 +60,6 @@ defineProps<{
                     id="password"
                     name="password"
                     required
-                    :tabindex="2"
                     autocomplete="current-password"
                     placeholder="Masukkan kata sandi"
                 />
@@ -73,7 +71,7 @@ defineProps<{
                     for="remember"
                     class="flex min-h-11 items-center space-x-3"
                 >
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
+                    <Checkbox id="remember" name="remember" />
                     <span>Ingat saya</span>
                 </Label>
             </div>
@@ -81,7 +79,6 @@ defineProps<{
             <Button
                 type="submit"
                 class="mt-4 w-full"
-                :tabindex="4"
                 :disabled="processing"
                 data-test="login-button"
             >

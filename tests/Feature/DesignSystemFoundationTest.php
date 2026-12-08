@@ -22,7 +22,8 @@ test('both env examples keep the Indonesian locale and brand name for builds', f
         expect($contents)
             ->toContain('APP_NAME="BPR Agra Dhana"')
             ->toContain('APP_LOCALE=id')
-            ->toContain('VITE_APP_NAME="${APP_NAME}"');
+            ->toContain('VITE_APP_NAME="${APP_NAME}"')
+            ->not->toContain('STITCH_API_KEY');
     }
 });
 
@@ -288,6 +289,8 @@ test('framework auth, password, and validation messages resolve in Indonesian', 
     expect(__('validation.attributes.name'))->toBe('nama');
     expect(__('passwords.reset'))->toBe('Kata sandi Anda telah diatur ulang.');
     expect(__('passwords.token'))->toBe('Token pengaturan ulang kata sandi tidak valid.');
+    expect(__('messages.profile.updated'))->toBe('Profil berhasil diperbarui.');
+    expect(__('messages.password.updated'))->toBe('Kata sandi berhasil diperbarui.');
     expect(__('The provided password was incorrect.'))->toBe('Kata sandi yang Anda masukkan salah.');
     expect(__('The provided two factor authentication code was invalid.'))->toBe('Kode autentikasi dua faktor yang Anda masukkan tidak valid.');
     expect(__('The provided two factor recovery code was invalid.'))->toBe('Kode pemulihan dua faktor yang Anda masukkan tidak valid.');
@@ -473,9 +476,46 @@ test('touch targets, password toggle, and focus overrides satisfy the accessibil
 
     expect($breadcrumbVue)->toContain('Navigasi halaman');
 
+    $breadcrumbLinkVue = File::get(resource_path('js/components/ui/breadcrumb/BreadcrumbLink.vue'));
+
+    expect($breadcrumbLinkVue)->toContain('min-h-11 min-w-11');
+
+    foreach ([
+        'js/components/ui/dialog/DialogContent.vue',
+        'js/components/ui/dialog/DialogScrollContent.vue',
+        'js/components/ui/sheet/SheetContent.vue',
+    ] as $overlayPath) {
+        $overlay = File::get(resource_path($overlayPath));
+
+        expect($overlay)
+            ->toContain('min-h-11 min-w-11')
+            ->toContain('Tutup');
+    }
+
+    $inputErrorVue = File::get(resource_path('js/components/InputError.vue'));
+
+    expect($inputErrorVue)
+        ->toContain('text-danger')
+        ->not->toContain('text-red-600');
+
     $spinnerVue = File::get(resource_path('js/components/ui/spinner/Spinner.vue'));
 
     expect($spinnerVue)->toContain('Memuat');
+});
+
+test('shared sidebar and scroll dialog screen reader labels are Indonesian', function () {
+    $sidebarVue = File::get(resource_path('js/components/ui/sidebar/Sidebar.vue'));
+
+    expect($sidebarVue)
+        ->toContain('Panel navigasi')
+        ->toContain('Menampilkan navigasi seluler.')
+        ->not->toContain('Displays the mobile sidebar.');
+
+    $dialogScrollContentVue = File::get(resource_path('js/components/ui/dialog/DialogScrollContent.vue'));
+
+    expect($dialogScrollContentVue)
+        ->toContain('>Tutup<')
+        ->not->toContain('>Close<');
 });
 
 test('removed starter kit files and English leftovers stay gone for slices 2 to 4', function () {
@@ -490,6 +530,7 @@ test('removed starter kit files and English leftovers stay gone for slices 2 to 
         'Documentation',
         'AppHeader',
         'NavFooter',
+        'Displays the mobile sidebar.',
     ];
 
     foreach (File::allFiles(resource_path('js')) as $file) {

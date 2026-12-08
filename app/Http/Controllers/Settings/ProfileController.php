@@ -29,7 +29,7 @@ class ProfileController extends Controller
         $request->user()->fill($request->validated());
         $request->user()->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Profil berhasil diperbarui.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('messages.profile.updated')]);
 
         return to_route('profile.edit');
     }

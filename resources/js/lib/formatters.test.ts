@@ -53,6 +53,22 @@ describe('formatDateId', () => {
         expect(() => formatDateId('not-a-date')).toThrow(RangeError);
         expect(() => formatDateId(new Date(Number.NaN))).toThrow(RangeError);
     });
+
+    it('rejects impossible calendar dates instead of rolling them over', () => {
+        expect(() => formatDateId('2026-02-30')).toThrow(RangeError);
+        expect(() => formatDateId('2027-02-29')).toThrow(RangeError);
+        expect(() => formatDateId('1900-02-29')).toThrow(RangeError);
+        expect(() => formatDateId('2026-04-31')).toThrow(RangeError);
+        expect(() => formatDateId('2026-13-01')).toThrow(RangeError);
+        expect(() => formatDateId('2026-12-32')).toThrow(RangeError);
+        expect(() => formatDateId('2026-02-30T00:00:00Z')).toThrow(RangeError);
+        expect(() => formatDateId('2026-12-07T12:60:00Z')).toThrow(RangeError);
+    });
+
+    it('accepts a real leap day', () => {
+        expect(formatDateId('2000-02-29')).toBe('29 Feb 2000');
+        expect(formatDateId('2028-02-29')).toBe('29 Feb 2028');
+    });
 });
 
 describe('formatTimeWib', () => {
@@ -74,5 +90,20 @@ describe('formatTimeWib', () => {
     it('throws RangeError for invalid dates', () => {
         expect(() => formatTimeWib('2027-02-30T25:00:00Z')).toThrow(RangeError);
         expect(() => formatTimeWib(new Date(Number.NaN))).toThrow(RangeError);
+    });
+
+    it('rejects impossible calendar dates instead of rolling them over', () => {
+        expect(() => formatTimeWib('2026-02-30')).toThrow(RangeError);
+        expect(() => formatTimeWib('2027-02-29')).toThrow(RangeError);
+        expect(() => formatTimeWib('1900-02-29')).toThrow(RangeError);
+        expect(() => formatTimeWib('2026-04-31')).toThrow(RangeError);
+        expect(() => formatTimeWib('2026-13-01')).toThrow(RangeError);
+        expect(() => formatTimeWib('2026-12-32')).toThrow(RangeError);
+        expect(() => formatTimeWib('2026-02-30T00:00:00Z')).toThrow(RangeError);
+        expect(() => formatTimeWib('2026-12-07T12:60:00Z')).toThrow(RangeError);
+    });
+
+    it('accepts a real leap day at Jakarta midnight', () => {
+        expect(formatTimeWib('2028-02-29')).toBe('00:00 WIB');
     });
 });

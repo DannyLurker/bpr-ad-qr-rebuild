@@ -18,6 +18,7 @@ use Database\Seeders\LocalDevelopmentSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
@@ -57,6 +58,23 @@ test('migrations create all eight core tables and preserve starter kit tables an
         'created_by',
         'deleted_at',
     ]))->toBeTrue();
+});
+
+// covers: AC-1
+test('every migration file starts with an opening PHP tag and carries no stray region output', function () {
+    $migrations = File::allFiles(database_path('migrations'));
+
+    expect($migrations)->not->toBeEmpty();
+
+    foreach ($migrations as $migration) {
+        $contents = $migration->getContents();
+
+        expect(str_starts_with($contents, '<?php'))
+            ->toBeTrue("Migration [{$migration->getFilename()}] must start with <?php.");
+        expect($contents)
+            ->not->toContain('<!-- #region -->')
+            ->not->toContain('<!-- #endregion -->');
+    }
 });
 
 // covers: AC-5, AC-8

@@ -48,10 +48,10 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         <slot />
 
         <DialogClose
-          class="absolute top-4 right-4 p-0.5 transition-colors rounded-md hover:bg-secondary"
+          class="absolute top-4 right-4 flex min-h-11 min-w-11 items-center justify-center rounded-md p-0.5 transition-colors hover:bg-secondary"
         >
           <X class="w-4 h-4" />
-          <span class="sr-only">Close</span>
+          <span class="sr-only">Tutup</span>
         </DialogClose>
       </DialogContent>
     </DialogOverlay>

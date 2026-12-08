@@ -1,5 +1,7 @@
 const JAKARTA_TIME_ZONE = 'Asia/Jakarta';
-const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_TIMESTAMP_PATTERN =
+    /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:[Zz]|([+-])(\d{2})(?::?(\d{2}))?)?$/;
 
 function normalizeSpaces(value: string): string {
     return value
@@ -8,16 +10,100 @@ function normalizeSpaces(value: string): string {
         .trim();
 }
 
-function toDate(input: Date | string): Date {
-    let date: Date;
+function isLeapYear(year: number): boolean {
+    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
 
-    if (input instanceof Date) {
-        date = new Date(input.getTime());
-    } else if (DATE_ONLY_PATTERN.test(input)) {
-        date = new Date(`${input}T00:00:00+07:00`);
-    } else {
-        date = new Date(input);
+function daysInMonth(year: number, month: number): number {
+    if (month === 2) {
+        return isLeapYear(year) ? 29 : 28;
     }
+
+    return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+function isValidCalendarDate(
+    year: number,
+    month: number,
+    day: number,
+): boolean {
+    return (
+        month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month)
+    );
+}
+
+function isValidClockTime(
+    hour: number,
+    minute: number,
+    second: number,
+): boolean {
+    return (
+        hour >= 0 &&
+        hour <= 23 &&
+        minute >= 0 &&
+        minute <= 59 &&
+        second >= 0 &&
+        second <= 59
+    );
+}
+
+function toDate(input: Date | string): Date {
+    if (input instanceof Date) {
+        if (Number.isNaN(input.getTime())) {
+            throw new RangeError('Tanggal tidak valid.');
+        }
+
+        return new Date(input.getTime());
+    }
+
+    const dateOnlyMatch = DATE_ONLY_PATTERN.exec(input);
+
+    if (dateOnlyMatch) {
+        const [, yearPart = '', monthPart = '', dayPart = ''] = dateOnlyMatch;
+
+        if (
+            !isValidCalendarDate(
+                Number(yearPart),
+                Number(monthPart),
+                Number(dayPart),
+            )
+        ) {
+            throw new RangeError('Tanggal tidak valid.');
+        }
+
+        return new Date(`${input}T00:00:00+07:00`);
+    }
+
+    const timestampMatch = ISO_TIMESTAMP_PATTERN.exec(input);
+
+    if (timestampMatch) {
+        const [
+            ,
+            yearPart = '',
+            monthPart = '',
+            dayPart = '',
+            hourPart = '',
+            minutePart = '',
+            secondPart = '0',
+        ] = timestampMatch;
+
+        if (
+            !isValidCalendarDate(
+                Number(yearPart),
+                Number(monthPart),
+                Number(dayPart),
+            ) ||
+            !isValidClockTime(
+                Number(hourPart),
+                Number(minutePart),
+                Number(secondPart),
+            )
+        ) {
+            throw new RangeError('Tanggal tidak valid.');
+        }
+    }
+
+    const date = new Date(input);
 
     if (Number.isNaN(date.getTime())) {
         throw new RangeError('Tanggal tidak valid.');

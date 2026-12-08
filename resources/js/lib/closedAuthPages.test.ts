@@ -11,6 +11,10 @@ describe('closed authentication page contracts', () => {
         );
     });
 
+    it('keeps login fields in DOM order without positive tabindex values', () => {
+        expect(loginSource).not.toMatch(/:tabindex=/);
+    });
+
     it('renders the forced password change page in Indonesian', () => {
         expect(forcePasswordChangeSource).toContain('Ganti Kata Sandi Wajib');
         expect(forcePasswordChangeSource).toContain('Kata Sandi Baru');
