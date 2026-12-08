@@ -31,8 +31,8 @@ onUnmounted(() => clearTwoFactorAuthData());
     <div v-if="canManageTwoFactor" class="space-y-6">
         <Heading
             variant="small"
-            title="Two-factor authentication"
-            description="Manage your two-factor authentication settings"
+            title="Autentikasi Dua Faktor"
+            description="Kelola pengaturan autentikasi dua faktor akun Anda."
         />
 
         <div
@@ -40,14 +40,18 @@ onUnmounted(() => clearTwoFactorAuthData());
             class="flex flex-col items-start justify-start space-y-4"
         >
             <p class="text-sm text-muted-foreground">
-                When you enable two-factor authentication, you will be prompted
-                for a secure pin during login. This pin can be retrieved from a
-                TOTP-supported application on your phone.
+                Saat autentikasi dua faktor aktif, Anda akan diminta memasukkan
+                PIN aman ketika masuk. PIN dapat diambil dari aplikasi TOTP di
+                ponsel Anda.
             </p>
 
             <div>
-                <Button v-if="hasSetupData" @click="showSetupModal = true">
-                    <ShieldCheck />Continue setup
+                <Button
+                    v-if="hasSetupData"
+                    class="min-h-11"
+                    @click="showSetupModal = true"
+                >
+                    <ShieldCheck aria-hidden="true" />Lanjutkan pengaturan
                 </Button>
                 <Form
                     v-else
@@ -55,8 +59,12 @@ onUnmounted(() => clearTwoFactorAuthData());
                     @success="showSetupModal = true"
                     #default="{ processing }"
                 >
-                    <Button type="submit" :disabled="processing">
-                        Enable 2FA
+                    <Button
+                        type="submit"
+                        class="min-h-11"
+                        :disabled="processing"
+                    >
+                        Aktifkan 2FA
                     </Button>
                 </Form>
             </div>
@@ -64,9 +72,8 @@ onUnmounted(() => clearTwoFactorAuthData());
 
         <div v-else class="flex flex-col items-start justify-start space-y-4">
             <p class="text-sm text-muted-foreground">
-                You will be prompted for a secure, random pin during login,
-                which you can retrieve from the TOTP-supported application on
-                your phone.
+                Anda akan diminta memasukkan PIN acak yang aman ketika masuk.
+                PIN dapat diambil dari aplikasi TOTP di ponsel Anda.
             </p>
 
             <div class="relative inline">
@@ -74,9 +81,10 @@ onUnmounted(() => clearTwoFactorAuthData());
                     <Button
                         variant="destructive"
                         type="submit"
+                        class="min-h-11"
                         :disabled="processing"
                     >
-                        Disable 2FA
+                        Nonaktifkan 2FA
                     </Button>
                 </Form>
             </div>

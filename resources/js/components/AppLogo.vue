@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
-
-const name = usePage().props.name;
 </script>
 
 <template>
-    <div
-        class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
-    >
-        <AppLogoIcon class="size-5 fill-current text-white" />
-    </div>
-    <div class="ml-1 grid flex-1 text-left text-sm">
-        <span class="mb-0.5 truncate leading-tight font-semibold">{{
-            name
-        }}</span>
+    <div class="flex min-w-0 items-center gap-2.5">
+        <div
+            class="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-red text-primary-foreground shadow-xs"
+        >
+            <AppLogoIcon class="size-5" />
+        </div>
+        <span
+            class="truncate font-display text-sm tracking-tight text-brand-red"
+        >
+            BPR Agra Dhana
+        </span>
     </div>
 </template>

@@ -42,24 +42,29 @@ onMounted(async () => {
     <Card class="w-full">
         <CardHeader>
             <CardTitle class="flex gap-3">
-                <LockKeyhole class="size-4" />2FA recovery codes
+                <LockKeyhole class="size-4" aria-hidden="true" />Kode pemulihan
+                2FA
             </CardTitle>
             <CardDescription>
-                Recovery codes let you regain access if you lose your 2FA
-                device. Store them in a secure password manager.
+                Kode pemulihan membantu Anda mengakses kembali akun bila
+                perangkat 2FA hilang. Simpan di pengelola kata sandi yang aman.
             </CardDescription>
         </CardHeader>
         <CardContent>
             <div
                 class="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between"
             >
-                <Button @click="toggleRecoveryCodesVisibility" class="w-fit">
+                <Button
+                    class="min-h-11 w-fit"
+                    @click="toggleRecoveryCodesVisibility"
+                >
                     <component
                         :is="isRecoveryCodesVisible ? EyeOff : Eye"
                         class="size-4"
+                        aria-hidden="true"
                     />
-                    {{ isRecoveryCodesVisible ? 'Hide' : 'View' }} recovery
-                    codes
+                    {{ isRecoveryCodesVisible ? 'Sembunyikan' : 'Tampilkan' }}
+                    kode pemulihan
                 </Button>
 
                 <Form
@@ -73,9 +78,10 @@ onMounted(async () => {
                     <Button
                         variant="secondary"
                         type="submit"
+                        class="min-h-11"
                         :disabled="processing"
                     >
-                        <RefreshCw /> Regenerate codes
+                        <RefreshCw aria-hidden="true" /> Buat ulang kode
                     </Button>
                 </Form>
             </div>
@@ -111,10 +117,10 @@ onMounted(async () => {
                         </div>
                     </div>
                     <p class="text-xs text-muted-foreground select-none">
-                        Each recovery code can be used once to access your
-                        account and will be removed after use. If you need more,
-                        click
-                        <span class="font-bold">Regenerate codes</span> above.
+                        Setiap kode pemulihan hanya dapat dipakai sekali dan
+                        akan dihapus setelah digunakan. Jika perlu kode baru,
+                        klik
+                        <span class="font-bold">Buat ulang kode</span> di atas.
                     </p>
                 </div>
             </div>

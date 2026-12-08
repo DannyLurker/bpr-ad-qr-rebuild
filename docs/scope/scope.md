@@ -138,14 +138,14 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md) · code in `app/Http/Middle
 
 Use `design.md` as the visual source, define Indonesian interface copy rules, establish source owned `shadcn-vue` and `Vue Bits` component conventions, set large touch target ergonomics for lobby kiosks, and build shared layouts for back office and kiosk screens.
 **Done when:** `design.md`, offline local fonts, light only tokens, shared back office and kiosk layouts, Indonesian copy, and touch accessibility rules render cleanly across back office and kiosk screens.
-spec [0006](../specs/0006-indonesian-ui-kiosk-design/index.md)
+spec [0006](../specs/0006-indonesian-ui-kiosk-design/index.md) · code in `resources/css/app.css`, `resources/js/components/AppLogo.vue`, `resources/js/components/AppLogoIcon.vue`, `resources/js/layouts/`, `resources/js/pages/`, `resources/js/lib/formatters.ts`, `lang/id/`
 
 - [x] Design it (spec): `/architect ui foundation`
-- [ ] Build it: `/develop ui foundation`
+- [x] Build it: `/develop ui foundation`
     - [x] Offline fonts, Tailwind v4 tokens, light mode lock, configuration, and `design.md` (`AC-1`, `AC-2`)
-    - [ ] Brand identity, app and auth layouts, sidebar navigation, and Indonesian Dashboard (`AC-3`, `AC-4`)
-    - [ ] Kiosk shell owns the chrome, ReceiptGenerator renders content only (`AC-3`, `AC-5`)
-    - [ ] Indonesian copy, framework messages, formatters, and the full CI matrix (`AC-6`, `AC-7`, `AC-8`)
+    - [x] Brand identity, app and auth layouts, sidebar navigation, and Indonesian Dashboard (`AC-3`, `AC-4`)
+    - [x] Kiosk shell owns the chrome, ReceiptGenerator renders content only (`AC-3`, `AC-5`)
+    - [x] Indonesian copy, framework messages, formatters, and the full CI matrix (`AC-6`, `AC-7`, `AC-8`)
 - [ ] Verify it: `/check verify ui foundation`
 - [ ] Test it: `/test ui foundation`
 - [ ] Review it (fresh model): `/check review ui foundation`
