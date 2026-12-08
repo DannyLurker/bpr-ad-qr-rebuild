@@ -6,13 +6,14 @@ use App\Enums\RoleCode;
 use Carbon\CarbonImmutable;
 use Database\Factories\RoleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
- * @property RoleCode $code
+ * @property RoleCode|null $code
  * @property string $name
  * @property string|null $description
  * @property CarbonImmutable|null $created_at
@@ -25,15 +26,24 @@ class Role extends Model
     use HasFactory;
 
     /**
-     * Get the attributes that should be cast.
+     * Treat corrupted stored role codes as an invalid role instead of throwing.
      *
-     * @return array<string, string>
+     * @return Attribute<RoleCode|null, RoleCode|string|null>
      */
-    protected function casts(): array
+    protected function code(): Attribute
     {
-        return [
-            'code' => RoleCode::class,
-        ];
+        return Attribute::make(
+            get: static function (mixed $value): ?RoleCode {
+                if ($value instanceof RoleCode) {
+                    return $value;
+                }
+
+                return is_string($value) ? RoleCode::tryFrom($value) : null;
+            },
+            set: static function (RoleCode|string|null $value): ?string {
+                return $value instanceof RoleCode ? $value->value : $value;
+            },
+        );
     }
 
     /**

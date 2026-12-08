@@ -20,6 +20,16 @@ test('the home route sends each session state to the right workspace', function 
     actingAs($pending)->get('/')->assertRedirect('/password/force-change');
 });
 
+test('authenticated users visiting the login page are redirected by role', function () {
+    $admin = User::factory()->admin()->create();
+    $kiosk = User::factory()->lobbyDevice()->create();
+    $pending = User::factory()->admin()->mustChangePassword()->create();
+
+    actingAs($admin)->get(route('login'))->assertRedirect('/dashboard');
+    actingAs($kiosk)->get(route('login'))->assertRedirect('/receipt-generator');
+    actingAs($pending)->get(route('login'))->assertRedirect('/password/force-change');
+});
+
 test('guests are sent to login from protected pages and receive 401 on bff routes', function () {
     get(route('dashboard'))->assertRedirect(route('login'));
     get(route('profile.edit'))->assertRedirect(route('login'));

@@ -24,30 +24,31 @@ _Steps derived from spec 0005 acceptance criteria and value sourcing rules. `/ch
 
 - [x] `php artisan route:list` → no `register`, `forgot-password`, `reset-password`, `email/verify`, or `profile.destroy` entries; `/password/force-change`, `/receipt-generator`, and the BFF groups show the declared role middleware → AC-1, AC-3, AC-4
 - [x] `php artisan test --compact tests/Feature/Auth/ClosedAuthTest.php` → every closed authentication endpoint returns 404 → AC-1
-- [x] `php artisan test --compact tests/Feature/Settings/ProfileUpdateTest.php` → the self deletion route is gone, the account stays active, and changing the email address no longer resets verification state → AC-1, AC-6
-- [x] `php artisan test --compact tests/Feature/Auth/AuthSecurityTest.php` → role-aware redirects, active-session eviction, password-change guard, Fortify staff guard, and login/logout/failure audit pass → AC-2, AC-3, AC-4, AC-6
+- [x] `php artisan test --compact tests/Feature/Settings/ProfileUpdateTest.php` → the self deletion route is gone, `DELETE /settings/profile` returns `405`, the account stays active, and submitted email changes are ignored without resetting verification state → AC-1, AC-6, AC-8
+- [x] `php artisan test --compact tests/Feature/Auth/AuthSecurityTest.php` → role-aware redirects, foreign intended URL rejection, active-session eviction, roleless and invalid stored role code denial, password-change guard, Fortify staff guard, and login/logout/failure audit pass → AC-2, AC-3, AC-4, AC-6
 - [x] `php artisan test --compact tests/Feature/Auth/ForcePasswordChangeTest.php` → forced password change rejects the temporary password, rotates the password, regenerates the session, redirects to the role home, and writes `auth.password_forced_change` → AC-3, AC-6
-- [x] `php artisan test --compact tests/Feature/Auth/RouteIsolationTest.php` → `/` redirects by session state, staff and kiosk routes stay isolated, all active roles reach `/bff/contract-ping`, and the declared middleware lists match → AC-3, AC-4
+- [x] `php artisan test --compact tests/Feature/Auth/RouteIsolationTest.php` → `/` redirects by session state, authenticated users visiting `/login` redirect by role, staff and kiosk routes stay isolated, all active roles reach `/bff/contract-ping`, and the declared middleware lists match → AC-3, AC-4
 - [x] `php artisan test --compact tests/Feature/Settings/SecurityTest.php` → a voluntary password update sets `password_changed_at` and writes `auth.password_changed` without leaking the password → AC-6
 - [x] `php artisan test --compact tests/Feature/ApiContractEnvelopeTest.php` → `/bff/contract-ping` documents `401`, `403`, `405`, and `429` responses → AC-7
-- [x] `php artisan test --compact tests/Feature/MasterDataBffEndpointsTest.php` → a roleless BFF session returns `401 UNAUTHENTICATED` and writes `auth.session_revoked_inactive` → AC-2, AC-4, AC-6
+- [x] `php artisan test --compact tests/Feature/MasterDataBffEndpointsTest.php` → a roleless BFF session returns `401 UNAUTHENTICATED` and writes `auth.session_revoked_inactive`, and both master data routes declare the full `auth`, `active`, `password.changed`, role, and throttle stack → AC-2, AC-4, AC-6
 - [x] `php artisan tinker --execute 'echo config("session.lifetime");'` with `SESSION_LIFETIME` unset → prints `540` → AC-5
 - [x] `php artisan tinker --execute 'var_dump(config("session.http_only"), config("session.same_site"));'` → prints `true` and `lax` → AC-5
-- [x] `php artisan test --compact` → all Pest tests pass → AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
+- [x] After `pnpm run build` (Inertia page tests require `public/build/manifest.json`), `php artisan test --compact` → 183 Pest tests pass → AC-1, AC-2, AC-3, AC-4, AC-5, AC-6
 - [x] `composer types:check` → no PHPStan errors → AC-7
 - [x] `pnpm run types:check` → no Vue TypeScript errors → AC-7
 - [x] `pnpm run api:check` → generated OpenAPI types match `openapi/openapi.yaml` → AC-7
-- [x] `pnpm test` → Vitest passes → AC-7
-- [x] `pnpm run check` → Vite Plus lint and formatting pass → AC-7
+- [x] `pnpm test` → 22 Vitest tests pass, including auth guard, role-aware layout resolution, and closed-auth page copy/link contracts → AC-7
+- [x] `pnpm run check` → Vite Plus lint and formatting pass across 109 formatted files and 63 linted files → AC-7
 - [x] `pnpm run build` → production Vite bundle builds cleanly without obsolete starter kit pages → AC-1, AC-7
 - [x] `composer ci:check` → all formatting, OpenAPI sync, TypeScript, Vitest, PHPStan, and Pest gates pass → AC-7
 
 ## Acceptance-criteria coverage
 
-- AC-1: closed authentication endpoints return 404, and the login and profile pages have no signup, reset, verification, or self deletion controls.
-- AC-2: inactive, soft-deleted, and roleless accounts cannot log in or keep an authenticated session; `auth.login_failed` and `auth.session_revoked_inactive` are recorded.
+- AC-1: closed authentication endpoints return 404, `DELETE /settings/profile` returns 405, and the login and profile pages have no signup, reset, verification, or self deletion controls.
+- AC-2: inactive, soft-deleted, roleless, and invalid-role accounts cannot log in or keep an authenticated session; `auth.login_failed` and `auth.session_revoked_inactive` are recorded.
 - AC-3: `must_change_password` accounts are redirected to `/password/force-change` after login and on protected routes, receive `403 FORBIDDEN` on `/bff/*`, and can replace the temporary password only once with a different valid password.
 - AC-4: role middleware, the staff-only Fortify guard, and the route group middleware lists enforce the three-role boundary between back office pages, the kiosk, and the BFF.
 - AC-5: session lifetime defaults to 540 minutes, with http only and lax same site cookie settings.
 - AC-6: login, failed login, logout, session revocation, forced password change, and voluntary password change are audited with proxy-resolved IPs, immutable rows, and no secret leakage.
 - AC-7: Inertia shares sanitized `auth.user` and role metadata, `useAuth` and `authGuard.ts` enforce client types and navigation guards, obsolete starter kit UI is removed, OpenAPI types stay in sync, and all CI checks pass.
+- AC-8: Profile email addresses are immutable in this slice; submitted email changes are ignored and `email_verified_at` is never reset.

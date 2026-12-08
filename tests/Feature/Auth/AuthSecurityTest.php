@@ -3,8 +3,10 @@
 use App\Http\Middleware\EnsureUserRole;
 use App\Listeners\AuthActivityAuditListener;
 use App\Models\ActivityLog;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\actingAs;
@@ -110,6 +112,27 @@ test('unknown email and wrong password log the matching failure reason', functio
     expect($reasons)->toBe(['unknown_user', 'invalid_credentials']);
 });
 
+test('login rejects an account whose stored role code is invalid without a server error', function () {
+    $role = Role::factory()->admin()->create();
+    DB::table('roles')->where('id', $role->id)->update(['code' => 'corrupted_role']);
+
+    $user = User::factory()->create(['role_id' => $role->id]);
+
+    post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors('email');
+
+    assertGuest();
+
+    $log = ActivityLog::query()
+        ->where('action', AuthActivityAuditListener::ACTION_LOGIN_FAILED)
+        ->firstOrFail();
+
+    expect($log->target_id)->toBe((string) $user->id)
+        ->and($log->metadata['reason'])->toBe('invalid_credentials');
+});
+
 test('lobby device login redirects to the kiosk workspace', function () {
     $user = User::factory()->lobbyDevice()->create();
 
@@ -132,6 +155,26 @@ test('staff login honors a compatible intended url and ignores a kiosk intended 
     post(route('logout'));
 
     withSession(['url.intended' => 'http://localhost/receipt-generator'])
+        ->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])
+        ->assertRedirect('/dashboard');
+});
+
+test('staff login ignores an intended url from a foreign host', function () {
+    $user = User::factory()->admin()->create();
+
+    withSession(['url.intended' => 'https://evil.example/settings/profile'])
+        ->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])
+        ->assertRedirect('/dashboard');
+
+    post(route('logout'));
+
+    withSession(['url.intended' => '//evil.example/settings/profile'])
         ->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
@@ -222,6 +265,38 @@ test('soft deleted user session is revoked on the next request', function () {
     get('/dashboard')->assertRedirect('/login');
 
     assertGuest();
+});
+
+test('roleless authenticated web session is revoked on the next request', function () {
+    $user = User::factory()->admin()->create();
+    $user->setRelation('role', null);
+
+    actingAs($user);
+
+    get('/dashboard')->assertRedirect('/login');
+
+    assertGuest();
+
+    expect(ActivityLog::query()
+        ->where('action', AuthActivityAuditListener::ACTION_SESSION_REVOKED_INACTIVE)
+        ->exists())->toBeTrue();
+});
+
+test('invalid stored role code revokes an authenticated session without a server error', function () {
+    $user = User::factory()->admin()->create();
+
+    actingAs($user);
+
+    DB::table('roles')->where('id', $user->role_id)->update(['code' => 'corrupted_role']);
+    $user->unsetRelation('role');
+
+    get('/dashboard')->assertRedirect('/login');
+
+    assertGuest();
+
+    expect(ActivityLog::query()
+        ->where('action', AuthActivityAuditListener::ACTION_SESSION_REVOKED_INACTIVE)
+        ->exists())->toBeTrue();
 });
 
 test('must change password users are blocked from bff endpoints', function () {

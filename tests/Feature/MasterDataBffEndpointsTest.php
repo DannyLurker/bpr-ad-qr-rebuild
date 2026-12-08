@@ -47,9 +47,10 @@ test('BFF master data lookup endpoints require auth, reject GET with 405, and at
 
     $cifRoute = Route::getRoutes()->getByName('bff.master-data.lookup-cif');
     $accountRoute = Route::getRoutes()->getByName('bff.master-data.lookup-account');
+    $requiredMiddleware = ['auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'throttle:60,1'];
 
-    expect($cifRoute?->gatherMiddleware())->toContain('auth', 'throttle:60,1')
-        ->and($accountRoute?->gatherMiddleware())->toContain('auth', 'throttle:60,1');
+    expect($cifRoute?->gatherMiddleware())->toContain(...$requiredMiddleware)
+        ->and($accountRoute?->gatherMiddleware())->toContain(...$requiredMiddleware);
 });
 
 // covers: AC-5

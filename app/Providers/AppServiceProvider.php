@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
+use App\Http\Responses\RoleRedirectResolver;
 use App\Http\Responses\TwoFactorLoginResponse;
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use App\Services\MasterData\HttpMasterDataClient;
 use App\Services\MasterData\MockMasterDataClient;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -50,6 +53,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        RedirectIfAuthenticated::redirectUsing(
+            static fn (Request $request): string => app(RoleRedirectResolver::class)->resolve($request),
+        );
     }
 
     /**

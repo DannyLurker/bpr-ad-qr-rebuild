@@ -90,6 +90,7 @@ export default defineConfig({
             'resources/js/routes/**',
             'resources/js/types/open-api.d.ts',
             'resources/js/wayfinder/**',
+            '.agents/**',
         ],
         options: {
             denyWarnings: true,
@@ -109,6 +110,7 @@ export default defineConfig({
             'resources/js/components/ui/*',
             'resources/js/types/open-api.d.ts',
             'resources/views/mail/*',
+            '.agents/**',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

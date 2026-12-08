@@ -15,11 +15,13 @@ Two operational constraints shape the decision further. First, Wonder Design MCP
 Upgrade `resources/css/app.css` (`@theme inline` CSS variables), `resources/views/app.blade.php`, `AppLayout`, `AuthLayout`, and all existing starter kit pages directly in place; commit static `.woff2` font files in `resources/fonts/`; enforce light mode across `HandleAppearance`, `useAppearance.ts`, and a read only `Appearance.vue` policy screen; add `KioskLayout.vue` and `resources/js/lib/formatters.ts`; and document `components/bits/` (`Vue Bits`) rules in `design.md` without installing new npm packages.
 
 **Pros**:
+
 - Keeps zero new npm or Composer dependencies, honoring the supply chain rule and working cleanly in offline branch LAN Docker builds.
 - Preserves existing routes (`appearance.edit`) and Feature #6 test hooks (`kiosk-logout-button`) while delivering a unified Indonesian BPR Agra Dhana UI before Slice 1 begins.
 - Leaves domain widgets (PIN pad, QR preview, slip forms) in Slice 1 specs where their API contracts live.
 
 **Cons**:
+
 - Committing static `.woff2` files adds binary assets to Git and increases the built Vite bundle slightly.
 - Translating all starter kit auth and settings pages alongside layout shells creates a broader diff across Vue templates in this foundation slice.
 
@@ -28,10 +30,12 @@ Upgrade `resources/css/app.css` (`@theme inline` CSS variables), `resources/view
 Update `resources/css/app.css`, `design.md`, and empty layout shells (`AppLayout`, `KioskLayout`), while leaving `Login.vue`, `Profile.vue`, `Security.vue`, `Dashboard.vue`, and `@fonts` Bunny Fonts unchanged until each subsequent slice touches them.
 
 **Pros**:
+
 - Smaller initial diff in Vue page components.
 - Avoids touching starter kit settings templates immediately.
 
 **Cons**:
+
 - Leaves English copy, `console.log`, and `PlaceholderPattern` boxes visible to staff logging into the app after Foundation finishes.
 - Leaves offline Docker builds dependent on `fonts.bunny.net`, keeping the offline font gap unresolved.
 
@@ -40,9 +44,11 @@ Update `resources/css/app.css`, `design.md`, and empty layout shells (`AppLayout
 Install `@fontsource-variable/inter`, `@fontsource/montserrat`, and `@fontsource/archivo-black` via `pnpm`, copy initial `Vue Bits` motion components into `resources/js/components/bits/`, and build reusable PIN pads and data table wrappers inside this foundation slice.
 
 **Pros**:
+
 - Automates font updates through `pnpm` and pre builds reusable motion and domain widgets before Slice 1.
 
 **Cons**:
+
 - Adds external npm packages without an urgent need, widening the dependency audit surface.
 - Designs PIN pad and data table component props before Feature #10 and Slice 3 specs define their real data contracts, risking rework.
 
@@ -52,13 +58,13 @@ Option 1 fits all context constraints directly. `design.md` specifies a clean wh
 
 ## Inventory of starter kit files updated in this slice
 
-| Area | Current state observed | Target state in this spec |
-|---|---|---|
-| `resources/views/app.blade.php` & `resources/css/app.css` | `@fonts` (Bunny Fonts), `.dark` inline script and CSS tokens, neutral grayscale `--primary` | `<html lang="id">`, static `@font-face` WOFF2 fonts, BPR Agra Dhana `@theme inline` tokens, light mode only |
-| `app/Http/Middleware/HandleAppearance.php` & `resources/js/composables/useAppearance.ts` | Reads `appearance` cookie / `localStorage` and toggles `.dark` class | Always resolves `'light'` and strips `.dark`; `Appearance.vue` shows read only `Tema Terang` notice |
-| `resources/js/layouts/settings/Layout.vue` | English titles and `Appearance` nav tab | Indonesian labels (`Profil`, `Keamanan`), `Tampilan` tab omitted |
-| `resources/js/components/AppLogo.vue` & `AppLogoIcon.vue` | Laravel starter kit SVG logo | Inline SVG interlocking `AD` monogram + `BPR Agra Dhana` wordmark |
-| `resources/js/components/AppSidebar.vue` & `UserMenuContent.vue` | English `Dashboard`, `Repository`, `Documentation`, `Settings` | Indonesian `Beranda`, `Pengaturan`, `Keluar`, zero starter kit external links |
-| `resources/js/pages/Dashboard.vue` | `console.log(user.value)` and `PlaceholderPattern` boxes | Clean Indonesian `Beranda` readiness view showing signed in user name and role |
-| `resources/js/pages/auth/*` & `resources/js/pages/settings/*` | `Login.vue`, `TwoFactorChallenge.vue`, `ConfirmPassword.vue`, `Profile.vue`, `Security.vue` in English | Full formal Indonesian copy and `aria-label` strings |
-| `resources/js/layouts/KioskLayout.vue` & `kiosk/ReceiptGenerator.vue` | `ReceiptGenerator.vue` uses `layout: null` inline header and footer | Shared `KioskLayout` (`56px` touch targets, `brand-orange` focus ring, bottom left `#status` slot, temporary `Keluar` marked for Feature #9) |
+| Area                                                                                     | Current state observed                                                                                 | Target state in this spec                                                                                                                    |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resources/views/app.blade.php` & `resources/css/app.css`                                | `@fonts` (Bunny Fonts), `.dark` inline script and CSS tokens, neutral grayscale `--primary`            | `<html lang="id">`, static `@font-face` WOFF2 fonts, BPR Agra Dhana `@theme inline` tokens, light mode only                                  |
+| `app/Http/Middleware/HandleAppearance.php` & `resources/js/composables/useAppearance.ts` | Reads `appearance` cookie / `localStorage` and toggles `.dark` class                                   | Always resolves `'light'` and strips `.dark`; `Appearance.vue` shows read only `Tema Terang` notice                                          |
+| `resources/js/layouts/settings/Layout.vue`                                               | English titles and `Appearance` nav tab                                                                | Indonesian labels (`Profil`, `Keamanan`), `Tampilan` tab omitted                                                                             |
+| `resources/js/components/AppLogo.vue` & `AppLogoIcon.vue`                                | Laravel starter kit SVG logo                                                                           | Inline SVG interlocking `AD` monogram + `BPR Agra Dhana` wordmark                                                                            |
+| `resources/js/components/AppSidebar.vue` & `UserMenuContent.vue`                         | English `Dashboard`, `Repository`, `Documentation`, `Settings`                                         | Indonesian `Beranda`, `Pengaturan`, `Keluar`, zero starter kit external links                                                                |
+| `resources/js/pages/Dashboard.vue`                                                       | `console.log(user.value)` and `PlaceholderPattern` boxes                                               | Clean Indonesian `Beranda` readiness view showing signed in user name and role                                                               |
+| `resources/js/pages/auth/*` & `resources/js/pages/settings/*`                            | `Login.vue`, `TwoFactorChallenge.vue`, `ConfirmPassword.vue`, `Profile.vue`, `Security.vue` in English | Full formal Indonesian copy and `aria-label` strings                                                                                         |
+| `resources/js/layouts/KioskLayout.vue` & `kiosk/ReceiptGenerator.vue`                    | `ReceiptGenerator.vue` uses `layout: null` inline header and footer                                    | Shared `KioskLayout` (`56px` touch targets, `brand-orange` focus ring, bottom left `#status` slot, temporary `Keluar` marked for Feature #9) |

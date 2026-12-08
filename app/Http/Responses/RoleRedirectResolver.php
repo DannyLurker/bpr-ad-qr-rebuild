@@ -27,7 +27,7 @@ final class RoleRedirectResolver
 
         $intended = $request->session()->get('url.intended');
 
-        if (is_string($intended) && $this->isCompatible($intended, $user)) {
+        if (is_string($intended) && $this->isCompatible($intended, $user, $request)) {
             return $intended;
         }
 
@@ -45,11 +45,35 @@ final class RoleRedirectResolver
     }
 
     /**
-     * Keep intended URLs inside the workspace the role may access.
+     * Keep intended URLs on this host inside the workspace the role may access.
      */
-    private function isCompatible(string $url, ?User $user): bool
+    private function isCompatible(string $url, ?User $user, Request $request): bool
     {
-        $path = parse_url($url, PHP_URL_PATH);
+        $parts = parse_url($url);
+
+        if ($parts === false || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        $scheme = $parts['scheme'] ?? null;
+
+        if ($scheme !== null && ! in_array(strtolower($scheme), ['http', 'https'], true)) {
+            return false;
+        }
+
+        $host = $parts['host'] ?? null;
+
+        if ($host !== null && strcasecmp($host, $request->getHost()) !== 0) {
+            return false;
+        }
+
+        $port = $parts['port'] ?? null;
+
+        if ($port !== null && $port !== $request->getPort()) {
+            return false;
+        }
+
+        $path = $parts['path'] ?? null;
 
         if (! is_string($path) || $path === '') {
             return false;
