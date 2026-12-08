@@ -89,6 +89,16 @@ The logo uses three type styles. Recommended web/print equivalents:
 | Body / UI         | n/a                                      | **Inter** or Montserrat 400/500                           | system-ui, sans-serif   |
 | Numbers (amounts) | n/a                                      | Inter with `font-variant-numeric: tabular-nums`           | monospace               |
 
+### Bundled Static Fonts (`resources/fonts/`)
+
+All web fonts are self hosted as static `.woff2` files under `resources/fonts/` with SIL Open Font License files (`OFL-Inter.txt`, `OFL-Montserrat.txt`, `OFL-ArchivoBlack.txt`) and registered via `@font-face` in `resources/css/app.css`:
+
+| Family          | Weights            | Files                                                                      | Tailwind v4 token | Use                                      |
+| --------------- | ------------------ | -------------------------------------------------------------------------- | ----------------- | ---------------------------------------- |
+| `Inter`         | 400, 500, 600, 700 | `inter-400.woff2`, `inter-500.woff2`, `inter-600.woff2`, `inter-700.woff2` | `--font-sans`     | Body copy, UI controls, tabular numerals |
+| `Montserrat`    | 700, 800           | `montserrat-700.woff2`, `montserrat-800.woff2`                             | `--font-label`    | Uppercase labels, taglines, headers      |
+| `Archivo Black` | 400                | `archivo-black-400.woff2`                                                  | `--font-display`  | Brand wordmark and major display titles  |
+
 ### Scale
 
 | Token        | Size | Weight                            | Use                              |
@@ -143,6 +153,18 @@ Hover: primary → `brand-red-dark`. Focus ring: 2px `brand-orange` with 2px off
 
 - White, 1px `gray-200`, 8px radius. Optional 3px top border in `--brand-gradient` for featured panels.
 
+### Component Architecture (`ui/` & `bits/`)
+
+- Base interactive primitives live under `resources/js/components/ui/` (`shadcn-vue` `new-york` style, `reka-ui`, `@lucide/vue` icons).
+- Source owned `Vue Bits` motion or decorative components live under `resources/js/components/bits/` (added only when a feature slice requires them), must provide `@media (prefers-reduced-motion: reduce)` fallbacks, and must never block kiosk form submission or focus visibility.
+
+### Touch Targets, Focus & Light Mode Policy
+
+- **Light mode only**: The application enforces light mode (`color-scheme: light`, `#ffffff` canvas) with zero `.dark` blocks or `dark:` utility classes.
+- **Minimum touch targets**: Back office interactive controls use at least `44px` (`min-h-11 min-w-11`) on the interactive element or label wrapper. Kiosk action buttons use at least `56px` (`min-h-14 min-w-14`).
+- **Focus indicator**: Every focusable control keeps a visible `2px solid #ff8a00` focus indicator with `2px` offset (`--ring`), preserved under `prefers-reduced-motion: reduce`.
+- **Text selection**: Apply `select-none` only to static chrome and buttons. Keep `select-text` on inputs and textareas.
+
 ---
 
 ## 7. Document / Print Layout (Bilyet & Bukti Setoran)
@@ -175,56 +197,66 @@ resources/views/pdf/
 
 ## 8. Design Tokens
 
-### CSS variables
+All web tokens are defined CSS first in `resources/css/app.css` using `:root`, `@theme inline`, and `@utility` for Tailwind CSS v4 (no `tailwind.config.ts`).
+
+### Tailwind CSS v4 Token Map (`resources/css/app.css`)
 
 ```css
 :root {
+    color-scheme: light;
+
+    /* Brand */
     --brand-red: #c8000a;
     --brand-red-dark: #9e0008;
     --brand-gold: #e6b800;
     --brand-orange: #ff8a00;
     --brand-gradient: linear-gradient(180deg, #e6b800 0%, #ff8a00 100%);
 
-    --gray-50: #f9fafb;
-    --gray-200: #e5e7eb;
-    --gray-500: #6b7280;
-    --gray-900: #111827;
+    /* Status */
+    --success: #15803d;
+    --success-foreground: #ffffff;
+    --warning: #d97706;
+    --warning-foreground: #ffffff;
+    --danger: #b91c1c;
+    --danger-foreground: #ffffff;
+    --info: #1d4ed8;
+    --info-foreground: #ffffff;
 
-    --font-display: 'Archivo Black', 'Arial Black', sans-serif;
-    --font-sans: 'Inter', 'Montserrat', system-ui, sans-serif;
-
-    --radius-sm: 4px;
-    --radius-md: 8px;
+    /* Core semantic & sidebar */
+    --background: #ffffff;
+    --foreground: #111827;
+    --card: #ffffff;
+    --card-foreground: #111827;
+    --popover: #ffffff;
+    --popover-foreground: #111827;
+    --primary: #c8000a;
+    --primary-foreground: #ffffff;
+    --secondary: #f3f4f6;
+    --secondary-foreground: #111827;
+    --muted: #f9fafb;
+    --muted-foreground: #6b7280;
+    --accent: #fff7ed;
+    --accent-foreground: #7c2d12;
+    --destructive: #b91c1c;
+    --destructive-foreground: #ffffff;
+    --border: #e5e7eb;
+    --input: #e5e7eb;
+    --ring: #ff8a00;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #111827;
+    --sidebar-primary: #c8000a;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f9fafb;
+    --sidebar-accent-foreground: #111827;
+    --sidebar-border: #e5e7eb;
+    --sidebar-ring: #ff8a00;
 }
 ```
 
-### Tailwind config
-
-```ts
-// tailwind.config.ts
-export default {
-    theme: {
-        extend: {
-            colors: {
-                brand: {
-                    red: '#C8000A',
-                    'red-dark': '#9E0008',
-                    gold: '#E6B800',
-                    orange: '#FF8A00',
-                },
-            },
-            backgroundImage: {
-                'brand-gradient':
-                    'linear-gradient(180deg, #E6B800 0%, #FF8A00 100%)',
-            },
-            fontFamily: {
-                display: ['"Archivo Black"', '"Arial Black"', 'sans-serif'],
-                sans: ['Inter', 'Montserrat', 'system-ui', 'sans-serif'],
-            },
-        },
-    },
-};
-```
+- **Font theme tokens (`@theme inline`)**: `--font-sans: Inter, ui-sans-serif, system-ui, sans-serif`, `--font-display: Archivo Black, 'Arial Black', sans-serif`, and `--font-label: Montserrat, Inter, sans-serif`.
+- **Gradient utility**: `@utility bg-brand-gradient { background-image: var(--brand-gradient); }` (decorative accents, top card borders, and badges only).
+- **Numerals**: Use Tailwind's built in `tabular-nums` utility on currency amounts, account numbers, CIFs, dates, and timestamps.
+- **Reduced motion**: `@media (prefers-reduced-motion: reduce)` disables decorative transitions and animations only, preserving focus outlines and functional states.
 
 > **PDF note (dompdf / Snappy):** gradients and web fonts are unreliable in some renderers. Prefer solid `brand-orange` for rules and embed fonts explicitly. Test the red on a real print proof, since CMYK conversion often dulls saturated red.
 
@@ -244,3 +276,20 @@ export default {
 - Use the gradient for small text.
 - Mix in additional accent hues (blue/green) outside the semantic set.
 - Set body copy in the logo's calligraphic or ultra-bold styles.
+
+---
+
+## 10. Indonesian Copy Glossary
+
+All user facing copy uses formal Indonesian (`Anda` for the reader), while code identifiers, comments, tests, and developer terms remain in English.
+
+| Context                 | Pinned Indonesian copy                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Sidebar and breadcrumbs | `Beranda`, `Pengaturan`, `Menu`, `Keluar`                                                                                       |
+| Settings navigation     | `Pengaturan`, `Kelola profil dan keamanan akun Anda`, `Profil`, `Keamanan`                                                      |
+| Appearance policy       | `Tema Terang`, `Aplikasi ini selalu menggunakan tema terang. Tidak ada pilihan tema gelap atau sistem.`                         |
+| Dashboard               | `Beranda`, `Selamat datang, {nama}`, `Anda masuk sebagai {peran}.`, `Siap melayani transaksi nasabah.`                          |
+| Auth and password forms | `Masuk`, `Kata sandi`, `Konfirmasi Kata Sandi`, `Kode Autentikasi`, `Kode Pemulihan`, `Lanjutkan`, `Kembali`                    |
+| Common actions          | `Simpan`, `Batal`, `Tutup`, `Perbarui`, `Aktifkan`, `Nonaktifkan`                                                               |
+| Accessibility labels    | `Memuat`, `Buka atau tutup sidebar`, `Navigasi halaman`, `Tampilkan kata sandi`, `Sembunyikan kata sandi`, `Terjadi kesalahan.` |
+| Keep in original form   | `BPR Agra Dhana`, `WIB`, `Rp`, `PIN`, `CIF`, `QR`, `Super Admin`, `Admin`, `Perangkat Lobi`                                     |

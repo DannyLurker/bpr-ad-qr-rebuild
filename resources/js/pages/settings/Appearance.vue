@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import AppearanceTabs from '@/components/AppearanceTabs.vue';
+import { Sun } from '@lucide/vue';
 import Heading from '@/components/Heading.vue';
 import { edit } from '@/routes/appearance';
 
@@ -8,7 +8,7 @@ defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Appearance settings',
+                title: 'Tema Terang',
                 href: edit(),
             },
         ],
@@ -17,16 +17,37 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Appearance settings" />
-
-    <h1 class="sr-only">Appearance settings</h1>
-
     <div class="space-y-6">
+        <Head title="Tema Terang" />
+
+        <h1 class="sr-only">Tema Terang</h1>
+
         <Heading
             variant="small"
-            title="Appearance settings"
-            description="Update the appearance settings for your account"
+            title="Tema Terang"
+            description="Aplikasi ini selalu menggunakan tema terang. Tidak ada pilihan tema gelap atau sistem."
         />
-        <AppearanceTabs />
+
+        <div
+            class="overflow-hidden rounded-lg border border-border bg-card shadow-xs"
+        >
+            <div class="h-1 w-full bg-brand-gradient" aria-hidden="true" />
+            <div class="flex items-start gap-3 p-4">
+                <div
+                    class="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground"
+                >
+                    <Sun class="size-5" aria-hidden="true" />
+                </div>
+                <div class="space-y-1">
+                    <p class="text-sm font-medium text-foreground">
+                        Kebijakan Tema Terang Aktif
+                    </p>
+                    <p class="text-sm text-muted-foreground">
+                        Aplikasi ini selalu menggunakan tema terang. Tidak ada
+                        pilihan tema gelap atau sistem.
+                    </p>
+                </div>
+            </div>
+        </div>
     </div>
 </template>

@@ -13,26 +13,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status   |
-| --- | ------------------------------------------- | ---------- | -------- |
-| A   | Starter kit & auth base                     | Existing   | existing |
-| 1   | Coding standards & tooling                  | Foundation | done     |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
-| 3   | Core data model & migrations                | Foundation | done     |
-| 4   | API contract & response envelope            | Foundation | done     |
-| 5   | Master data BFF bridge                      | Foundation | done     |
-| 6   | RBAC, closed auth & session security        | Foundation | done     |
-| 7   | Indonesian UI & kiosk design system         | Foundation | planned  |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | planned  |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned  |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned  |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned  |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned  |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned  |
-| 14  | Settings & lobby device session control     | Slice 3    | planned  |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
+| #   | Feature                                     | Phase      | Status      |
+| --- | ------------------------------------------- | ---------- | ----------- |
+| A   | Starter kit & auth base                     | Existing   | existing    |
+| 1   | Coding standards & tooling                  | Foundation | done        |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
+| 3   | Core data model & migrations                | Foundation | done        |
+| 4   | API contract & response envelope            | Foundation | done        |
+| 5   | Master data BFF bridge                      | Foundation | done        |
+| 6   | RBAC, closed auth & session security        | Foundation | done        |
+| 7   | Indonesian UI & kiosk design system         | Foundation | in-progress |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | planned     |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
+| 14  | Settings & lobby device session control     | Slice 3    | planned     |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
 
 ## Existing context
 
@@ -134,12 +134,22 @@ spec [0005](../specs/0005-rbac-closed-auth/index.md) · code in `app/Http/Middle
 - [x] Review it (fresh model): `/check review rbac & closed auth`
 - [x] Document it: `/document rbac & closed auth`
 
-### 7. Indonesian UI & kiosk design system · needs a decision
+### 7. Indonesian UI & kiosk design system · in-progress
 
-Generate the base visual design using Wonder Design / Google Stitch MCP, define Indonesian interface copy rules, establish source owned `shadcn-vue` and `Vue Bits` component conventions, set large touch target ergonomics for lobby kiosks, and build shared layouts for back office and kiosk screens.
-**Done when:** `design.md` and the Wonder Design MCP base design cover typography, colors, Indonesian labels, and touch accessibility rules, and base back office and kiosk layouts render cleanly.
+Use `design.md` as the visual source, define Indonesian interface copy rules, establish source owned `shadcn-vue` and `Vue Bits` component conventions, set large touch target ergonomics for lobby kiosks, and build shared layouts for back office and kiosk screens.
+**Done when:** `design.md`, offline local fonts, light only tokens, shared back office and kiosk layouts, Indonesian copy, and touch accessibility rules render cleanly across back office and kiosk screens.
+spec [0006](../specs/0006-indonesian-ui-kiosk-design/index.md)
 
-- [ ] Design it (spec): `/architect ui foundation`
+- [x] Design it (spec): `/architect ui foundation`
+- [ ] Build it: `/develop ui foundation`
+    - [x] Offline fonts, Tailwind v4 tokens, light mode lock, configuration, and `design.md` (`AC-1`, `AC-2`)
+    - [ ] Brand identity, app and auth layouts, sidebar navigation, and Indonesian Dashboard (`AC-3`, `AC-4`)
+    - [ ] Kiosk shell owns the chrome, ReceiptGenerator renders content only (`AC-3`, `AC-5`)
+    - [ ] Indonesian copy, framework messages, formatters, and the full CI matrix (`AC-6`, `AC-7`, `AC-8`)
+- [ ] Verify it: `/check verify ui foundation`
+- [ ] Test it: `/test ui foundation`
+- [ ] Review it (fresh model): `/check review ui foundation`
+- [ ] Document it: `/document ui foundation`
 
 ## Slice 1: Core QR to thermal slip thread
 
@@ -225,6 +235,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision
 - **Staff two factor login**: optional two factor authentication for Admin and Super Admin accounts · needs a decision
 - **Self hosted offline Instrument Sans font**: bundle font assets locally instead of fetching from fonts.bunny.net if fully offline `docker build` inside branches becomes required (from spec 0001)
+- **Remove unused starter kit auth layout variants**: delete `AuthCardLayout.vue` and `AuthSplitLayout.vue` if no future spec needs them after the UI foundation (from spec 0006)
 
 ## Legend
 
