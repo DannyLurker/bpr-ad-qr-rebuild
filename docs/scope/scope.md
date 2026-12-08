@@ -147,7 +147,7 @@ spec [0006](../specs/0006-indonesian-ui-kiosk-design/index.md) · code in `resou
     - [x] Kiosk shell owns the chrome, ReceiptGenerator renders content only (`AC-3`, `AC-5`)
     - [x] Indonesian copy, framework messages, formatters, and the full CI matrix (`AC-6`, `AC-7`, `AC-8`)
 - [x] Verify it: `/check verify ui foundation`
-- [ ] Test it: `/test ui foundation`
+- [x] Test it: `/test ui foundation`
 - [ ] Review it (fresh model): `/check review ui foundation`
 - [ ] Document it: `/document ui foundation`
 

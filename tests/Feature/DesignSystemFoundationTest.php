@@ -12,6 +12,20 @@ test('application defaults to Indonesian locale and BPR Agra Dhana brand name', 
     expect(config('app.locale'))->toBe('id');
 });
 
+// Covers AC-2 and AC-3.
+test('both env examples keep the Indonesian locale and brand name for builds', function () {
+    $envFiles = ['.env.example', '.env.docker.example'];
+
+    foreach ($envFiles as $envFile) {
+        $contents = File::get(base_path($envFile));
+
+        expect($contents)
+            ->toContain('APP_NAME="BPR Agra Dhana"')
+            ->toContain('APP_LOCALE=id')
+            ->toContain('VITE_APP_NAME="${APP_NAME}"');
+    }
+});
+
 test('document shell renders Indonesian lang attribute and light mode without external font tags or dark scripts', function () {
     $response = get(route('login'));
 
@@ -56,6 +70,7 @@ test('appearance settings policy page enforces staff roles and renders read only
         ->assertForbidden();
 });
 
+// Covers AC-1.
 test('bundled fonts, light tokens, and clean source scans hold for slice 1', function () {
     $expectedFonts = [
         'inter-400.woff2',
@@ -74,8 +89,29 @@ test('bundled fonts, light tokens, and clean source scans hold for slice 1', fun
         expect(File::exists(resource_path("fonts/{$fontFile}")))->toBeTrue();
     }
 
+    $woff2Fonts = [
+        'inter-400.woff2',
+        'inter-500.woff2',
+        'inter-600.woff2',
+        'inter-700.woff2',
+        'montserrat-700.woff2',
+        'montserrat-800.woff2',
+        'archivo-black-400.woff2',
+    ];
+
     $appCss = File::get(resource_path('css/app.css'));
-    expect($appCss)->toContain('@utility bg-brand-gradient');
+
+    expect(substr_count($appCss, '@font-face'))->toBe(count($woff2Fonts));
+
+    foreach ($woff2Fonts as $woff2Font) {
+        expect($appCss)->toContain("url('../fonts/{$woff2Font}') format('woff2')");
+    }
+
+    expect($appCss)
+        ->toContain('--font-sans: Inter, ui-sans-serif, system-ui, sans-serif')
+        ->toContain("--font-display: Archivo Black, 'Arial Black', sans-serif")
+        ->toContain('--font-label: Montserrat, Inter, sans-serif')
+        ->toContain('@utility bg-brand-gradient');
     expect($appCss)->toContain('--brand-red: #c8000a');
     expect($appCss)->toContain('@media (prefers-reduced-motion: reduce)');
     expect($appCss)->not->toContain('@custom-variant dark');
@@ -132,6 +168,131 @@ test('profile update validation returns the pinned Indonesian message', function
         ]);
 });
 
+// Covers AC-6.
+test('auth, settings, and shared components keep the pinned Indonesian copy', function (string $componentPath, array $pinnedCopy) {
+    $component = File::get(resource_path("js/{$componentPath}"));
+
+    foreach ($pinnedCopy as $copy) {
+        expect($component)->toContain($copy);
+    }
+})->with([
+    'login page' => [
+        'pages/auth/Login.vue',
+        [
+            'Masuk ke akun Anda',
+            'Masukkan email dan kata sandi Anda untuk melanjutkan.',
+            'Kata Sandi',
+            'Ingat saya',
+            'Masuk',
+        ],
+    ],
+    'confirm password page' => [
+        'pages/auth/ConfirmPassword.vue',
+        [
+            'Konfirmasi Kata Sandi',
+            'Area aplikasi ini dilindungi. Konfirmasi kata sandi Anda sebelum melanjutkan.',
+            'Kata Sandi',
+        ],
+    ],
+    'two factor challenge page' => [
+        'pages/auth/TwoFactorChallenge.vue',
+        [
+            'Autentikasi Dua Faktor',
+            'Kode Pemulihan',
+            'Kode Autentikasi',
+            'Konfirmasi akses ke akun Anda dengan memasukkan salah satu kode pemulihan darurat.',
+            'Masukkan kode autentikasi dari aplikasi autentikator Anda.',
+            'Masukkan kode pemulihan',
+            'masuk menggunakan kode autentikasi',
+            'masuk menggunakan kode pemulihan',
+        ],
+    ],
+    'profile settings page' => [
+        'pages/settings/Profile.vue',
+        [
+            'Pengaturan Profil',
+            'Perbarui nama tampilan akun Anda.',
+            'Nama lengkap',
+            'Simpan',
+        ],
+    ],
+    'security settings page' => [
+        'pages/settings/Security.vue',
+        [
+            'Pengaturan Keamanan',
+            'Perbarui Kata Sandi',
+            'Gunakan kata sandi yang panjang dan acak agar akun Anda tetap aman.',
+            'Kata Sandi Saat Ini',
+            'Kata Sandi Baru',
+            'Konfirmasi Kata Sandi Baru',
+            'Simpan',
+        ],
+    ],
+    'manage two factor component' => [
+        'components/ManageTwoFactor.vue',
+        [
+            'Autentikasi Dua Faktor',
+            'Kelola pengaturan autentikasi dua faktor akun Anda.',
+            'Saat autentikasi dua faktor aktif, Anda akan diminta memasukkan',
+            'Lanjutkan pengaturan',
+            'Aktifkan 2FA',
+            'Nonaktifkan 2FA',
+            'Anda akan diminta memasukkan PIN acak yang aman ketika masuk.',
+            'PIN dapat diambil dari aplikasi TOTP di',
+        ],
+    ],
+    'two factor setup modal' => [
+        'components/TwoFactorSetupModal.vue',
+        [
+            'Autentikasi dua faktor aktif',
+            'Autentikasi dua faktor kini aktif. Pindai kode QR atau masukkan kunci pengaturan di aplikasi autentikator Anda.',
+            'Verifikasi kode autentikasi',
+            'Masukkan 6 digit kode dari aplikasi autentikator Anda',
+            'Aktifkan autentikasi dua faktor',
+            'Untuk menyelesaikan aktivasi, pindai kode QR atau masukkan kunci pengaturan di aplikasi autentikator Anda.',
+            'atau masukkan kode secara manual',
+            'Salin kode pengaturan',
+            'Kode pengaturan disalin',
+            'Kembali',
+            'Konfirmasi',
+        ],
+    ],
+    'two factor recovery codes component' => [
+        'components/TwoFactorRecoveryCodes.vue',
+        [
+            'Kode pemulihan',
+            'Kode pemulihan membantu Anda mengakses kembali akun bila',
+            'perangkat 2FA hilang. Simpan di pengelola kata sandi yang aman.',
+            'Sembunyikan',
+            'Tampilkan',
+            'Buat ulang kode',
+            'Setiap kode pemulihan hanya dapat dipakai sekali dan',
+            'akan dihapus setelah digunakan. Jika perlu kode baru,',
+        ],
+    ],
+    'shared alert error component' => [
+        'components/AlertError.vue',
+        [
+            'Terjadi kesalahan.',
+        ],
+    ],
+]);
+
+// Covers AC-6.
+test('framework auth, password, and validation messages resolve in Indonesian', function () {
+    expect(__('auth.failed'))->toBe('Email atau kata sandi yang Anda masukkan tidak sesuai.');
+    expect(__('auth.password'))->toBe('Kata sandi yang Anda masukkan salah.');
+    expect(__('validation.required', ['attribute' => 'nama']))->toBe('Kolom nama wajib diisi.');
+    expect(__('validation.confirmed', ['attribute' => 'kata sandi']))->toBe('Konfirmasi kata sandi tidak cocok.');
+    expect(__('validation.current_password'))->toBe('Kata sandi yang Anda masukkan salah.');
+    expect(__('validation.attributes.name'))->toBe('nama');
+    expect(__('passwords.reset'))->toBe('Kata sandi Anda telah diatur ulang.');
+    expect(__('passwords.token'))->toBe('Token pengaturan ulang kata sandi tidak valid.');
+    expect(__('The provided password was incorrect.'))->toBe('Kata sandi yang Anda masukkan salah.');
+    expect(__('The provided two factor authentication code was invalid.'))->toBe('Kode autentikasi dua faktor yang Anda masukkan tidak valid.');
+    expect(__('The provided two factor recovery code was invalid.'))->toBe('Kode pemulihan dua faktor yang Anda masukkan tidak valid.');
+});
+
 test('dashboard renders the Beranda component with the pinned readiness copy', function () {
     $admin = User::factory()->admin()->create();
 
@@ -153,6 +314,7 @@ test('dashboard renders the Beranda component with the pinned readiness copy', f
     expect($dashboardVue)->not->toContain('PlaceholderPattern');
 });
 
+// Covers AC-5.
 test('kiosk page renders its own content while KioskLayout owns the chrome', function () {
     $kiosk = User::factory()->lobbyDevice()->create();
 
@@ -185,8 +347,15 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
         ->toContain('method="post"')
         ->toContain('min-h-14 min-w-14')
         ->toContain('id="status"')
+        ->toContain('aria-live="polite"')
         ->toContain('pointer-events-none')
+        ->toContain('bottom-4 left-4 z-40')
         ->toContain('Terminal layanan nasabah');
+    expect($kioskLayoutVue)
+        ->toMatch('/<div\s+id="status"[^>]*\/>/s')
+        ->toMatch('/<header\b[^>]*select-none/')
+        ->toMatch('/<footer\b[^>]*select-none/');
+    expect($kioskLayoutVue)->not->toMatch('/<main\b[^>]*select-none/');
     expect($kioskLayoutVue)->not->toContain('AppLayout');
     expect($kioskLayoutVue)->not->toContain('AppSidebar');
     expect($kioskLayoutVue)->not->toContain('UserMenuContent');
