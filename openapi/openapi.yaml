@@ -14,6 +14,8 @@ tags:
       description: Health and contract readiness endpoints
     - name: Master Data
       description: BFF customer and account lookup endpoints backed by the bank master API
+    - name: QR Tokens
+      description: Customer QR token minting and printable PDF sheet endpoints for staff
 paths:
     /bff/contract-ping:
         get:
@@ -192,6 +194,135 @@ paths:
                     $ref: '#/components/responses/BadGatewayError'
                 '504':
                     $ref: '#/components/responses/GatewayTimeoutError'
+    /bff/qr-tokens:
+        post:
+            operationId: storeQrToken
+            summary: Mint or reuse a privacy preserving QR token for a customer CIF
+            description: >-
+                Creates one stable public token per CIF without calling the bank master
+                data API. The first request for a CIF returns 201; later requests reuse
+                the stored token and return 200. The QR payload and preview image never
+                contain the CIF, a customer name, an account number, or a balance.
+            tags:
+                - QR Tokens
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/QrTokenRequest'
+                        example:
+                            cif: '000655'
+            responses:
+                '201':
+                    description: A new QR token was minted for the submitted CIF
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/QrTokenData'
+                            example:
+                                success: true
+                                message: Kode QR berhasil dibuat.
+                                data:
+                                    code: 7GX2M9K4PQ
+                                    cif: '000655'
+                                    qr_payload: 'https://bpr-ad.local/q/7GX2M9K4PQ'
+                                    qr_png_data_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg=='
+                                    created_at: '2026-12-09T10:42:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '200':
+                    description: The stored QR token for this CIF was reused; no row was inserted
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/QrTokenData'
+                            example:
+                                success: true
+                                message: Kode QR sudah tersedia.
+                                data:
+                                    code: 7GX2M9K4PQ
+                                    cif: '000655'
+                                    qr_payload: 'https://bpr-ad.local/q/7GX2M9K4PQ'
+                                    qr_png_data_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg=='
+                                    created_at: '2026-12-09T10:42:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/qr-tokens/{code}/pdf:
+        get:
+            operationId: downloadQrTokenPdf
+            summary: Download a printable A4 QR sheet for a token code
+            description: >-
+                Renders the stored token as a one page A4 portrait PDF attachment named
+                lembar-qr-nasabah-{code}.pdf. The document contains only the token QR,
+                bank header, Indonesian instruction, and footer. It never contains the
+                CIF, a customer name, or the token code as printed text.
+            tags:
+                - QR Tokens
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - $ref: '#/components/parameters/QrTokenCodePath'
+            responses:
+                '200':
+                    description: The QR sheet PDF, rendered fully in memory and streamed as an attachment
+                    headers:
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/pdf:
+                            schema:
+                                type: string
+                                format: binary
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
 components:
     securitySchemes:
         sessionCookie:
@@ -210,6 +341,20 @@ components:
                 pattern: '^[A-Za-z0-9._-]{8,64}$'
                 minLength: 8
                 maxLength: 64
+        QrTokenCodePath:
+            name: code
+            in: path
+            required: true
+            description: >-
+                Public QR token code made of exactly 10 Crockford base32 characters.
+                Any lowercase, excluded letter, or differently sized value is rejected
+                by the route constraint and returns 404.
+            schema:
+                type: string
+                minLength: 10
+                maxLength: 10
+                pattern: '^[0-9A-HJKMNP-TV-Z]{10}$'
+                example: 7GX2M9K4PQ
     headers:
         XRequestId:
             description: Resolved request correlation ID echoed on every BFF JSON response.
@@ -296,7 +441,7 @@ components:
                         meta:
                             request_id: 550e8400-e29b-41d4-a716-446655440000
         ForbiddenError:
-            description: Caller role is missing, invalid, or blocked from requesting the target projection.
+            description: Caller role is missing, invalid, or blocked from performing this action.
             headers:
                 X-Request-Id:
                     $ref: '#/components/headers/XRequestId'
@@ -315,7 +460,7 @@ components:
                         meta:
                             request_id: 550e8400-e29b-41d4-a716-446655440000
         NotFoundError:
-            description: Requested customer or account record was not found.
+            description: Requested customer, account, or QR token record was not found.
             headers:
                 X-Request-Id:
                     $ref: '#/components/headers/XRequestId'
@@ -389,6 +534,25 @@ components:
                         message: Waktu tunggu layanan eksternal habis. Silakan coba lagi.
                         error:
                             code: GATEWAY_TIMEOUT
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        InternalServerError:
+            description: Unexpected server failure. The internal cause is logged and never returned to the caller.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Terjadi kesalahan pada sistem. Silakan hubungi administrator.
+                        error:
+                            code: INTERNAL_ERROR
                             details: null
                         meta:
                             request_id: 550e8400-e29b-41d4-a716-446655440000
@@ -520,6 +684,73 @@ components:
                 timestamp:
                     type: string
                     format: date-time
+        QrTokenRequest:
+            type: object
+            additionalProperties: false
+            required:
+                - cif
+            properties:
+                cif:
+                    type: string
+                    minLength: 1
+                    maxLength: 32
+                    pattern: '^\d{1,32}$'
+                    description: >-
+                        Customer Information File (CIF) identifier made of 1 to 32
+                        digits. The submitted string is trimmed before validation and
+                        leading zeros are preserved. Non string JSON values are rejected
+                        with 422 rather than coerced.
+        QrTokenData:
+            type: object
+            additionalProperties: false
+            required:
+                - code
+                - cif
+                - qr_payload
+                - qr_png_data_url
+                - created_at
+            properties:
+                code:
+                    type: string
+                    minLength: 10
+                    maxLength: 10
+                    pattern: '^[0-9A-HJKMNP-TV-Z]{10}$'
+                    description: >-
+                        Public token drawn from the Crockford base32 alphabet
+                        0123456789ABCDEFGHJKMNPQRSTVWXYZ. The letters I, L, O, and U
+                        never appear.
+                    example: 7GX2M9K4PQ
+                cif:
+                    type: string
+                    minLength: 1
+                    maxLength: 32
+                    pattern: '^\d{1,32}$'
+                    description: CIF exactly as stored after trimming, with leading zeros preserved.
+                    example: '000655'
+                qr_payload:
+                    type: string
+                    format: uri
+                    description: >-
+                        Rtrimmed config('app.url') plus /q/ plus code. The payload never
+                        contains a CIF, name, account number, balance, or other customer
+                        value.
+                    example: 'https://bpr-ad.local/q/7GX2M9K4PQ'
+                qr_png_data_url:
+                    type: string
+                    pattern: '^data:image/png;base64,'
+                    description: >-
+                        Base64 PNG data URL of a 512 by 512 QR code for qr_payload, with
+                        a 4 module quiet zone, error correction level M, and black
+                        modules on white.
+                    example: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg=='
+                created_at:
+                    type: string
+                    format: date-time
+                    description: >-
+                        Stored token creation timestamp serialized as
+                        YYYY-MM-DDTHH:MM:SS+07:00 on both the 201 mint and the 200 reuse
+                        response.
+                    example: '2026-12-09T10:42:00+07:00'
         MasterDataProjection:
             type: string
             description: Projection mode controlling balance, PII, and transaction visibility.

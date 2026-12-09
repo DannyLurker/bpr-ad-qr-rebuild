@@ -55,6 +55,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/qr-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint or reuse a privacy preserving QR token for a customer CIF
+         * @description Creates one stable public token per CIF without calling the bank master data API. The first request for a CIF returns 201; later requests reuse the stored token and return 200. The QR payload and preview image never contain the CIF, a customer name, an account number, or a balance.
+         */
+        post: operations["storeQrToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/qr-tokens/{code}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a printable A4 QR sheet for a token code
+         * @description Renders the stored token as a one page A4 portrait PDF attachment named lembar-qr-nasabah-{code}.pdf. The document contains only the token QR, bank header, Indonesian instruction, and footer. It never contains the CIF, a customer name, or the token code as printed text.
+         */
+        get: operations["downloadQrTokenPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -103,6 +143,39 @@ export interface components {
             request_id: string;
             /** Format: date-time */
             timestamp: string;
+        };
+        QrTokenRequest: {
+            /** @description Customer Information File (CIF) identifier made of 1 to 32 digits. The submitted string is trimmed before validation and leading zeros are preserved. Non string JSON values are rejected with 422 rather than coerced. */
+            cif: string;
+        };
+        QrTokenData: {
+            /**
+             * @description Public token drawn from the Crockford base32 alphabet 0123456789ABCDEFGHJKMNPQRSTVWXYZ. The letters I, L, O, and U never appear.
+             * @example 7GX2M9K4PQ
+             */
+            code: string;
+            /**
+             * @description CIF exactly as stored after trimming, with leading zeros preserved.
+             * @example 000655
+             */
+            cif: string;
+            /**
+             * Format: uri
+             * @description Rtrimmed config('app.url') plus /q/ plus code. The payload never contains a CIF, name, account number, balance, or other customer value.
+             * @example https://bpr-ad.local/q/7GX2M9K4PQ
+             */
+            qr_payload: string;
+            /**
+             * @description Base64 PNG data URL of a 512 by 512 QR code for qr_payload, with a 4 module quiet zone, error correction level M, and black modules on white.
+             * @example data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg==
+             */
+            qr_png_data_url: string;
+            /**
+             * Format: date-time
+             * @description Stored token creation timestamp serialized as YYYY-MM-DDTHH:MM:SS+07:00 on both the 201 mint and the 200 reuse response.
+             * @example 2026-12-09T10:42:00+07:00
+             */
+            created_at: string;
         };
         /**
          * @description Projection mode controlling balance, PII, and transaction visibility.
@@ -244,7 +317,7 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorEnvelope"];
             };
         };
-        /** @description Caller role is missing, invalid, or blocked from requesting the target projection. */
+        /** @description Caller role is missing, invalid, or blocked from performing this action. */
         ForbiddenError: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
@@ -268,7 +341,7 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorEnvelope"];
             };
         };
-        /** @description Requested customer or account record was not found. */
+        /** @description Requested customer, account, or QR token record was not found. */
         NotFoundError: {
             headers: {
                 "X-Request-Id": components["headers"]["XRequestId"];
@@ -368,10 +441,36 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorEnvelope"];
             };
         };
+        /** @description Unexpected server failure. The internal cause is logged and never returned to the caller. */
+        InternalServerError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Terjadi kesalahan pada sistem. Silakan hubungi administrator.",
+                 *       "error": {
+                 *         "code": "INTERNAL_ERROR",
+                 *         "details": null
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
     };
     parameters: {
         /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
         XRequestIdHeader: string;
+        /** @description Public QR token code made of exactly 10 Crockford base32 characters. Any lowercase, excluded letter, or differently sized value is rejected by the route constraint and returns 404. */
+        QrTokenCodePath: string;
     };
     requestBodies: never;
     headers: {
@@ -555,6 +654,124 @@ export interface operations {
             429: components["responses"]["RateLimitedError"];
             502: components["responses"]["BadGatewayError"];
             504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    storeQrToken: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "cif": "000655"
+                 *     }
+                 */
+                "application/json": components["schemas"]["QrTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description The stored QR token for this CIF was reused; no row was inserted */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Kode QR sudah tersedia.",
+                     *       "data": {
+                     *         "code": "7GX2M9K4PQ",
+                     *         "cif": "000655",
+                     *         "qr_payload": "https://bpr-ad.local/q/7GX2M9K4PQ",
+                     *         "qr_png_data_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg==",
+                     *         "created_at": "2026-12-09T10:42:00+07:00"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["QrTokenData"];
+                    };
+                };
+            };
+            /** @description A new QR token was minted for the submitted CIF */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Kode QR berhasil dibuat.",
+                     *       "data": {
+                     *         "code": "7GX2M9K4PQ",
+                     *         "cif": "000655",
+                     *         "qr_payload": "https://bpr-ad.local/q/7GX2M9K4PQ",
+                     *         "qr_png_data_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg==",
+                     *         "created_at": "2026-12-09T10:42:00+07:00"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["QrTokenData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    downloadQrTokenPdf: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Public QR token code made of exactly 10 Crockford base32 characters. Any lowercase, excluded letter, or differently sized value is rejected by the route constraint and returns 404. */
+                code: components["parameters"]["QrTokenCodePath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The QR sheet PDF, rendered fully in memory and streamed as an attachment */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
         };
     };
 }

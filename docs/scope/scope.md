@@ -13,26 +13,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status   |
-| --- | ------------------------------------------- | ---------- | -------- |
-| A   | Starter kit & auth base                     | Existing   | existing |
-| 1   | Coding standards & tooling                  | Foundation | done     |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
-| 3   | Core data model & migrations                | Foundation | done     |
-| 4   | API contract & response envelope            | Foundation | done     |
-| 5   | Master data BFF bridge                      | Foundation | done     |
-| 6   | RBAC, closed auth & session security        | Foundation | done     |
-| 7   | Indonesian UI & kiosk design system         | Foundation | done     |
+| #   | Feature                                     | Phase      | Status      |
+| --- | ------------------------------------------- | ---------- | ----------- |
+| A   | Starter kit & auth base                     | Existing   | existing    |
+| 1   | Coding standards & tooling                  | Foundation | done        |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
+| 3   | Core data model & migrations                | Foundation | done        |
+| 4   | API contract & response envelope            | Foundation | done        |
+| 5   | Master data BFF bridge                      | Foundation | done        |
+| 6   | RBAC, closed auth & session security        | Foundation | done        |
+| 7   | Indonesian UI & kiosk design system         | Foundation | done        |
 | 8   | Single QR generator & PDF sheet             | Slice 1    | in-progress |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned  |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned  |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned  |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned  |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned  |
-| 14  | Settings & lobby device session control     | Slice 3    | planned  |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
+| 14  | Settings & lobby device session control     | Slice 3    | planned     |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
 
 ## Existing context
 

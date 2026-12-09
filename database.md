@@ -114,7 +114,7 @@ Table customer_pins [headercolor: #2e8b57] {
 
 Table token_cifs [headercolor: #2e8b57] {
   id bigint [pk, increment, not null]
-   customer_cif varchar(12) [not null]
+  customer_cif varchar(12) [not null]
   customer_cif varchar(50) [not null]
   created_by bigint
   created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
