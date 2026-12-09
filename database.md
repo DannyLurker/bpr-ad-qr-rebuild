@@ -112,6 +112,14 @@ Table customer_pins [headercolor: #2e8b57] {
   updated_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
 }
 
+Table token_cifs [headercolor: #2e8b57] {
+  id bigint [pk, increment, not null]
+   customer_cif varchar(12) [not null]
+  customer_cif varchar(50) [not null]
+  created_by bigint
+  created_at timestamp [not null, default: `CURRENT_TIMESTAMP`]
+}
+
 Table lobby_device_sessions [headercolor: #247ba0] {
   id bigint [pk, increment, not null]
   lobby_device_id bigint [not null]
@@ -210,5 +218,9 @@ Ref fk_activity_logs_actor_role_id_roles {
 
 Ref fk_activity_logs_lobby_device_id_lobby_devices {
   activity_logs.lobby_device_id > lobby_devices.id [delete: set null, update: no action]
+}
+
+Ref fk_token_cifs_customer_cif_customers {
+  token_cifs.customer_cif > customers.cif [delete: restrict, update: no action]
 }
 ```
