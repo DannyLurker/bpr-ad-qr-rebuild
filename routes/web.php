@@ -5,12 +5,14 @@ use App\Http\Controllers\Bff\ContractPingController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Qr\GenerateQrController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
 Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin'])->group(function (): void {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::inertia('qr-generator', 'qr/QrGenerator')->name('qr-generator');
 });
 
 Route::middleware(['auth', 'active'])->group(function (): void {
@@ -39,6 +41,8 @@ Route::prefix('bff')
 
         Route::post('/master-data/lookup-account', LookupCustomerByAccountController::class)
             ->name('master-data.lookup-account');
+
+        Route::post('qr-tokens', GenerateQrController::class)->name('master-data.generate-qr-token');
     });
 
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';

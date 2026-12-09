@@ -17,9 +17,9 @@ final class QrTokenService
             return $qrPng;
         }
 
-        $tokenCode = $qrTokenCodeGenerator->generateCode();
+        $unvalidatedTokenCode = $qrTokenCodeGenerator->generateCode();
 
-        $validatedTokenCode = $this->ensureUniqueCode($tokenCode, $qrTokenCodeGenerator);
+        $validatedTokenCode = $this->ensureUniqueCode($unvalidatedTokenCode, $qrTokenCodeGenerator);
 
         $createdCifToken = TokenCif::create([
             'code' => $validatedTokenCode,
@@ -34,7 +34,7 @@ final class QrTokenService
     }
 
 
-    public function ensureUniqueCode(string $code, QrTokenCodeGenerator $qrTokenCodeGenerator): string
+    private function ensureUniqueCode(string $code, QrTokenCodeGenerator $qrTokenCodeGenerator): string
     {
         while (TokenCif::query()->where('code', $code)->exists()) {
             $code = $qrTokenCodeGenerator->generateCode();

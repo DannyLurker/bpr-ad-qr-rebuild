@@ -24,6 +24,11 @@ const mainNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
+        title: 'QR Generator',
+        href: dashboard(),
+        icon: LayoutGrid,
+    },
+    {
         title: 'Pengaturan',
         href: editProfile(),
         icon: Settings,

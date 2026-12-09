@@ -17,34 +17,21 @@ defineOptions({
 </script>
 
 <template>
+
     <Head title="Konfirmasi Kata Sandi" />
 
-    <Form
-        v-bind="store.form()"
-        reset-on-success
-        v-slot="{ errors, processing }"
-    >
+    <Form v-bind="store.form()" reset-on-success v-slot="{ errors, processing }">
         <div class="space-y-6">
             <div class="grid gap-2">
                 <Label htmlFor="password">Kata Sandi</Label>
-                <PasswordInput
-                    id="password"
-                    name="password"
-                    class="mt-1 block w-full"
-                    required
-                    autocomplete="current-password"
-                    autofocus
-                />
+                <PasswordInput id="password" name="password" class="mt-1 block w-full" required
+                    autocomplete="current-password" autofocus />
 
                 <InputError :message="errors.password" />
             </div>
 
             <div class="flex items-center">
-                <Button
-                    class="w-full"
-                    :disabled="processing"
-                    data-test="confirm-password-button"
-                >
+                <Button class="w-full" :disabled="processing" data-test="confirm-password-button">
                     <Spinner v-if="processing" />
                     Konfirmasi Kata Sandi
                 </Button>
