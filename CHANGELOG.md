@@ -2,6 +2,54 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- BPR Agra Dhana Tailwind CSS v4 token map in `resources/css/app.css`: brand red `#c8000a`, brand red dark `#9e0008`, brand gold `#e6b800`, brand orange `#ff8a00`, semantic status and sidebar tokens, `bg-brand-gradient`, and the `Inter` / `Montserrat` / `Archivo Black` font families.
+- Offline font assets in `resources/fonts/`: WOFF2 files for Inter 400 to 700, Montserrat 700 and 800, Archivo Black 400, plus OFL license files and one `@font-face` rule per file.
+- `resources/js/layouts/KioskLayout.vue` as the single kiosk shell with device identity, temporary `Keluar` logout, 56px actions, footer, and inert `#status` region; `layoutResolver.ts` maps `kiosk/*` to it and `ReceiptGenerator.vue` renders content only.
+- `resources/js/lib/formatters.ts` with `formatRupiah`, `formatDateId`, and `formatTimeWib`, including strict Jakarta calendar validation that rejects impossible dates.
+- `lang/id/auth.php`, `lang/id/validation.php`, `lang/id/passwords.php`, `lang/id/messages.php`, and `lang/id.json`, plus Indonesian flash messages for profile and password updates.
+- Indonesian `Beranda` dashboard with readiness copy, role and account status, and service highlights; read only `Tema Terang` policy page at `/settings/appearance`.
+- `tests/Feature/DesignSystemFoundationTest.php`, `resources/js/lib/formatters.test.ts`, and `resources/js/composables/useAppearance.test.ts` covering tokens, light lock, branding, shell isolation, formatters, and Indonesian copy.
+
+### Changed
+
+- The application is light only: `HandleAppearance` shares `light`, `useAppearance.ts` always resolves `light`, `app.blade.php` renders `lang="id"` with `color-scheme: light`, and every `dark:` utility, `@custom-variant dark`, and `.dark` token block is removed.
+- `app.blade.php` drops the `@fonts` directive and `vite.config.ts` drops the Bunny Fonts plugin. `config/app.php` defaults to `BPR Agra Dhana` and `id`, and both env examples keep `APP_NAME`, `VITE_APP_NAME`, and `APP_LOCALE=id`.
+- `AppLogoIcon` renders the inline AD monogram and `AppLogo` renders the fixed wordmark; `app.ts` uses `BPR Agra Dhana` as the title fallback and `#C8000A` for the Inertia progress bar.
+- Sidebar navigation is limited to `Beranda` and `Pengaturan`; settings navigation is limited to `Profil` and `Keamanan`; `NavFooter`, `AppHeader`, `AppHeaderLayout`, and `AppearanceTabs` are removed.
+- Shared auth, settings, and form components use formal Indonesian copy and Indonesian `aria-label` values; the password toggle is at least 44px and has no negative tab index.
+- Back office controls use `min-h-11 min-w-11`, kiosk actions use `min-h-14 min-w-14`, and focus is a 2px `#ff8a00` indicator with a 2px offset that survives `prefers-reduced-motion`.
+- Input errors use `text-danger`, and dialog, sheet, and breadcrumb close or link targets meet the 44px minimum.
+- Profile, password, and forced password flash strings now resolve through `lang/id/messages.php` instead of hardcoded controller strings.
+
+### Fixed
+
+- `formatDateId` and `formatTimeWib` now reject impossible calendar dates (`2026-02-30`, `2027-02-29`, month 13, day 32) instead of letting JavaScript normalize them into another date.
+- Restored the customer PIN migration opening after an accidental `#region` marker and indentation change, so migrations print clean output again.
+- Replaced English screen reader text in the mobile sidebar and dialog scroll content with Indonesian.
+- Gave the dialog and sheet close controls and breadcrumb links full 44px hit areas.
+- Removed positive `tabindex` values from `Login.vue` so keyboard order follows the form.
+- Removed the unused `STITCH_API_KEY` placeholder and restored the trailing newline in `.env.example`.
+- Extended the Pest and Vitest suites for invalid calendar dates, migration output, Indonesian labels, and target sizes.
+
+### Security
+
+- No route, middleware, role, BFF endpoint, or projection changes. Role isolation and the closed authentication surface stay as shipped in v0.4.0.
+- Offline fonts remove every external font request, so the LAN interface no longer depends on an internet font server.
+- The unused `STITCH_API_KEY` placeholder is removed from the environment template so operators are not invited to provision a secret that nothing consumes.
+
+### Upgrade notes
+
+- No new database migrations. The customer PIN migration change restores its opening line only; the schema is unchanged.
+- Set `APP_NAME=BPR Agra Dhana`, `VITE_APP_NAME=BPR Agra Dhana`, and `APP_LOCALE=id` in existing environment files, then run `php artisan optimize:clear`.
+- Rebuild frontend assets with `pnpm run build` because the app name, locale, fonts, and tokens are compiled at build time.
+- Confirm `public/build` has no `fonts.bunny.net` reference and the interface renders with the network disconnected.
+- Run `composer ci:check` and `pnpm run check` before deploying. The suite currently reports 208 Pest tests with 3789 assertions and 43 Vitest tests.
+- No new npm or Composer packages are required.
+
 ## [0.4.0] - 2026-12-08
 
 ### Added

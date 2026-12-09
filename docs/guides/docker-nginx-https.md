@@ -167,4 +167,4 @@ What `compose.dev.yaml` changes automatically:
 8. **Logs & persistence**:
     - Container stdout/stderr uses `json-file` rotation (`10m` max size, `5` files).
     - Persistent data lives in named volumes `mysql_data` and `app_storage` (`LOG_STACK=daily`, `LOG_DAILY_DAYS=14`).
-9. **Air-gapped servers**: `docker build` requires internet access (Composer + Google/Bunny fonts in `vite.config.ts`). For offline branch servers, build images on a connected workstation and transfer them with `docker save` / `docker load`.
+9. **Air-gapped servers**: `docker build` still needs network access for Composer and pnpm package downloads, but the frontend fonts and assets are bundled locally, so the running application makes no font or CDN requests. For offline branch servers, build images on a connected workstation and transfer them with `docker save` and `docker load`.

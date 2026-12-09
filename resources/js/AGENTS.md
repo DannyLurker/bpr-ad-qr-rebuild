@@ -9,7 +9,9 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 | File                                       | Owns                                                                                             |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | `resources/js/app.ts`                      | Inertia boot, auth guard wiring, `v-focus` directive, theme and flash toast setup                |
-| `resources/js/lib/layoutResolver.ts`       | Global page layout resolver, including the `kiosk/*` `null` layout                               |
+| `resources/js/lib/layoutResolver.ts`       | Global page layout resolver, including the `kiosk/*` `KioskLayout` mapping                       |
+| `resources/js/layouts/KioskLayout.vue`     | Shared lobby kiosk shell with device identity, temporary logout, and the `#status` region        |
+| `resources/js/lib/formatters.ts`           | Indonesian rupiah, date, and WIB time formatters for kiosk and back office output                |
 | `resources/js/lib/authGuard.ts`            | Blocks client navigation away from `/password/force-change` while `must_change_password` is true |
 | `resources/js/lib/flashToast.ts`           | Subscribes to Inertia `flash` events for `flash.toast` and shows `vue-sonner` toasts             |
 | `resources/js/lib/apiClient.ts`            | Typed `fetch` wrapper for Laravel `/bff/*` endpoints with XSRF, request ID, and error handling   |
@@ -21,7 +23,9 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 
 ## Conventions
 
-- Global layouts are resolved in `resources/js/lib/layoutResolver.ts` by page name (`auth/*` uses `AuthLayout`, `kiosk/*` uses `null`, `settings/*` uses `[AppLayout, SettingsLayout]`, and all other pages default to `AppLayout`). Never mount `AppLayout` inside a kiosk page.
+- Global layouts are resolved in `resources/js/lib/layoutResolver.ts` by page name (`auth/*` uses `AuthLayout`, `kiosk/*` uses `KioskLayout`, `settings/*` uses `[AppLayout, SettingsLayout]`, and all other pages default to `AppLayout`). Never mount `AppLayout` inside a kiosk page.
+- The interface is light only. Never add dark variant utilities, a `.dark` token block, or a theme switcher; `/settings/appearance` is a read only policy page.
+- Design system: build all UI to `design.md`; token values live in `resources/css/app.css` and fonts are served from `resources/fonts/`.
 - Pages pass layout props such as `breadcrumbs` via `defineOptions({ layout: { ... } })`.
 - Source owned UI components live under `resources/js/components/ui/` and use `reka-ui` with `@/lib/utils`.
 - Wayfinder generates typed route and controller helpers under `resources/js/actions/`, `resources/js/routes/`, and `resources/js/wayfinder/`.
@@ -34,6 +38,7 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 ## Gotchas
 
 - `vite.config.ts` excludes `resources/js/components/ui/*`, `resources/js/actions/**`, `resources/js/routes/**`, `resources/js/wayfinder/**`, and `resources/js/types/open-api.d.ts` from `vp check` linting and formatting; do not hand edit generated Wayfinder or OpenAPI declaration files (`resources/js/types/api.ts` holds handwritten wrapper types separately to avoid filename module collisions).
+- The light mode source scan in `DesignSystemFoundationTest` reads every file under `resources/js`, including this one. Never write a Tailwind dark variant prefix anywhere in this tree, even in prose.
 - `vp check` enforces `denyWarnings: true` and `typeAware: true` linting plus `vp fmt` formatting (4 space tabs, single quotes, semicolons, Tailwind class sorting in `clsx`, `cn`, `cva`), and `pnpm test` runs Vitest unit tests via `vp test run`.
 - When adding lobby kiosk pages such as `/receipt-generator`, add an explicit branch in `resources/js/lib/layoutResolver.ts` so they do not inherit the back office sidebar from `AppLayout`.
 

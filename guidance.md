@@ -153,7 +153,7 @@ Laravel routes/web.php
 `resources/js/lib/layoutResolver.ts` maps page names to layouts:
 
 - `auth/*` uses `AuthLayout`.
-- `kiosk/*` uses `null`, so the kiosk never mounts the back office sidebar.
+- `kiosk/*` uses `KioskLayout`, so the kiosk never mounts the back office sidebar.
 - `settings/*` uses `[AppLayout, SettingsLayout]`.
 - Every other page uses `AppLayout`.
 
@@ -368,7 +368,7 @@ The project uses `0.x.y` versions. Add a minor version for a feature release and
 6. Record the test counts and any deployment prerequisite in the release note.
 7. Commit the release documentation with the code. The repository does not use git tags yet. If you introduce tags, tag the release commit only after CI passes.
 
-The latest documented release is `v0.4.0`. It covers closed auth, role based access, forced password change, 9 hour sessions, and the auth audit trail.
+The latest documented release is `v0.5.0`. It covers the Indonesian visual system, the light only interface, offline fonts, the shared kiosk shell, and the formatter helpers.
 
 ## 10. Operations and deployment
 
@@ -461,9 +461,9 @@ Use this before you open a pull request.
 
 ## 14. Current boundaries and next work
 
-The current release stops at closed auth, role isolation, forced password change, sessions, and the auth audit trail. The rest of the product is still planned.
+The current release covers closed auth, role isolation, forced password change, the master data bridge, and the Indonesian interface foundation. The rest of the product is still planned.
 
-- Feature 7 will apply the full Indonesian visual system and shared kiosk layout. The current kiosk page is a small shell.
+- Feature 7 is done. The Indonesian visual system and shared kiosk shell are in place, and Feature 9 will replace the temporary kiosk `Keluar` button with the Admin Exit Modal.
 - Feature 8 will add the single QR generator and PDF sheet.
 - Feature 9 will add lobby device single session locking, full screen enforcement, disabled self sign out, and the hidden Admin Exit Modal. Until then, a lobby device can still use `POST /logout`.
 - Feature 10 will add the kiosk QR scan, account entry, and PIN gate.
