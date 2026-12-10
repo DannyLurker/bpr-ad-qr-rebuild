@@ -21,6 +21,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { apiRequest } from '@/lib/apiClient';
 import { formatDateId, formatTimeWib } from '@/lib/formatters';
 import { qrGenerator } from '@/routes';
+import { pdf as qrTokenPdfRoute } from '@/routes/bff/qr-tokens';
 import type { ApiErrorDetails, QrTokenData } from '@/types/api';
 import StoreQrTokenController from '@/actions/App/Http/Controllers/Bff/StoreQrTokenController';
 
@@ -34,9 +35,6 @@ defineOptions({
         ],
     },
 });
-
-const pdfPath = (code: string): string =>
-    `/bff/qr-tokens/${encodeURIComponent(code)}/pdf`;
 
 const cif = ref('');
 const mintedToken = ref<QrTokenData | null>(null);
@@ -182,14 +180,17 @@ const downloadPdf = async (): Promise<void> => {
     isDownloading.value = true;
 
     try {
-        const response = await fetch(pdfPath(token.code), {
-            method: 'GET',
-            headers: {
-                Accept: 'application/pdf',
-                'X-Requested-With': 'XMLHttpRequest',
+        const response = await fetch(
+            qrTokenPdfRoute({ code: token.code }).url,
+            {
+                method: 'GET',
+                headers: {
+                    Accept: 'application/pdf',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
             },
-            credentials: 'same-origin',
-        });
+        );
 
         if (!response.ok) {
             const failure = await readErrorMessage(response);

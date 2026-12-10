@@ -25,6 +25,14 @@ class TokenCif extends Model
     public const UPDATED_AT = null;
 
     /**
+     * Resolve public QR routes by the token code instead of the internal ID.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'code';
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

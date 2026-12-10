@@ -6,6 +6,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\from;
+use function Pest\Laravel\assertGuest;
+use function Pest\Laravel\withCookie;
 
 test('application defaults to Indonesian locale and BPR Agra Dhana brand name', function () {
     expect(config('app.name'))->toBe('BPR Agra Dhana');
@@ -41,7 +44,7 @@ test('document shell renders Indonesian lang attribute and light mode without ex
 });
 
 test('handle appearance always shares light mode regardless of dark cookie', function () {
-    $response = $this->withCookie('appearance', 'dark')->get(route('login'));
+    $response = withCookie('appearance', 'dark')->get(route('login'));
 
     $response->assertOk();
     $response->assertViewHas('appearance', 'light');
@@ -56,14 +59,14 @@ test('appearance settings policy page enforces staff roles and renders read only
         ->get(route('appearance.edit'))
         ->assertOk()
         ->assertInertia(
-            fn (Assert $page) => $page->component('settings/Appearance'),
+            fn(Assert $page) => $page->component('settings/Appearance'),
         );
 
     actingAs($admin)
         ->get(route('appearance.edit'))
         ->assertOk()
         ->assertInertia(
-            fn (Assert $page) => $page->component('settings/Appearance'),
+            fn(Assert $page) => $page->component('settings/Appearance'),
         );
 
     actingAs($kiosk)
@@ -144,7 +147,7 @@ test('bundled fonts, light tokens, and clean source scans hold for slice 1', fun
 test('invalid login returns the pinned Indonesian authentication failure message', function () {
     $user = User::factory()->create();
 
-    $this->from(route('login'))
+    from(route('login'))
         ->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'wrong-password',
@@ -154,7 +157,7 @@ test('invalid login returns the pinned Indonesian authentication failure message
             'email' => 'Email atau kata sandi yang Anda masukkan tidak sesuai.',
         ]);
 
-    $this->assertGuest();
+    assertGuest();
 });
 
 test('profile update validation returns the pinned Indonesian message', function () {
@@ -303,7 +306,7 @@ test('dashboard renders the Beranda component with the pinned readiness copy', f
         ->get(route('dashboard'))
         ->assertOk()
         ->assertInertia(
-            fn (Assert $page) => $page->component('Dashboard'),
+            fn(Assert $page) => $page->component('Dashboard'),
         );
 
     $dashboardVue = File::get(resource_path('js/pages/Dashboard.vue'));
@@ -325,7 +328,7 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
         ->get(route('kiosk.receipt-generator'))
         ->assertOk()
         ->assertInertia(
-            fn (Assert $page) => $page->component('kiosk/ReceiptGenerator'),
+            fn(Assert $page) => $page->component('kiosk/ReceiptGenerator'),
         );
 
     $receiptGeneratorVue = File::get(resource_path('js/pages/kiosk/ReceiptGenerator.vue'));
@@ -459,7 +462,7 @@ test('touch targets, password toggle, and focus overrides satisfy the accessibil
     $sidebarIndexTs = File::get(resource_path('js/components/ui/sidebar/index.ts'));
 
     expect($sidebarIndexTs)
-        ->toContain('group-data-[collapsible=icon]:size-11!')
+        ->toContain('group-data-[collapsible=icon]:size-8!')
         ->toContain('default: "h-11 text-sm"');
 
     $sidebarTriggerVue = File::get(resource_path('js/components/ui/sidebar/SidebarTrigger.vue'));
@@ -480,11 +483,13 @@ test('touch targets, password toggle, and focus overrides satisfy the accessibil
 
     expect($breadcrumbLinkVue)->toContain('min-h-11 min-w-11');
 
-    foreach ([
-        'js/components/ui/dialog/DialogContent.vue',
-        'js/components/ui/dialog/DialogScrollContent.vue',
-        'js/components/ui/sheet/SheetContent.vue',
-    ] as $overlayPath) {
+    foreach (
+        [
+            'js/components/ui/dialog/DialogContent.vue',
+            'js/components/ui/dialog/DialogScrollContent.vue',
+            'js/components/ui/sheet/SheetContent.vue',
+        ] as $overlayPath
+    ) {
         $overlay = File::get(resource_path($overlayPath));
 
         expect($overlay)

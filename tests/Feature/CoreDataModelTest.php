@@ -26,20 +26,22 @@ use function Pest\Laravel\seed;
 
 // covers: AC-1
 test('migrations create all eight core tables and preserve starter kit tables and Fortify columns', function () {
-    foreach ([
-        'roles',
-        'users',
-        'settings',
-        'lobby_devices',
-        'lobby_device_sessions',
-        'customer_pins',
-        'transaction_logs',
-        'activity_logs',
-        'password_reset_tokens',
-        'sessions',
-        'cache',
-        'jobs',
-    ] as $table) {
+    foreach (
+        [
+            'roles',
+            'users',
+            'settings',
+            'lobby_devices',
+            'lobby_device_sessions',
+            'customer_pins',
+            'transaction_logs',
+            'activity_logs',
+            'password_reset_tokens',
+            'sessions',
+            'cache',
+            'jobs',
+        ] as $table
+    ) {
         expect(Schema::hasTable($table))->toBeTrue("Expected table [{$table}] to exist.");
     }
 
@@ -601,18 +603,21 @@ test('InitialSuperAdminSeeder supports custom and blank config fallbacks, email 
 });
 
 // covers: AC-1
-test('all eight domain migrations roll back and re-apply cleanly on SQLite', function () {
-    Artisan::call('migrate:rollback', ['--step' => 8, '--no-interaction' => true]);
+test('all nine domain migrations roll back and re-apply cleanly on SQLite', function () {
+    Artisan::call('migrate:rollback', ['--step' => 9, '--no-interaction' => true]);
 
-    foreach ([
-        'roles',
-        'settings',
-        'lobby_devices',
-        'lobby_device_sessions',
-        'customer_pins',
-        'transaction_logs',
-        'activity_logs',
-    ] as $table) {
+    foreach (
+        [
+            'roles',
+            'settings',
+            'lobby_devices',
+            'lobby_device_sessions',
+            'customer_pins',
+            'transaction_logs',
+            'activity_logs',
+            'token_cifs',
+        ] as $table
+    ) {
         expect(Schema::hasTable($table))->toBeFalse("Expected table [{$table}] to be dropped on rollback.");
     }
 

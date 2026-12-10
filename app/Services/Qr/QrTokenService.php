@@ -2,7 +2,6 @@
 
 namespace App\Services\Qr;
 
-use App\Models\ActivityLog;
 use App\Models\TokenCif;
 use App\Services\Qr\Data\GenerateQrInput;
 use App\Services\Qr\Data\QrTokenResult;
@@ -13,10 +12,6 @@ use RuntimeException;
 
 class QrTokenService
 {
-    private const ACTION = 'qr_generation';
-
-    private const TARGET_TYPE = 'token_cif';
-
     private const MAX_CODE_ATTEMPTS = 5;
 
     private const DISPLAY_TIMEZONE = 'Asia/Jakarta';
@@ -25,6 +20,7 @@ class QrTokenService
         private readonly QrTokenCodeGenerator $codeGenerator,
         private readonly QrPayloadBuilder $payloadBuilder,
         private readonly QrPngRenderer $pngRenderer,
+        private readonly QrTokenAuditLogger $auditLogger,
     ) {}
 
     /**
@@ -51,16 +47,7 @@ class QrTokenService
                         'created_by' => $input->actorUserId,
                     ]);
 
-                    ActivityLog::create([
-                        'actor_user_id' => $input->actorUserId,
-                        'actor_role_id' => $input->actorRoleId,
-                        'action' => self::ACTION,
-                        'target_type' => self::TARGET_TYPE,
-                        'target_id' => $token->id,
-                        'ip_address' => $input->ipAddress,
-                        'user_agent' => $input->userAgent,
-                        'metadata' => ['code' => $token->code],
-                    ]);
+                    $this->auditLogger->created($input);
 
                     return $token;
                 });

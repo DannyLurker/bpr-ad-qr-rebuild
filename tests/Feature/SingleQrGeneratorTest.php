@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ApiErrorCode;
+use App\Models\ActivityLog;
 use App\Models\TokenCif;
 use App\Models\User;
 use App\Services\Qr\QrTokenCodeGenerator;
@@ -11,7 +12,9 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -19,7 +22,10 @@ use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\travelBack;
+use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withHeader;
 
 // covers: AC-1
@@ -35,7 +41,7 @@ test('token_cifs schema, model casts, factory, and constraints match the QR toke
         ->and($uniqueIndexes)->toContain('customer_cif');
 
     $foreignKey = collect(Schema::getForeignKeys('token_cifs'))
-        ->first(fn (array $key): bool => in_array('created_by', $key['columns'], true));
+        ->first(fn(array $key): bool => in_array('created_by', $key['columns'], true));
 
     expect($foreignKey)->not->toBeNull()
         ->and($foreignKey['foreign_table'])->toBe('users')
@@ -54,9 +60,9 @@ test('token_cifs schema, model casts, factory, and constraints match the QR toke
         ->and($factoryToken->createdBy)->toBeInstanceOf(User::class)
         ->and($factoryToken->createdBy?->id)->toBe($factoryToken->created_by);
 
-    expect(fn () => TokenCif::factory()->create(['code' => $factoryToken->code]))
+    expect(fn() => TokenCif::factory()->create(['code' => $factoryToken->code]))
         ->toThrow(QueryException::class);
-    expect(fn () => TokenCif::factory()->create(['customer_cif' => $factoryToken->customer_cif]))
+    expect(fn() => TokenCif::factory()->create(['customer_cif' => $factoryToken->customer_cif]))
         ->toThrow(QueryException::class);
 
     $creator = User::factory()->superAdmin()->create();
@@ -93,12 +99,12 @@ test('QR generator page and BFF store route carry staff guards and render the In
     actingAs($admin)
         ->get(route('qr-generator'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('qr/QrGenerator'));
+        ->assertInertia(fn(Assert $page) => $page->component('qr/QrGenerator'));
 
     actingAs($superAdmin)
         ->get(route('qr-generator'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('qr/QrGenerator'));
+        ->assertInertia(fn(Assert $page) => $page->component('qr/QrGenerator'));
 
     actingAs($kiosk)
         ->get(route('qr-generator'))
@@ -117,7 +123,7 @@ test('QR generator page and BFF store route carry staff guards and render the In
 });
 
 // covers: AC-3, AC-4, AC-5
-test('creating a QR token returns 201 with a 10 character code, payload, and 512 pixel PNG without the CIF', function () {
+test('creating a QR token returns 201 with a 12 character code, payload, and 512 pixel PNG without the CIF', function () {
     config(['app.url' => 'https://bpr-ad.local']);
 
     $admin = User::factory()->admin()->create();
@@ -142,7 +148,7 @@ test('creating a QR token returns 201 with a 10 character code, payload, and 512
     $payload = $response->json('data.qr_payload');
     $dataUrl = $response->json('data.qr_png_data_url');
 
-    expect($code)->toMatch('/^[0-9A-HJKMNP-TV-Z]{10}$/')
+    expect($code)->toMatch('/^[0-9A-HJKMNP-TV-Z]{12}$/')
         ->and($payload)->toBe("https://bpr-ad.local/q/{$code}")
         ->and($payload)->not->toContain('000655')
         ->and($dataUrl)->toStartWith('data:image/png;base64,');
@@ -193,6 +199,16 @@ test('creating a QR token returns 201 with a 10 character code, payload, and 512
 
     $token = TokenCif::query()->sole();
 
+    $audit = ActivityLog::query()->sole();
+    expect($audit->action)->toBe('qr_token.created')
+        ->and($audit->target_type)->toBe('customer')
+        ->and($audit->target_id)->toBe('000655')
+        ->and($audit->actor_user_id)->toBe($admin->id)
+        ->and($audit->metadata)->toBe([
+            'request_id' => 'qr-create-0001',
+            'description' => 'Membuat kode QR nasabah.',
+        ]);
+
     expect($token->code)->toBe($code)
         ->and($token->customer_cif)->toBe('000655')
         ->and($token->created_by)->toBe($admin->id)
@@ -203,7 +219,7 @@ test('creating a QR token returns 201 with a 10 character code, payload, and 512
 test('a repeated create reuses the token with a byte identical timestamp and inserts no row', function () {
     config(['app.url' => 'https://bpr-ad.local']);
 
-    $this->travelTo(Carbon::parse('2026-12-09 10:42:00'));
+    travelTo(Carbon::parse('2026-12-09 10:42:00'));
 
     $admin = User::factory()->admin()->create();
     actingAs($admin);
@@ -218,9 +234,10 @@ test('a repeated create reuses the token with a byte identical timestamp and ins
         ->and($second->json('data.qr_payload'))->toBe($first->json('data.qr_payload'))
         ->and($second->json('data.created_at'))->toBe($first->json('data.created_at'))
         ->and($first->json('data.created_at'))->toBe('2026-12-09T10:42:00+07:00')
-        ->and(TokenCif::query()->count())->toBe(1);
+        ->and(TokenCif::query()->count())->toBe(1)
+        ->and(ActivityLog::query()->where('action', 'qr_token.created')->count())->toBe(1);
 
-    $this->travelBack();
+    travelBack();
 });
 
 // covers: AC-5
@@ -290,15 +307,17 @@ test('CIF validation trims strings and rejects non string, empty, non numeric, a
 
     expect(TokenCif::query()->where('customer_cif', '000655')->exists())->toBeTrue();
 
-    foreach ([
-        ['cif' => 12345],
-        ['cif' => ['000655']],
-        ['cif' => true],
-        ['cif' => '   '],
-        ['cif' => '000655!'],
-        ['cif' => str_repeat('1', 33)],
-        [],
-    ] as $invalidPayload) {
+    foreach (
+        [
+            ['cif' => 12345],
+            ['cif' => ['000655']],
+            ['cif' => true],
+            ['cif' => '   '],
+            ['cif' => '000655!'],
+            ['cif' => str_repeat('1', 33)],
+            [],
+        ] as $invalidPayload
+    ) {
         postJson(route('bff.qr-tokens.store'), $invalidPayload)
             ->assertUnprocessable()
             ->assertJsonPath('error.code', ApiErrorCode::ValidationError->value)
@@ -379,6 +398,149 @@ test('the QR generator page source carries the pinned Indonesian copy and respon
         ->toContain('Pembuatan dan unduhan QR dicatat di log aktivitas. Berkas PDF')
         ->toContain('lg:grid-cols-2')
         ->not->toContain('dark:');
+});
+
+// covers: AC-6, AC-7
+test('the PDF route is staff guarded and binds the token by code', function () {
+    $pdfRoute = Route::getRoutes()->getByName('bff.qr-tokens.pdf');
+    $token = TokenCif::factory()->create();
+
+    expect($pdfRoute)->not->toBeNull()
+        ->and($pdfRoute->methods())->toContain('GET')
+        ->and($pdfRoute->uri())->toBe('bff/qr-tokens/{code}/pdf')
+        ->and($pdfRoute->gatherMiddleware())->toContain('role:super_admin,admin')
+        ->and($token->getRouteKeyName())->toBe('code');
+
+    getJson(route('bff.qr-tokens.pdf', ['code' => $token->code]))
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
+
+    $kiosk = User::factory()->lobbyDevice()->create();
+    actingAs($kiosk)
+        ->getJson(route('bff.qr-tokens.pdf', ['code' => $token->code]))
+        ->assertForbidden()
+        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
+
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    getJson(route('bff.qr-tokens.pdf', ['code' => 'abcdefghjk']))
+        ->assertNotFound()
+        ->assertJsonPath('error.code', ApiErrorCode::NotFound->value);
+
+    getJson(route('bff.qr-tokens.pdf', ['code' => 'ABCDEFGHJK']))
+        ->assertNotFound()
+        ->assertJsonPath('error.code', ApiErrorCode::NotFound->value);
+});
+
+// covers: AC-6
+test('the PDF download renders a one page A4 sheet with only the pinned public copy', function () {
+    config(['app.url' => 'https://bpr-ad.local']);
+
+    $admin = User::factory()->admin()->create();
+    $token = TokenCif::factory()->create(['customer_cif' => '000655']);
+
+    $response = actingAs($admin)->get(route('bff.qr-tokens.pdf', ['code' => $token->code]));
+
+    $response->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertDownload("lembar-qr-nasabah-{$token->code}.pdf");
+
+    $audit = ActivityLog::query()->sole();
+    expect($audit->action)->toBe('qr_token.pdf_downloaded')
+        ->and($audit->target_type)->toBe('customer')
+        ->and($audit->target_id)->toBe('000655')
+        ->and($audit->actor_user_id)->toBe($admin->id)
+        ->and($audit->metadata['description'])->toBe('Mengunduh lembar QR nasabah.')
+        ->and($audit->metadata)->toHaveKeys(['request_id', 'description'])
+        ->and($audit->metadata)->not->toHaveKeys(['code', 'token_id']);
+
+    $pdf = $response->streamedContent();
+
+    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $pdf, $streams);
+
+    $text = '';
+
+    foreach ($streams[1] as $stream) {
+        $decoded = @gzuncompress($stream);
+
+        if ($decoded === false || ! str_contains($decoded, 'BT') || ! str_contains($decoded, 'ET')) {
+            continue;
+        }
+
+        $text .= str_replace("\0", '', $decoded);
+    }
+
+    expect($pdf)->toStartWith('%PDF-')
+        ->and(preg_match('/\/Count\s+1\b/', $pdf))->toBe(1)
+        ->and($pdf)->toContain('/MediaBox [0.000 0.000 595.280 841.890]')
+        ->and($text)->toContain('BPR Agra Dhana')
+        ->and($text)->toContain('Pindai kode QR ini pada mesin slip transaksi di lobi.')
+        ->and($text)->toContain('Terminal layanan nasabah')
+        ->and($text)->not->toContain('000655')
+        ->and($text)->not->toContain($token->code);
+});
+
+// covers: AC-6, AC-7
+test('a missing PDF logo fails closed with a logged 500 and no PDF body', function () {
+    config([
+        'app.url' => 'https://bpr-ad.local',
+        'app.debug' => false,
+    ]);
+
+    $admin = User::factory()->admin()->create();
+    $token = TokenCif::factory()->create();
+
+    File::shouldReceive('isFile')->once()->andReturnFalse();
+    Log::spy();
+
+    $response = actingAs($admin)
+        ->getJson(route('bff.qr-tokens.pdf', ['code' => $token->code]));
+
+    $response->assertStatus(500)
+        ->assertHeader('Content-Type', 'application/json')
+        ->assertJsonPath('error.code', ApiErrorCode::InternalError->value)
+        ->assertJsonPath('message', ApiErrorCode::InternalError->defaultMessage());
+
+    expect($response->getContent())
+        ->not->toContain('logo')
+        ->not->toContain('RuntimeException');
+
+    Log::shouldHaveReceived('error')
+        ->withArgs(fn(string $message): bool => $message === 'QR sheet logo is missing or unreadable.');
+});
+
+// covers: AC-7, AC-8
+test('audit failures roll back token creation and prevent a PDF response', function () {
+    config([
+        'app.debug' => false,
+        'app.url' => 'https://bpr-ad.local',
+    ]);
+
+    $admin = User::factory()->admin()->create();
+    DB::statement("CREATE TRIGGER fail_qr_created_audit BEFORE INSERT ON activity_logs WHEN NEW.action = 'qr_token.created' BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
+
+    actingAs($admin)
+        ->postJson(route('bff.qr-tokens.store'), ['cif' => '000655'])
+        ->assertStatus(500)
+        ->assertJsonPath('error.code', ApiErrorCode::InternalError->value);
+
+    expect(TokenCif::query()->count())->toBe(0)
+        ->and(ActivityLog::query()->count())->toBe(0);
+
+    DB::statement('DROP TRIGGER fail_qr_created_audit');
+
+    $token = TokenCif::factory()->create(['customer_cif' => '000655']);
+    DB::statement("CREATE TRIGGER fail_qr_download_audit BEFORE INSERT ON activity_logs WHEN NEW.action = 'qr_token.pdf_downloaded' BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
+
+    actingAs($admin)
+        ->getJson(route('bff.qr-tokens.pdf', ['code' => $token->code]))
+        ->assertStatus(500)
+        ->assertJsonPath('error.code', ApiErrorCode::InternalError->value)
+        ->assertJsonMissingPath('data');
+
+    DB::statement('DROP TRIGGER fail_qr_download_audit');
 });
 
 // covers: AC-10

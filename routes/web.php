@@ -47,7 +47,10 @@ Route::prefix('bff')
             ->middleware('role:super_admin,admin')
             ->name('qr-tokens.store');
 
-        Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)->name('qr-tokens.pdf-download');
+        Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
+            ->middleware('role:super_admin,admin')
+            ->where('code', '[0-9A-HJKMNP-TV-Z]{10}')
+            ->name('qr-tokens.pdf');
     });
 
 require __DIR__.'/settings.php';

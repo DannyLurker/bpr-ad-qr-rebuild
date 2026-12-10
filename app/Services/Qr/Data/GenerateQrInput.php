@@ -10,5 +10,6 @@ final readonly class GenerateQrInput
         public ?int $actorRoleId,
         public ?string $ipAddress,
         public ?string $userAgent,
+        public string $requestId,
     ) {}
 }

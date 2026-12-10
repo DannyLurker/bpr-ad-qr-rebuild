@@ -161,11 +161,11 @@ Let Admin and Super Admin type a single customer CIF, mint or reuse a short rand
 spec [0007](../specs/0007-single-qr-generator/index.md)
 
 - [x] Design it (spec): `/architect single qr generator`
-- [ ] Build it: `/develop single qr generator`
-    - [ ] `token_cifs` migration, `TokenCif` model, and factory (`AC-1`)
-    - [ ] QR token services and `POST /bff/qr-tokens` with the OpenAPI contract (`AC-3`, `AC-4`, `AC-5`, `AC-10`)
-    - [ ] `QrGenerator` page, sidebar entry, and the token only preview states (`AC-2`, `AC-9`)
-    - [ ] DomPDF sheet, role guarded PDF download, and both audit actions (`AC-6`, `AC-7`, `AC-8`)
+- [x] Build it: `/develop single qr generator`
+    - [x] `token_cifs` migration, `TokenCif` model, and factory (`AC-1`)
+    - [x] QR token services and `POST /bff/qr-tokens` with the OpenAPI contract (`AC-3`, `AC-4`, `AC-5`, `AC-10`)
+    - [x] `QrGenerator` page, sidebar entry, and the token only preview states (`AC-2`, `AC-9`)
+    - [x] DomPDF sheet, role guarded PDF download, and both audit actions (`AC-6`, `AC-7`, `AC-8`)
 - [ ] Verify it: `/check verify single qr generator`
 - [ ] Test it: `/test single qr generator`
 - [ ] Review it (fresh model): `/check review single qr generator`

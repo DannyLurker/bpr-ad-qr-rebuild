@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Bff;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AssignRequestId;
 use App\Http\Requests\Bff\StoreQrTokenRequest;
 use App\Models\User;
 use App\Services\Qr\Data\GenerateQrInput;
 use App\Services\Qr\QrTokenService;
 use Illuminate\Http\JsonResponse;
+use Inertia\Inertia;
 
 class StoreQrTokenController extends Controller
 {
@@ -27,6 +29,7 @@ class StoreQrTokenController extends Controller
             actorRoleId: $user->role_id,
             ipAddress: $request->ip(),
             userAgent: $request->userAgent(),
+            requestId: AssignRequestId::resolve($request),
         ));
 
         $data = [
@@ -36,6 +39,8 @@ class StoreQrTokenController extends Controller
             'qr_png_data_url' => $result->qrPngDataUrl,
             'created_at' => $result->createdAt,
         ];
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $result->created ?  'Kode QR berhasil dibuat.' : 'Kode QR sudah tersedia.']);
 
         return $result->created
             ? $this->apiCreated($data, 'Kode QR berhasil dibuat.')
