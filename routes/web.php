@@ -2,10 +2,11 @@
 
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Bff\ContractPingController;
+use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
+use App\Http\Controllers\Bff\StoreQrTokenController;
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\Qr\GenerateQrController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -42,7 +43,11 @@ Route::prefix('bff')
         Route::post('/master-data/lookup-account', LookupCustomerByAccountController::class)
             ->name('master-data.lookup-account');
 
-        Route::post('qr-tokens', GenerateQrController::class)->name('master-data.generate-qr-token');
+        Route::post('qr-tokens', StoreQrTokenController::class)
+            ->middleware('role:super_admin,admin')
+            ->name('qr-tokens.store');
+
+        Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)->name('qr-tokens.pdf-download');
     });
 
-require __DIR__ . '/settings.php';
+require __DIR__.'/settings.php';

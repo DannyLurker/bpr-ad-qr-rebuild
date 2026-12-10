@@ -1,7 +1,7 @@
 # 0007. Single QR Generator and PDF Sheet
 
 **Date**: 2026-12-09
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -46,13 +46,13 @@ Reasoning and options: see [rationale.md](rationale.md).
 
 `token_cifs` (`App\Models\TokenCif`):
 
-| Column         | Type                       | Rules                                                                                          |
-| -------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `id`           | `bigint unsigned` PK       | Auto increment. Internal only, never returned to the browser, encoded, printed, or logged      |
-| `code`         | `varchar(12)`              | Required, unique. Holds 10 Crockford base32 characters today. The public token                 |
-| `customer_cif` | `varchar(50)`              | Required, unique. Plain string so leading zeros survive. One token per CIF                     |
-| `created_by`   | `bigint unsigned` nullable | FK `users.id` on delete `SET NULL`                                                             |
-| `created_at`   | `timestamp`                | Required, `useCurrent`. No `updated_at`, rows are written once                                  |
+| Column         | Type                       | Rules                                                                                     |
+| -------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
+| `id`           | `bigint unsigned` PK       | Auto increment. Internal only, never returned to the browser, encoded, printed, or logged |
+| `code`         | `varchar(12)`              | Required, unique. Holds 10 Crockford base32 characters today. The public token            |
+| `customer_cif` | `varchar(50)`              | Required, unique. Plain string so leading zeros survive. One token per CIF                |
+| `created_by`   | `bigint unsigned` nullable | FK `users.id` on delete `SET NULL`                                                        |
+| `created_at`   | `timestamp`                | Required, `useCurrent`. No `updated_at`, rows are written once                            |
 
 Relationships:
 
@@ -65,30 +65,30 @@ None. A row is inserted once and never updated or deleted by this slice.
 
 **API surface**:
 
-| Endpoint                     | Method | Key inputs                               | Key outputs                                                          | Auth                                      | Key errors                                |
-| ---------------------------- | ------ | ---------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------- |
-| `/qr-generator`              | `GET`  | none                                     | Inertia `QrGenerator` page                                           | `auth`, `active`, `password.changed`, role | `302` login, `403`                        |
-| `/bff/qr-tokens`             | `POST` | `cif: string` (required, 1..32 digits)   | `code`, `cif`, `qr_payload`, `qr_png_data_url`, `created_at`; `201` on mint, `200` on reuse | `auth`, `active`, `password.changed`, role | `401`, `403`, `422`, `429`, `500`          |
-| `/bff/qr-tokens/{code}/pdf`  | `GET`  | `code` (path, `[0-9A-HJKMNP-TV-Z]{10}`)  | `application/pdf` attachment                                         | `auth`, `active`, `password.changed`, role | `401`, `403`, `404`, `429`, `500`          |
+| Endpoint                    | Method | Key inputs                              | Key outputs                                                                                 | Auth                                       | Key errors                        |
+| --------------------------- | ------ | --------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------- |
+| `/qr-generator`             | `GET`  | none                                    | Inertia `QrGenerator` page                                                                  | `auth`, `active`, `password.changed`, role | `302` login, `403`                |
+| `/bff/qr-tokens`            | `POST` | `cif: string` (required, 1..32 digits)  | `code`, `cif`, `qr_payload`, `qr_png_data_url`, `created_at`; `201` on mint, `200` on reuse | `auth`, `active`, `password.changed`, role | `401`, `403`, `422`, `429`, `500` |
+| `/bff/qr-tokens/{code}/pdf` | `GET`  | `code` (path, `[0-9A-HJKMNP-TV-Z]{10}`) | `application/pdf` attachment                                                                | `auth`, `active`, `password.changed`, role | `401`, `403`, `404`, `429`, `500` |
 
 **Value sourcing**:
 
-| Action                          | Value produced / displayed                              | Source                                                                                                         |
-| ------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Create token                    | `code`                                                  | Random draw over `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, inserted into `token_cifs.code`, retried on collision      |
-| Create token                    | `cif`                                                   | Trimmed `cif` input after `StoreQrTokenRequest` validation                                                     |
-| Create token                    | `qr_payload`                                            | `rtrim(config('app.url'), '/')` plus `/q/` plus `code`                                                         |
-| Create token, PDF               | QR modules                                              | `endroid/qr-code` renderer over `qr_payload`, error correction M, quiet zone, black on white                   |
-| Create token                    | `qr_png_data_url`                                       | Base64 PNG data URI from the same renderer that feeds the PDF                                                  |
-| Create token                    | `created_at`                                            | `token_cifs.created_at`, serialized as `YYYY-MM-DDTHH:MM:SS+07:00` from the stored row on both the `201` and the `200`                                                          |
-| Preview card                    | `Dibuat 08 Des 2026 · 10.42 WIB`                         | `formatDateId()` and `formatTimeWib()` from `resources/js/lib/formatters.ts` over `created_at`                                                                                 |
-| Preview card                    | `Siap diunduh`, empty state, error text                  | Pinned copy in AC-9, or the envelope `message` from the failed response                                                                                                        |
-| PDF                             | Filename, route constraint, and page metrics             | `code` from the route binding, `[0-9A-HJKMNP-TV-Z]{10}`, and the pinned A4, 15 mm, 60 by 60 mm, 12 mm values in AC-6                                                         |
-| PDF                             | Header bank name                                         | `config('app.name')`, seeded as `BPR Agra Dhana` in `.env.example` and `.env.docker.example`                                                                                   |
-| PDF                             | Logo                                                     | `public/images/logo-ad-monochrome.png`, embedded from the local file path and checked before render                                                                            |
-| PDF                             | Header title, instruction, footer, font                  | Pinned copy and `DejaVu Sans` in AC-6                                                                                                                                          |
-| Create and download audit rows  | `activity_logs` fields                                   | `$request->user()`, `$request->ip()`, `Str::limit((string) $request->userAgent(), 512, '')`, `AssignRequestId::resolve($request)`, and the pinned descriptions in AC-8          |
-| Both BFF routes                 | Error `message` and `error.code`                         | `ApiErrorCode` defaults via `ApiExceptionRenderer` in `app/Http/Responses/`                                    |
+| Action                         | Value produced / displayed                   | Source                                                                                                                                                                 |
+| ------------------------------ | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create token                   | `code`                                       | Random draw over `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, inserted into `token_cifs.code`, retried on collision                                                             |
+| Create token                   | `cif`                                        | Trimmed `cif` input after `StoreQrTokenRequest` validation                                                                                                             |
+| Create token                   | `qr_payload`                                 | `rtrim(config('app.url'), '/')` plus `/q/` plus `code`                                                                                                                 |
+| Create token, PDF              | QR modules                                   | `endroid/qr-code` renderer over `qr_payload`, error correction M, quiet zone, black on white                                                                           |
+| Create token                   | `qr_png_data_url`                            | Base64 PNG data URI from the same renderer that feeds the PDF                                                                                                          |
+| Create token                   | `created_at`                                 | `token_cifs.created_at`, serialized as `YYYY-MM-DDTHH:MM:SS+07:00` from the stored row on both the `201` and the `200`                                                 |
+| Preview card                   | `Dibuat 08 Des 2026 · 10.42 WIB`             | `formatDateId()` and `formatTimeWib()` from `resources/js/lib/formatters.ts` over `created_at`                                                                         |
+| Preview card                   | `Siap diunduh`, empty state, error text      | Pinned copy in AC-9, or the envelope `message` from the failed response                                                                                                |
+| PDF                            | Filename, route constraint, and page metrics | `code` from the route binding, `[0-9A-HJKMNP-TV-Z]{10}`, and the pinned A4, 15 mm, 60 by 60 mm, 12 mm values in AC-6                                                   |
+| PDF                            | Header bank name                             | `config('app.name')`, seeded as `BPR Agra Dhana` in `.env.example` and `.env.docker.example`                                                                           |
+| PDF                            | Logo                                         | `public/images/logo-ad-monochrome.png`, embedded from the local file path and checked before render                                                                    |
+| PDF                            | Header title, instruction, footer, font      | Pinned copy and `DejaVu Sans` in AC-6                                                                                                                                  |
+| Create and download audit rows | `activity_logs` fields                       | `$request->user()`, `$request->ip()`, `Str::limit((string) $request->userAgent(), 512, '')`, `AssignRequestId::resolve($request)`, and the pinned descriptions in AC-8 |
+| Both BFF routes                | Error `message` and `error.code`             | `ApiErrorCode` defaults via `ApiExceptionRenderer` in `app/Http/Responses/`                                                                                            |
 
 **Key invariants**:
 
@@ -137,7 +137,7 @@ Following **Tracer Bullet**, stand up one thin thread first (migration, model, c
 3. Add `App\Http\Requests\Bff\StoreQrTokenRequest` and `App\Http\Controllers\Bff\StoreQrTokenController`, register `POST /bff/qr-tokens` in `routes/web.php` under the `bff` prefix with the added staff role guard, and return `201` with `Kode QR berhasil dibuat.` on a mint and `200` with `Kode QR sudah tersedia.` on a reuse, satisfies **AC-3**, **AC-5**.
 4. Add the OpenAPI paths and schemas with both examples and the code pattern, regenerate `resources/js/types/open-api.d.ts`, export the handwritten types in `resources/js/types/api.ts`, and regenerate Wayfinder helpers, satisfies **AC-10**.
 5. Build `resources/js/pages/QrGenerator.vue` to the screenshot with every state from AC-9, add the `qr-generator` page route, and add the `QR Nasabah` sidebar entry, satisfies **AC-2**, **AC-9**. The thread now runs from MySQL to the browser.
-6. Add `resources/views/pdf/qr-sheet.blade.php` styled to `design.md` section 7 with the pinned page metrics, `App\Services\Qr\QrSheetPdfRenderer` with `dompdf/dompdf` rendering fully in memory, a readable logo check that fails closed, `App\Http\Controllers\Bff\DownloadQrTokenPdfController` with `getRouteKeyName()` and the route pattern, and `GET /bff/qr-tokens/{code}/pdf`, satisfies **AC-6**, **AC-7**.
+6. Add `resources/views/pdf/qr-sheet.blade.php` styled to `design.md` section 7 with the pinned page metrics, `App\Services\Qr\QrSheetPdfRenderer` with `dompdf/dompdf` rendering fully in memory, a readable logo check that fails closed, `App\Http\Controllers\Bff\`DownloadQrTokenPdfController``with`getRouteKeyName()`and the route pattern, and`GET /bff/qr-tokens/{code}/pdf`, satisfies **AC-6**, **AC-7**.
 7. Write `qr_token.created` in the same transaction as the insert and `qr_token.pdf_downloaded` after a successful render but before streaming, through one small audit helper in `App\Services\Qr`, keeping metadata to `request_id` and the pinned description, satisfies **AC-8**.
 8. Add Pest feature tests for the schema, create and reuse, timestamp equality, concurrency, code format, route pattern, zero PII in the payload and PDF, audit ordering and rollback, role denials, non string validation, a broken `APP_URL`, a missing logo, and error envelopes, plus Vitest coverage for the page states and the blob download error, then run `pnpm run build`, `pnpm run check`, `composer ci:check`, the Docker MySQL smoke, and `/check verify`, satisfies **AC-1** through **AC-10**.
 

@@ -7,32 +7,32 @@ import type {
     ApiResult,
     UnauthorizedHandler,
     WayfinderRoute,
-} from '@/types/api';
+} from "@/types/api";
 
 const NETWORK_ERROR_MESSAGE =
-    'Tidak dapat terhubung ke server. Periksa koneksi jaringan Anda.';
+    "Tidak dapat terhubung ke server. Periksa koneksi jaringan Anda.";
 
 const INVALID_RESPONSE_MESSAGE =
-    'Respons server tidak valid atau tidak dapat diproses.';
+    "Respons server tidak valid atau tidak dapat diproses.";
 
-const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 const VALID_SERVER_ERROR_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
-    'BAD_REQUEST',
-    'UNAUTHENTICATED',
-    'FORBIDDEN',
-    'NOT_FOUND',
-    'METHOD_NOT_ALLOWED',
-    'CONFLICT',
-    'PAYLOAD_TOO_LARGE',
-    'CSRF_MISMATCH',
-    'VALIDATION_ERROR',
-    'LOCKED',
-    'RATE_LIMITED',
-    'INTERNAL_ERROR',
-    'BAD_GATEWAY',
-    'SERVICE_UNAVAILABLE',
-    'GATEWAY_TIMEOUT',
+    "BAD_REQUEST",
+    "UNAUTHENTICATED",
+    "FORBIDDEN",
+    "NOT_FOUND",
+    "METHOD_NOT_ALLOWED",
+    "CONFLICT",
+    "PAYLOAD_TOO_LARGE",
+    "CSRF_MISMATCH",
+    "VALIDATION_ERROR",
+    "LOCKED",
+    "RATE_LIMITED",
+    "INTERNAL_ERROR",
+    "BAD_GATEWAY",
+    "SERVICE_UNAVAILABLE",
+    "GATEWAY_TIMEOUT",
 ]);
 
 let globalUnauthorizedHandler: UnauthorizedHandler | undefined;
@@ -42,26 +42,26 @@ export function setUnauthorizedHandler(handler?: UnauthorizedHandler): void {
 }
 
 export function readXsrfToken(): string | null {
-    if (typeof document === 'undefined' || !document.cookie) {
+    if (typeof document === "undefined" || !document.cookie) {
         return null;
     }
 
-    const prefix = 'XSRF-TOKEN=';
+    const prefix = "XSRF-TOKEN=";
 
-    for (const entry of document.cookie.split(';')) {
+    for (const entry of document.cookie.split(";")) {
         const trimmed = entry.trim();
 
         if (trimmed.startsWith(prefix)) {
             const raw = trimmed.slice(prefix.length);
 
-            if (raw === '') {
+            if (raw === "") {
                 return null;
             }
 
             try {
                 const decoded = decodeURIComponent(raw);
 
-                return decoded === '' ? null : decoded;
+                return decoded === "" ? null : decoded;
             } catch {
                 return raw;
             }
@@ -76,31 +76,31 @@ export async function apiRequest<T>(
     options: ApiRequestOptions = {},
 ): Promise<ApiResult<T>> {
     const method = route.method.toUpperCase();
-    const allowsBody = method !== 'GET' && method !== 'HEAD';
+    const allowsBody = method !== "GET" && method !== "HEAD";
     const headers = new Headers(options.headers);
     const isFormData =
         allowsBody &&
-        typeof FormData !== 'undefined' &&
+        typeof FormData !== "undefined" &&
         options.body instanceof FormData;
 
-    headers.set('Accept', 'application/json');
-    headers.set('X-Requested-With', 'XMLHttpRequest');
+    headers.set("Accept", "application/json");
+    headers.set("X-Requested-With", "XMLHttpRequest");
 
     if (isFormData) {
-        headers.delete('Content-Type');
+        headers.delete("Content-Type");
     } else if (
         allowsBody &&
         options.body !== undefined &&
         options.body !== null
     ) {
-        headers.set('Content-Type', 'application/json');
+        headers.set("Content-Type", "application/json");
     }
 
     if (MUTATING_METHODS.has(method)) {
         const xsrfToken = readXsrfToken();
 
         if (xsrfToken !== null) {
-            headers.set('X-XSRF-TOKEN', xsrfToken);
+            headers.set("X-XSRF-TOKEN", xsrfToken);
         }
     }
 
@@ -122,7 +122,7 @@ export async function apiRequest<T>(
         response = await fetch(route.url, {
             method,
             headers,
-            credentials: 'same-origin',
+            credentials: "same-origin",
             body: requestBody,
             signal: options.signal,
         });
@@ -130,7 +130,7 @@ export async function apiRequest<T>(
         return buildNetworkError();
     }
 
-    const fallbackRequestId = response.headers.get('X-Request-Id');
+    const fallbackRequestId = response.headers.get("X-Request-Id");
     const fallbackMeta: ApiMeta | null = fallbackRequestId
         ? { request_id: fallbackRequestId }
         : null;
@@ -193,7 +193,7 @@ function buildNetworkError(): ApiFailureResult {
         status: 0,
         message: NETWORK_ERROR_MESSAGE,
         error: {
-            code: 'NETWORK_ERROR',
+            code: "NETWORK_ERROR",
             details: null,
         },
         meta: null,
@@ -202,10 +202,10 @@ function buildNetworkError(): ApiFailureResult {
 
 function isAbortError(error: unknown): boolean {
     return (
-        typeof error === 'object' &&
+        typeof error === "object" &&
         error !== null &&
-        'name' in error &&
-        error.name === 'AbortError'
+        "name" in error &&
+        error.name === "AbortError"
     );
 }
 
@@ -218,7 +218,7 @@ function buildInvalidResponse(
         status,
         message: INVALID_RESPONSE_MESSAGE,
         error: {
-            code: 'INVALID_RESPONSE',
+            code: "INVALID_RESPONSE",
             details: null,
         },
         meta,
@@ -247,13 +247,13 @@ function notifyIfUnauthorized(
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isValidMeta(value: unknown): value is ApiMeta {
     return (
         isRecord(value) &&
-        typeof value.request_id === 'string' &&
+        typeof value.request_id === "string" &&
         value.request_id.length > 0
     );
 }
@@ -267,8 +267,8 @@ function isSuccessEnvelope<T>(value: unknown): value is {
     return (
         isRecord(value) &&
         value.success === true &&
-        (typeof value.message === 'string' || value.message === null) &&
-        'data' in value &&
+        (typeof value.message === "string" || value.message === null) &&
+        "data" in value &&
         isValidMeta(value.meta)
     );
 }
@@ -282,7 +282,7 @@ function isErrorEnvelope(value: unknown): value is {
     if (
         !isRecord(value) ||
         value.success !== false ||
-        typeof value.message !== 'string' ||
+        typeof value.message !== "string" ||
         !isRecord(value.error) ||
         !isValidMeta(value.meta)
     ) {
@@ -292,7 +292,7 @@ function isErrorEnvelope(value: unknown): value is {
     const { code, details } = value.error;
 
     return (
-        typeof code === 'string' &&
+        typeof code === "string" &&
         VALID_SERVER_ERROR_CODES.has(code) &&
         (details === null || isRecord(details))
     );

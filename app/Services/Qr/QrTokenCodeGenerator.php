@@ -1,38 +1,25 @@
 <?php
 
-final class QrTokenCodeGenerator
+namespace App\Services\Qr;
+
+class QrTokenCodeGenerator
 {
     public const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-    public const REGEX = '/^[0-9A-HJKMNP-TV-Z]{12}/';
+    public const LENGTH = 10;
 
-    public static function generateCode()
-    {
-        $randomCode = self::random();
-
-        return self::normalize($randomCode);
-    }
-
-    private static function random()
+    /**
+     * Generate a random Crockford base32 token code.
+     */
+    public function generate(): string
     {
         $maxIndex = strlen(self::ALPHABET) - 1;
         $code = '';
 
-        for ($i = 0; $i < 12; $i++) {
+        for ($position = 0; $position < self::LENGTH; $position++) {
             $code .= self::ALPHABET[random_int(0, $maxIndex)];
         }
 
         return $code;
-    }
-
-    private static function normalize(string $input)
-    {
-        $cleaned = strtoupper(str_replace(['-', ' '], '', trim($input)));
-
-        return strtr($cleaned, [
-            "I" => '1',
-            "L" => '1',
-            "O" => '0'
-        ]);
     }
 }

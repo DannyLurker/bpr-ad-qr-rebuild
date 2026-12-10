@@ -1,11 +1,36 @@
 <?php
 
-final class QrPayloadBuilder
-{
-    public function build(string $token): string
-    {
-        $baseUrl = rtrim(config('app.url', 'http://127.0.0.1:8000'), '/');
+namespace App\Services\Qr;
 
-        return $baseUrl . '/receipt-generator?token=' . $token;
+use InvalidArgumentException;
+
+class QrPayloadBuilder
+{
+    /**
+     * Build the public QR payload from the configured application URL and token code.
+     */
+    public function build(string $code): string
+    {
+        $baseUrl = config('app.url');
+
+        if (! is_string($baseUrl) || ! $this->isAbsoluteHttpUrl($baseUrl)) {
+            throw new InvalidArgumentException(
+                'APP_URL must be a non empty absolute HTTP or HTTPS URL.'
+            );
+        }
+
+        return rtrim($baseUrl, '/').'/q/'.$code;
+    }
+
+    private function isAbsoluteHttpUrl(string $url): bool
+    {
+        if (trim($url) === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+
+        $scheme = parse_url($url, PHP_URL_SCHEME);
+
+        return is_string($scheme)
+            && in_array(strtolower($scheme), ['http', 'https'], true);
     }
 }
