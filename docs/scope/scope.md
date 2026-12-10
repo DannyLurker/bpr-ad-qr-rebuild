@@ -23,7 +23,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 5   | Master data BFF bridge                      | Foundation | done        |
 | 6   | RBAC, closed auth & session security        | Foundation | done        |
 | 7   | Indonesian UI & kiosk design system         | Foundation | done        |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | in-progress |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | done        |
 | 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
 | 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
 | 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
@@ -153,7 +153,7 @@ spec [0006](../specs/0006-indonesian-ui-kiosk-design/index.md) · code in `resou
 
 ## Slice 1: Core QR to thermal slip thread
 
-### 8. Single QR generator & PDF sheet
+### 8. Single QR generator & PDF sheet · done
 
 Let Admin and Super Admin type a single customer CIF, mint or reuse a short random token, preview a QR that encodes `APP_URL/q/CODE` with no plaintext PII, and download it as a formatted A4 PDF. No master data lookup runs, so the QR appears even when the bank API is down.
 **Done when:** an Admin can type a CIF and immediately preview a token only QR, repeat the request for a stable reprint, download a clean PDF without leaving files in `public/` or `storage/`, and see both the mint and the download in `activity_logs`.
@@ -166,10 +166,10 @@ spec [0007](../specs/0007-single-qr-generator/index.md)
     - [x] QR token services and `POST /bff/qr-tokens` with the OpenAPI contract (`AC-3`, `AC-4`, `AC-5`, `AC-10`)
     - [x] `QrGenerator` page, sidebar entry, and the token only preview states (`AC-2`, `AC-9`)
     - [x] DomPDF sheet, role guarded PDF download, and both audit actions (`AC-6`, `AC-7`, `AC-8`)
-- [ ] Verify it: `/check verify single qr generator`
-- [ ] Test it: `/test single qr generator`
-- [ ] Review it (fresh model): `/check review single qr generator`
-- [ ] Document it: `/document single qr generator`
+- [x] Verify it: `/check verify single qr generator`
+- [x] Test it: `/test single qr generator`
+- [x] Review it (fresh model): `/check review single qr generator`
+- [x] Document it: `/document single qr generator`
 
 ### 9. Lobby device lock, full screen & admin exit · needs a decision
 

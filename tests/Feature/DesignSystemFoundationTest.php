@@ -5,9 +5,9 @@ use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
-use function Pest\Laravel\get;
-use function Pest\Laravel\from;
 use function Pest\Laravel\assertGuest;
+use function Pest\Laravel\from;
+use function Pest\Laravel\get;
 use function Pest\Laravel\withCookie;
 
 test('application defaults to Indonesian locale and BPR Agra Dhana brand name', function () {
@@ -59,14 +59,14 @@ test('appearance settings policy page enforces staff roles and renders read only
         ->get(route('appearance.edit'))
         ->assertOk()
         ->assertInertia(
-            fn(Assert $page) => $page->component('settings/Appearance'),
+            fn (Assert $page) => $page->component('settings/Appearance'),
         );
 
     actingAs($admin)
         ->get(route('appearance.edit'))
         ->assertOk()
         ->assertInertia(
-            fn(Assert $page) => $page->component('settings/Appearance'),
+            fn (Assert $page) => $page->component('settings/Appearance'),
         );
 
     actingAs($kiosk)
@@ -306,7 +306,7 @@ test('dashboard renders the Beranda component with the pinned readiness copy', f
         ->get(route('dashboard'))
         ->assertOk()
         ->assertInertia(
-            fn(Assert $page) => $page->component('Dashboard'),
+            fn (Assert $page) => $page->component('Dashboard'),
         );
 
     $dashboardVue = File::get(resource_path('js/pages/Dashboard.vue'));
@@ -328,7 +328,7 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
         ->get(route('kiosk.receipt-generator'))
         ->assertOk()
         ->assertInertia(
-            fn(Assert $page) => $page->component('kiosk/ReceiptGenerator'),
+            fn (Assert $page) => $page->component('kiosk/ReceiptGenerator'),
         );
 
     $receiptGeneratorVue = File::get(resource_path('js/pages/kiosk/ReceiptGenerator.vue'));

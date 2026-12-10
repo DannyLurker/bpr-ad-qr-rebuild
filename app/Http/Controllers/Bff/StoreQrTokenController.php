@@ -40,7 +40,7 @@ class StoreQrTokenController extends Controller
             'created_at' => $result->createdAt,
         ];
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $result->created ?  'Kode QR berhasil dibuat.' : 'Kode QR sudah tersedia.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $result->created ? 'Kode QR berhasil dibuat.' : 'Kode QR sudah tersedia.']);
 
         return $result->created
             ? $this->apiCreated($data, 'Kode QR berhasil dibuat.')

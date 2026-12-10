@@ -151,7 +151,7 @@ export interface components {
         QrTokenData: {
             /**
              * @description Public token drawn from the Crockford base32 alphabet 0123456789ABCDEFGHJKMNPQRSTVWXYZ. The letters I, L, O, and U never appear.
-             * @example 7GX2M9K4PQ
+             * @example 7GX2M9K4PQAZ
              */
             code: string;
             /**
@@ -162,7 +162,7 @@ export interface components {
             /**
              * Format: uri
              * @description Rtrimmed config('app.url') plus /q/ plus code. The payload never contains a CIF, name, account number, balance, or other customer value.
-             * @example https://bpr-ad.local/q/7GX2M9K4PQ
+             * @example https://bpr-ad.local/q/7GX2M9K4PQAZ
              */
             qr_payload: string;
             /**
@@ -469,7 +469,7 @@ export interface components {
     parameters: {
         /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
         XRequestIdHeader: string;
-        /** @description Public QR token code made of exactly 10 Crockford base32 characters. Any lowercase, excluded letter, or differently sized value is rejected by the route constraint and returns 404. */
+        /** @description Public QR token code made of exactly 12 Crockford base32 characters. Any lowercase, excluded letter, or differently sized value is rejected by the route constraint and returns 404. */
         QrTokenCodePath: string;
     };
     requestBodies: never;
@@ -690,9 +690,9 @@ export interface operations {
                      *       "success": true,
                      *       "message": "Kode QR sudah tersedia.",
                      *       "data": {
-                     *         "code": "7GX2M9K4PQ",
+                     *         "code": "7GX2M9K4PQAZ",
                      *         "cif": "000655",
-                     *         "qr_payload": "https://bpr-ad.local/q/7GX2M9K4PQ",
+                     *         "qr_payload": "https://bpr-ad.local/q/7GX2M9K4PQAZ",
                      *         "qr_png_data_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg==",
                      *         "created_at": "2026-12-09T10:42:00+07:00"
                      *       },
@@ -719,9 +719,9 @@ export interface operations {
                      *       "success": true,
                      *       "message": "Kode QR berhasil dibuat.",
                      *       "data": {
-                     *         "code": "7GX2M9K4PQ",
+                     *         "code": "7GX2M9K4PQAZ",
                      *         "cif": "000655",
-                     *         "qr_payload": "https://bpr-ad.local/q/7GX2M9K4PQ",
+                     *         "qr_payload": "https://bpr-ad.local/q/7GX2M9K4PQAZ",
                      *         "qr_png_data_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn9WQAAAABJRU5ErkJggg==",
                      *         "created_at": "2026-12-09T10:42:00+07:00"
                      *       },
@@ -750,7 +750,7 @@ export interface operations {
                 "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
             };
             path: {
-                /** @description Public QR token code made of exactly 10 Crockford base32 characters. Any lowercase, excluded letter, or differently sized value is rejected by the route constraint and returns 404. */
+                /** @description Public QR token code made of exactly 12 Crockford base32 characters. Any lowercase, excluded letter, or differently sized value is rejected by the route constraint and returns 404. */
                 code: components["parameters"]["QrTokenCodePath"];
             };
             cookie?: never;

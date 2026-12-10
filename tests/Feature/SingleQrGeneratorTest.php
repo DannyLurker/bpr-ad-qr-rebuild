@@ -41,7 +41,7 @@ test('token_cifs schema, model casts, factory, and constraints match the QR toke
         ->and($uniqueIndexes)->toContain('customer_cif');
 
     $foreignKey = collect(Schema::getForeignKeys('token_cifs'))
-        ->first(fn(array $key): bool => in_array('created_by', $key['columns'], true));
+        ->first(fn (array $key): bool => in_array('created_by', $key['columns'], true));
 
     expect($foreignKey)->not->toBeNull()
         ->and($foreignKey['foreign_table'])->toBe('users')
@@ -54,15 +54,15 @@ test('token_cifs schema, model casts, factory, and constraints match the QR toke
 
     $factoryToken = TokenCif::factory()->create();
 
-    expect($factoryToken->code)->toMatch('/^[0-9A-HJKMNP-TV-Z]{10}$/')
+    expect($factoryToken->code)->toMatch('/^[0-9A-HJKMNP-TV-Z]{12}$/')
         ->and($factoryToken->customer_cif)->toMatch('/^\d+$/')
         ->and($factoryToken->created_at)->toBeInstanceOf(CarbonInterface::class)
         ->and($factoryToken->createdBy)->toBeInstanceOf(User::class)
         ->and($factoryToken->createdBy?->id)->toBe($factoryToken->created_by);
 
-    expect(fn() => TokenCif::factory()->create(['code' => $factoryToken->code]))
+    expect(fn () => TokenCif::factory()->create(['code' => $factoryToken->code]))
         ->toThrow(QueryException::class);
-    expect(fn() => TokenCif::factory()->create(['customer_cif' => $factoryToken->customer_cif]))
+    expect(fn () => TokenCif::factory()->create(['customer_cif' => $factoryToken->customer_cif]))
         ->toThrow(QueryException::class);
 
     $creator = User::factory()->superAdmin()->create();
@@ -99,12 +99,12 @@ test('QR generator page and BFF store route carry staff guards and render the In
     actingAs($admin)
         ->get(route('qr-generator'))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('qr/QrGenerator'));
+        ->assertInertia(fn (Assert $page) => $page->component('qr/QrGenerator'));
 
     actingAs($superAdmin)
         ->get(route('qr-generator'))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('qr/QrGenerator'));
+        ->assertInertia(fn (Assert $page) => $page->component('qr/QrGenerator'));
 
     actingAs($kiosk)
         ->get(route('qr-generator'))
@@ -508,7 +508,7 @@ test('a missing PDF logo fails closed with a logged 500 and no PDF body', functi
         ->not->toContain('RuntimeException');
 
     Log::shouldHaveReceived('error')
-        ->withArgs(fn(string $message): bool => $message === 'QR sheet logo is missing or unreadable.');
+        ->withArgs(fn (string $message): bool => $message === 'QR sheet logo is missing or unreadable.');
 });
 
 // covers: AC-7, AC-8
@@ -566,11 +566,11 @@ test('openapi, generated types, and Wayfinder helpers document both QR token pat
     $cifSchema = $schemas['QrTokenRequest']['properties']['cif'] ?? [];
     $pathSchema = $spec['components']['parameters']['QrTokenCodePath']['schema'] ?? [];
 
-    expect($codeSchema['minLength'] ?? null)->toBe(10)
-        ->and($codeSchema['maxLength'] ?? null)->toBe(10)
-        ->and($codeSchema['pattern'] ?? null)->toBe('^[0-9A-HJKMNP-TV-Z]{10}$')
+    expect($codeSchema['minLength'] ?? null)->toBe(12)
+        ->and($codeSchema['maxLength'] ?? null)->toBe(12)
+        ->and($codeSchema['pattern'] ?? null)->toBe('^[0-9A-HJKMNP-TV-Z]{12}$')
         ->and($cifSchema['pattern'] ?? null)->toBe('^\d{1,32}$')
-        ->and($pathSchema['pattern'] ?? null)->toBe('^[0-9A-HJKMNP-TV-Z]{10}$')
+        ->and($pathSchema['pattern'] ?? null)->toBe('^[0-9A-HJKMNP-TV-Z]{12}$')
         ->and($schemas['QrTokenData']['required'] ?? [])->toBe([
             'code',
             'cif',

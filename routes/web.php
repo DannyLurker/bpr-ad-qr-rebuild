@@ -49,7 +49,7 @@ Route::prefix('bff')
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')
-            ->where('code', '[0-9A-HJKMNP-TV-Z]{10}')
+            ->where('code', '[0-9A-HJKMNP-TV-Z]{12}')
             ->name('qr-tokens.pdf');
     });
 

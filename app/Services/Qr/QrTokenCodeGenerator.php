@@ -6,7 +6,7 @@ class QrTokenCodeGenerator
 {
     public const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-    public const LENGTH = 10;
+    public const LENGTH = 12;
 
     /**
      * Generate a random Crockford base32 token code.

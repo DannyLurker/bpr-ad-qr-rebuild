@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-10
+
+### Added
+
+- Single QR generation for Admin and Super Admin users: entering a CIF creates or reuses its stable 12-character token and previews a QR payload without calling the bank master API or exposing CIF data in the QR.
+- In-memory A4 PDF QR sheets with authenticated download and audit records for token creation and successful downloads.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
