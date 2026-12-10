@@ -24,7 +24,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6   | RBAC, closed auth & session security        | Foundation | done        |
 | 7   | Indonesian UI & kiosk design system         | Foundation | done        |
 | 8   | Single QR generator & PDF sheet             | Slice 1    | done        |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | planned     |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | in-progress |
 | 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
 | 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
 | 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
@@ -171,12 +171,24 @@ spec [0007](../specs/0007-single-qr-generator/index.md)
 - [x] Review it (fresh model): `/check review single qr generator`
 - [x] Document it: `/document single qr generator`
 
-### 9. Lobby device lock, full screen & admin exit · needs a decision
+### 9. Lobby device lock, full screen & admin exit · designed
 
 Restrict each Lobby Device account to one active session, enforce browser full screen on `/receipt-generator` with a blocking overlay, disable self logout, and provide a 3 click bottom left Admin Exit Modal.
 **Done when:** duplicate Lobby Device logins are rejected, exiting full screen blocks kiosk interaction, and valid Admin credentials on the hidden exit modal terminate the session, log the exit, and return to login.
 
-- [ ] Design it (spec): `/architect lobby device lock`
+spec [0009](../specs/0009-lobby-device-lock/index.md) · code in `app/Services/Kiosk/`, `app/Http/Middleware/EnsureLobbyDeviceSession.php`, `app/Http/Controllers/`, `app/Http/Requests/`, `app/Listeners/`, `bootstrap/app.php`, `config/bpr.php`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/composables/`, `resources/js/components/kiosk/`, `resources/js/layouts/KioskLayout.vue`
+
+- [x] Design it (spec): `/architect lobby device lock`
+- [ ] Build it: `/develop lobby device lock`
+    - [ ] Session lifecycle core and request guard: `bpr.kiosk` config, `KioskSessionService`, login gate, `lobby.lock`, forced change rotation (`AC-1`, `AC-2`, `AC-6`, `AC-7`)
+    - [ ] Admin exit and self logout policy: `POST /kiosk/exit`, credential checker, rate limiter, audit actions, forced change logout exception (`AC-5`, `AC-6`, `AC-7`)
+    - [ ] Heartbeat contract: `POST /bff/lobby-device/heartbeat`, OpenAPI path, generated types (`AC-3`, `AC-8`)
+    - [ ] Kiosk shell: full screen gate, ended overlay, exit hotspot and modal, shared kiosk config, temporary `Keluar` button removed (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
+    - [ ] Verification: Pest and Vitest coverage, source scan update, manual `1024x768` check, full gates (`AC-1` through `AC-8`)
+- [ ] Verify it: `/check verify lobby device lock`
+- [ ] Test it: `/test lobby device lock`
+- [ ] Review it (fresh model): `/check review lobby device lock`
+- [ ] Document it: `/document lobby device lock`
 
 ### 10. Kiosk QR scan, account entry & PIN gate · needs a decision
 
@@ -245,6 +257,8 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Dot matrix receipt printer driver**: raw text ESC/P or ESC/POS driver behind `ReceiptPrinterInterface` for Version 2 hardware · needs a decision
 - **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision
 - **Staff two factor login**: optional two factor authentication for Admin and Super Admin accounts · needs a decision
+- **Kiosk exit two factor code**: require a staff two factor code on the Admin exit modal if the bank asks for a stricter gate (from spec 0009) · needs a decision
+- **Kiosk connection warning**: warn the kiosk when heartbeats fail repeatedly instead of waiting for the ended notice (from spec 0009) · needs a decision
 - **Self hosted offline Instrument Sans font**: bundle font assets locally instead of fetching from fonts.bunny.net if fully offline `docker build` inside branches becomes required (from spec 0001)
 - **Remove unused starter kit auth layout variants**: delete `AuthCardLayout.vue` and `AuthSplitLayout.vue` if no future spec needs them after the UI foundation (from spec 0006)
 
