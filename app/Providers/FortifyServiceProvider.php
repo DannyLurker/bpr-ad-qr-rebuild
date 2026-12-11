@@ -147,6 +147,21 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureRouteGuards(): void
     {
         foreach (Route::getRoutes()->getRoutes() as $route) {
+            if ($route->getName() === 'logout') {
+                $middleware = array_values(array_filter(
+                    $route->middleware(),
+                    static fn (string $middleware): bool => $middleware !== 'lobby.logout',
+                ));
+                $middleware[] = 'lobby.logout';
+
+                $route->setAction([
+                    ...$route->getAction(),
+                    'middleware' => $middleware,
+                ]);
+
+                continue;
+            }
+
             if (! str_starts_with($route->uri(), 'user/')) {
                 continue;
             }

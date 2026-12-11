@@ -181,7 +181,7 @@ spec [0009](../specs/0009-lobby-device-lock/index.md) · code in `app/Services/K
 - [x] Design it (spec): `/architect lobby device lock`
 - [ ] Build it: `/develop lobby device lock`
     - [x] Session lifecycle core and request guard: `bpr.kiosk` config, `KioskSessionService`, login gate, `lobby.lock`, forced change rotation (`AC-1`, `AC-2`, `AC-6`, `AC-7`)
-    - [ ] Admin exit and self logout policy: `POST /kiosk/exit`, credential checker, rate limiter, audit actions, forced change logout exception (`AC-5`, `AC-6`, `AC-7`)
+    - [x] Admin exit and self logout policy: `POST /kiosk/exit`, credential checker, rate limiter, audit actions, forced change logout exception (`AC-5`, `AC-6`, `AC-7`)
     - [ ] Heartbeat contract: `POST /bff/lobby-device/heartbeat`, OpenAPI path, generated types (`AC-3`, `AC-8`)
     - [ ] Kiosk shell: full screen gate, ended overlay, exit hotspot and modal, shared kiosk config, temporary `Keluar` button removed (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
     - [ ] Verification: Pest and Vitest coverage, source scan update, manual `1024x768` check, full gates (`AC-1` through `AC-8`)

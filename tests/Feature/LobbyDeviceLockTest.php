@@ -8,6 +8,7 @@ use App\Models\LobbyDevice;
 use App\Models\LobbyDeviceSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\assertAuthenticatedAs;
@@ -15,6 +16,7 @@ use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
 
 // covers: AC-1, AC-7
 test('a lobby device login starts one session, locks the device, and writes the audit row', function () {
@@ -325,4 +327,145 @@ test('a matching kiosk request refreshes the session and device activity timesta
     expect($openSession->last_activity_at?->greaterThan($previousActivityAt))->toBeTrue()
         ->and($device->last_seen_at)->not->toBeNull()
         ->and($device->last_ip_address)->toBe('127.0.0.1');
+});
+
+// covers: AC-5, AC-7
+test('active staff can end the kiosk session from the exit route', function (string $role) {
+    $kiosk = actingAsLobbyDevice();
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+    $admin = match ($role) {
+        'admin' => User::factory()->admin()->create(),
+        'super_admin' => User::factory()->superAdmin()->create(),
+    };
+
+    post(route('kiosk.exit'), [
+        'email' => strtoupper($admin->email),
+        'password' => 'password',
+    ])->assertRedirect(route('login'))->assertSessionHas('status', 'Sesi kios telah diakhiri.');
+
+    assertGuest();
+
+    $openSession->refresh();
+    $device->refresh();
+    $exitLog = ActivityLog::query()->where('action', 'kiosk.exit_authorized')->sole();
+
+    expect($openSession->ended_at)->not->toBeNull()
+        ->and($openSession->termination_reason)->toBe(TerminationReason::KioskExitModal)
+        ->and($openSession->terminated_by)->toBe($admin->id)
+        ->and($device->active_session_id)->toBeNull()
+        ->and($exitLog->actor_user_id)->toBe($admin->id)
+        ->and($exitLog->lobby_device_id)->toBe($device->id)
+        ->and(json_encode($exitLog->metadata))->not->toContain('password');
+})->with([
+    'admin' => 'admin',
+    'super admin' => 'super_admin',
+]);
+
+// covers: AC-5, AC-7
+test('invalid admin credentials leave the kiosk session active and are audited without secrets', function () {
+    $kiosk = actingAsLobbyDevice();
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+    $admin = User::factory()->admin()->create();
+
+    post(route('kiosk.exit'), [
+        'email' => $admin->email,
+        'password' => 'incorrect-password',
+    ])->assertSessionHasErrors([
+        'email' => 'Kredensial Admin tidak valid atau akun tidak aktif.',
+    ]);
+
+    expect($openSession->fresh()->ended_at)->toBeNull()
+        ->and($device->fresh()->active_session_id)->toBe($openSession->session_id);
+
+    $exitLog = ActivityLog::query()->where('action', 'kiosk.exit_rejected')->sole();
+
+    expect($exitLog->actor_user_id)->toBe($kiosk->id)
+        ->and($exitLog->lobby_device_id)->toBe($device->id)
+        ->and($exitLog->metadata['reason'])->toBe('invalid_credentials')
+        ->and(json_encode($exitLog->metadata))->not->toContain('incorrect-password');
+});
+
+// covers: AC-5
+test('invalid admin credentials return 422 for a JSON request', function () {
+    $kiosk = actingAsLobbyDevice();
+    $admin = User::factory()->admin()->create();
+
+    postJson(route('kiosk.exit'), [
+        'email' => $admin->email,
+        'password' => 'incorrect-password',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors([
+            'email' => 'Kredensial Admin tidak valid atau akun tidak aktif.',
+        ]);
+});
+
+// covers: AC-5
+test('inactive and non staff accounts cannot authorize a kiosk exit', function (string $accountType) {
+    $kiosk = actingAsLobbyDevice();
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+    $account = match ($accountType) {
+        'inactive' => User::factory()->admin()->inactive()->create(),
+        'lobby_device' => User::factory()->lobbyDevice()->create(),
+    };
+
+    post(route('kiosk.exit'), [
+        'email' => $account->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors('email');
+
+    expect($openSession->fresh()->ended_at)->toBeNull()
+        ->and($device->fresh()->active_session_id)->toBe($openSession->session_id);
+})->with([
+    'inactive admin' => 'inactive',
+    'lobby device' => 'lobby_device',
+]);
+
+// covers: AC-5
+test('the kiosk exit route returns 429 after the configured attempts per IP', function () {
+    $kiosk = actingAsLobbyDevice();
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+    $limiterKey = 'kiosk-exit:127.0.0.1';
+    foreach (range(1, (int) config('bpr.kiosk.exit_rate_limit_per_minute')) as $attempt) {
+        RateLimiter::hit($limiterKey, 60);
+    }
+
+    post(route('kiosk.exit'), [
+        'email' => 'admin@example.test',
+        'password' => 'password',
+    ])->assertTooManyRequests();
+
+    expect($openSession->fresh()->ended_at)->toBeNull()
+        ->and($device->fresh()->active_session_id)->toBe($openSession->session_id)
+        ->and(ActivityLog::query()->where('action', 'kiosk.exit_rejected')->sole()->metadata['reason'])->toBe('rate_limited');
+});
+
+// covers: AC-6
+test('a lobby device cannot use self logout outside a forced password change', function () {
+    $kiosk = actingAsLobbyDevice();
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+
+    post(route('logout'))->assertForbidden();
+
+    expect($openSession->fresh()->ended_at)->toBeNull()
+        ->and($device->fresh()->active_session_id)->toBe($openSession->session_id);
+});
+
+// covers: AC-6
+test('a lobby device may self logout while a forced password change is required', function () {
+    $kiosk = actingAsLobbyDevice(User::factory()->lobbyDevice()->mustChangePassword()->create());
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+
+    post(route('logout'))->assertRedirect('/login');
+
+    assertGuest();
+
+    expect($openSession->fresh()->ended_at)->not->toBeNull()
+        ->and($openSession->fresh()->termination_reason)->toBe(TerminationReason::System)
+        ->and($device->fresh()->active_session_id)->toBeNull();
 });
