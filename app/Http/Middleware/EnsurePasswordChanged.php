@@ -39,7 +39,12 @@ class EnsurePasswordChanged
      */
     private function isExempt(Request $request): bool
     {
-        return $request->routeIs('password.force-change', 'password.force-change.update', 'logout')
+        return $request->routeIs(
+            'password.force-change',
+            'password.force-change.update',
+            'logout',
+            'bff.lobby-device.heartbeat',
+        )
             || $request->is('password/force-change', 'password/force-change/*', 'up');
     }
 }

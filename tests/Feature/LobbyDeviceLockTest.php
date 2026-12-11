@@ -11,12 +11,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\travel;
 
 // covers: AC-1, AC-7
 test('a lobby device login starts one session, locks the device, and writes the audit row', function () {
@@ -317,7 +319,7 @@ test('a matching kiosk request refreshes the session and device activity timesta
 
     $previousActivityAt = $openSession->last_activity_at;
 
-    $this->travel(5)->seconds();
+    travel(5)->seconds();
 
     getJson(route('bff.contract-ping'))->assertOk();
 
@@ -468,4 +470,74 @@ test('a lobby device may self logout while a forced password change is required'
     expect($openSession->fresh()->ended_at)->not->toBeNull()
         ->and($openSession->fresh()->termination_reason)->toBe(TerminationReason::System)
         ->and($device->fresh()->active_session_id)->toBeNull();
+});
+
+// covers: AC-3, AC-8
+test('the kiosk heartbeat returns the standard envelope and refreshes activity timestamps', function () {
+    $kiosk = actingAsLobbyDevice();
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+    $previousActivityAt = $openSession->last_activity_at;
+    travel(5)->seconds();
+
+    $response = postJson(route('bff.lobby-device.heartbeat'));
+
+    $response->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('message', 'Sesi kios aktif.')
+        ->assertJsonPath('data.status', 'active')
+        ->assertJsonPath('data.server_time', now()->toIso8601String())
+        ->assertJsonPath('data.last_activity_at', now()->toIso8601String())
+        ->assertHeader('Cache-Control', 'no-store, private');
+
+    $openSession->refresh();
+    $device->refresh();
+
+    expect(array_keys($response->json('data')))->toBe(['status', 'server_time', 'last_activity_at'])
+        ->and($openSession->last_activity_at?->greaterThan($previousActivityAt))->toBeTrue()
+        ->and($device->last_seen_at?->toIso8601String())->toBe(now()->toIso8601String())
+        ->and($device->active_session_id)->toBe($openSession->session_id)
+        ->and($device->last_ip_address)->toBe('127.0.0.1');
+});
+
+// covers: AC-2, AC-3
+test('a heartbeat with a mismatched kiosk lock returns 401 and preserves the legitimate lock', function () {
+    $kiosk = actingAsLobbyDevice();
+    $device = LobbyDevice::query()->where('user_id', $kiosk->id)->sole();
+    $openSession = LobbyDeviceSession::query()->where('lobby_device_id', $device->id)->whereNull('ended_at')->sole();
+    $legitimateSessionId = $openSession->session_id;
+    $device->forceFill(['active_session_id' => (string) Str::uuid()])->save();
+
+    postJson(route('bff.lobby-device.heartbeat'))
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
+
+    expect($openSession->fresh()->ended_at)->toBeNull()
+        ->and($device->fresh()->active_session_id)->not->toBe($legitimateSessionId);
+});
+
+// covers: AC-3
+test('a lobby device can heartbeat while a forced password change is required', function () {
+    $kiosk = actingAsLobbyDevice(User::factory()->lobbyDevice()->mustChangePassword()->create());
+
+    postJson(route('bff.lobby-device.heartbeat'))
+        ->assertOk()
+        ->assertJsonPath('data.status', 'active');
+});
+
+// covers: AC-3, AC-8
+test('an unauthenticated heartbeat request returns the standard 401 envelope', function () {
+    postJson(route('bff.lobby-device.heartbeat'))
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
+});
+
+// covers: AC-3, AC-8
+test('staff cannot access the lobby device heartbeat endpoint', function () {
+    $admin = User::factory()->admin()->create();
+
+    actingAs($admin)
+        ->postJson(route('bff.lobby-device.heartbeat'))
+        ->assertForbidden()
+        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
 });

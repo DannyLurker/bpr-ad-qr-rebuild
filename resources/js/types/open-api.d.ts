@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/lobby-device/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh activity timestamps for the authenticated lobby device session */
+        post: operations["kioskHeartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/master-data/lookup-cif": {
         parameters: {
             query?: never;
@@ -143,6 +160,22 @@ export interface components {
             request_id: string;
             /** Format: date-time */
             timestamp: string;
+        };
+        KioskHeartbeatData: {
+            /** @constant */
+            status: "active";
+            /**
+             * Format: date-time
+             * @description Current server time when the heartbeat response is created.
+             * @example 2026-12-11T09:30:00+07:00
+             */
+            server_time: string;
+            /**
+             * Format: date-time
+             * @description Last activity timestamp recorded for the open kiosk session.
+             * @example 2026-12-11T09:30:00+07:00
+             */
+            last_activity_at: string;
         };
         QrTokenRequest: {
             /** @description Customer Information File (CIF) identifier made of 1 to 32 digits. The submitted string is trimmed before validation and leading zeros are preserved. Non string JSON values are rejected with 422 rather than coerced. */
@@ -524,6 +557,51 @@ export interface operations {
                      */
                     "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
                         data: components["schemas"]["ContractPingData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            429: components["responses"]["RateLimitedError"];
+        };
+    };
+    kioskHeartbeat: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The kiosk session is active */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Sesi kios aktif.",
+                     *       "data": {
+                     *         "status": "active",
+                     *         "server_time": "2026-12-11T09:30:00+07:00",
+                     *         "last_activity_at": "2026-12-11T09:30:00+07:00"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["KioskHeartbeatData"];
                     };
                 };
             };

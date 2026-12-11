@@ -16,6 +16,8 @@ tags:
       description: BFF customer and account lookup endpoints backed by the bank master API
     - name: QR Tokens
       description: Customer QR token minting and printable PDF sheet endpoints for staff
+    - name: Kiosk
+      description: Lobby device session heartbeat endpoints
 paths:
     /bff/contract-ping:
         get:
@@ -54,6 +56,52 @@ paths:
                                     timezone: Asia/Jakarta
                                     request_id: 550e8400-e29b-41d4-a716-446655440000
                                     timestamp: '2026-12-04T09:30:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+    /bff/lobby-device/heartbeat:
+        post:
+            operationId: kioskHeartbeat
+            summary: Refresh activity timestamps for the authenticated lobby device session
+            tags:
+                - Kiosk
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            responses:
+                '200':
+                    description: The kiosk session is active
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/KioskHeartbeatData'
+                            example:
+                                success: true
+                                message: Sesi kios aktif.
+                                data:
+                                    status: active
+                                    server_time: '2026-12-11T09:30:00+07:00'
+                                    last_activity_at: '2026-12-11T09:30:00+07:00'
                                 meta:
                                     request_id: 550e8400-e29b-41d4-a716-446655440000
                 '401':
@@ -684,6 +732,27 @@ components:
                 timestamp:
                     type: string
                     format: date-time
+        KioskHeartbeatData:
+            type: object
+            additionalProperties: false
+            required:
+                - status
+                - server_time
+                - last_activity_at
+            properties:
+                status:
+                    type: string
+                    const: active
+                server_time:
+                    type: string
+                    format: date-time
+                    description: Current server time when the heartbeat response is created.
+                    example: '2026-12-11T09:30:00+07:00'
+                last_activity_at:
+                    type: string
+                    format: date-time
+                    description: Last activity timestamp recorded for the open kiosk session.
+                    example: '2026-12-11T09:30:00+07:00'
         QrTokenRequest:
             type: object
             additionalProperties: false

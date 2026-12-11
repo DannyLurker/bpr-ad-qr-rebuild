@@ -84,6 +84,8 @@ export interface ApiRequestOptions {
 
 export type ContractPingData =
     paths['/bff/contract-ping']['get']['responses'][200]['content']['application/json']['data'];
+export type KioskHeartbeatData =
+    paths['/bff/lobby-device/heartbeat']['post']['responses'][200]['content']['application/json']['data'];
 
 export type QrTokenRequest = components['schemas']['QrTokenRequest'];
 export type QrTokenData = components['schemas']['QrTokenData'];

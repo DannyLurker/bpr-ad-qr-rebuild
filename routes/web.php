@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Bff\ContractPingController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
+use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
@@ -57,5 +58,9 @@ Route::prefix('bff')
             ->where('code', '[0-9A-HJKMNP-TV-Z]{12}')
             ->name('qr-tokens.pdf');
     });
+
+Route::post('bff/lobby-device/heartbeat', LobbyDeviceHeartbeatController::class)
+    ->middleware(['auth', 'active', 'role:lobby_device', 'lobby.lock', 'throttle:60,1'])
+    ->name('bff.lobby-device.heartbeat');
 
 require __DIR__.'/settings.php';
