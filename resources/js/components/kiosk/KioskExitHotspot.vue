@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { useKioskExitHotspot } from '@/composables/useKioskExitHotspot';
 
 const props = defineProps<{
     clicks: number;
@@ -10,36 +10,9 @@ const emit = defineEmits<{
     open: [];
 }>();
 
-const clickCount = ref(0);
-let resetTimer: ReturnType<typeof setTimeout> | undefined;
-
-const reset = (): void => {
-    clickCount.value = 0;
-    resetTimer = undefined;
-};
-
-const registerClick = (): void => {
-    clickCount.value += 1;
-
-    if (clickCount.value === 1) {
-        resetTimer = setTimeout(reset, props.windowMs);
-    }
-
-    if (clickCount.value >= props.clicks) {
-        if (resetTimer !== undefined) {
-            clearTimeout(resetTimer);
-        }
-
-        reset();
-        emit('open');
-    }
-};
-
-onBeforeUnmount(() => {
-    if (resetTimer !== undefined) {
-        clearTimeout(resetTimer);
-    }
-});
+const registerClick = useKioskExitHotspot(props.clicks, props.windowMs, () =>
+    emit('open'),
+);
 </script>
 
 <template>

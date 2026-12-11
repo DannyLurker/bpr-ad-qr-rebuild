@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { useKioskExitDialog } from '@/composables/useKioskExitDialog';
 import { KeyRound } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -15,28 +14,9 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { exit as kioskExit } from '@/routes/kiosk';
 
 const isOpen = defineModel<boolean>('open', { default: false });
-
-const form = useForm({
-    email: '',
-    password: '',
-});
-
-const submitExitRequest = (): void => {
-    form.post(kioskExit.url(), {
-        preserveScroll: true,
-        onFinish: () => form.reset('password'),
-    });
-};
-
-watch(isOpen, (open) => {
-    if (!open) {
-        form.reset();
-        form.clearErrors();
-    }
-});
+const { form, submitExitRequest } = useKioskExitDialog(isOpen);
 </script>
 
 <template>
