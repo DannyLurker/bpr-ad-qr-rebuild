@@ -59,7 +59,7 @@ test('staff can reach back office pages but not the kiosk', function () {
 });
 
 test('lobby devices can reach the kiosk but not back office pages', function () {
-    $kiosk = User::factory()->lobbyDevice()->create();
+    $kiosk = actingAsLobbyDevice();
 
     actingAs($kiosk)
         ->get(route('kiosk.receipt-generator'))
@@ -123,7 +123,6 @@ test('inertia shares sanitized auth user and role metadata without sensitive fie
 test('all active roles can call the BFF contract ping', function () {
     $superAdmin = User::factory()->superAdmin()->create();
     $admin = User::factory()->admin()->create();
-    $kiosk = User::factory()->lobbyDevice()->create();
 
     actingAs($superAdmin)
         ->getJson(route('bff.contract-ping'))
@@ -132,6 +131,8 @@ test('all active roles can call the BFF contract ping', function () {
     actingAs($admin)
         ->getJson(route('bff.contract-ping'))
         ->assertOk();
+
+    $kiosk = actingAsLobbyDevice();
 
     actingAs($kiosk)
         ->getJson(route('bff.contract-ping'))
@@ -150,11 +151,11 @@ test('protected routes declare the required isolation middleware', function () {
         ->and($profile?->gatherMiddleware())
         ->toContain('auth', 'active', 'password.changed', 'role:super_admin,admin')
         ->and($kiosk?->gatherMiddleware())
-        ->toContain('auth', 'active', 'password.changed', 'role:lobby_device')
+        ->toContain('auth', 'active', 'password.changed', 'role:lobby_device', 'lobby.lock')
         ->and($forceChange?->gatherMiddleware())
-        ->toContain('auth', 'active')
+        ->toContain('auth', 'active', 'lobby.lock')
         ->and($forceChange?->gatherMiddleware())
         ->not->toContain('password.changed')
         ->and($contractPing?->gatherMiddleware())
-        ->toContain('auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'throttle:60,1');
+        ->toContain('auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'lobby.lock', 'throttle:60,1');
 });

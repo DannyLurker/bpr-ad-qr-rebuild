@@ -47,7 +47,7 @@ test('BFF master data lookup endpoints require auth, reject GET with 405, and at
 
     $cifRoute = Route::getRoutes()->getByName('bff.master-data.lookup-cif');
     $accountRoute = Route::getRoutes()->getByName('bff.master-data.lookup-account');
-    $requiredMiddleware = ['auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'throttle:60,1'];
+    $requiredMiddleware = ['auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'lobby.lock', 'throttle:60,1'];
 
     expect($cifRoute?->gatherMiddleware())->toContain(...$requiredMiddleware)
         ->and($accountRoute?->gatherMiddleware())->toContain(...$requiredMiddleware);
@@ -55,8 +55,7 @@ test('BFF master data lookup endpoints require auth, reject GET with 405, and at
 
 // covers: AC-5
 test('LookupCifRequest and LookupAccountRequest trim inputs and return 422 before role checks run', function () {
-    $kioskUser = User::factory()->lobbyDevice()->create();
-    actingAs($kioskUser);
+    $kioskUser = actingAsLobbyDevice();
 
     // Trimmed CIF succeeds and preserves leading zeros
     postJson(route('bff.master-data.lookup-cif'), ['cif' => '  000101  ', 'projection' => '   '])
@@ -119,8 +118,7 @@ test('LookupCifRequest and LookupAccountRequest trim inputs and return 422 befor
 
 // covers: AC-5, AC-6
 test('lobby_device receives pre_pin on lookup-cif, deposit_only on lookup-account, and 403 on unauthorized projections', function () {
-    $kioskUser = User::factory()->lobbyDevice()->create();
-    actingAs($kioskUser);
+    $kioskUser = actingAsLobbyDevice();
 
     config([
         'bpr.master_data.driver' => 'mock',
@@ -467,8 +465,7 @@ test('strict norek mismatches return 404 and failed or forbidden lookups never w
 
     expect(ActivityLog::query()->count())->toBe(0);
 
-    $kioskUser = User::factory()->lobbyDevice()->create();
-    actingAs($kioskUser);
+    $kioskUser = actingAsLobbyDevice();
 
     postJson(route('bff.master-data.lookup-cif'), [
         'cif' => '000101',
@@ -482,8 +479,7 @@ test('strict norek mismatches return 404 and failed or forbidden lookups never w
 
 // covers: AC-5
 test('master data lookup endpoints enforce the 60 requests per minute throttle', function () {
-    $kioskUser = User::factory()->lobbyDevice()->create();
-    actingAs($kioskUser);
+    $kioskUser = actingAsLobbyDevice();
 
     for ($attempt = 1; $attempt <= 60; $attempt++) {
         postJson(route('bff.master-data.lookup-cif'), ['cif' => '000101'])

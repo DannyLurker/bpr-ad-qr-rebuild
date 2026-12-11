@@ -2,6 +2,8 @@
 
 use App\Listeners\AuthActivityAuditListener;
 use App\Models\ActivityLog;
+use App\Models\LobbyDevice;
+use App\Models\LobbyDeviceSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -37,11 +39,12 @@ test('users flagged for a password change see the force change page', function (
 
 test('users without the flag are redirected to their role home', function () {
     $admin = User::factory()->admin()->create();
-    $kiosk = User::factory()->lobbyDevice()->create();
 
     actingAs($admin)
         ->get(route('password.force-change'))
         ->assertRedirect('/dashboard');
+
+    $kiosk = actingAsLobbyDevice();
 
     actingAs($kiosk)
         ->get(route('password.force-change'))
@@ -89,13 +92,30 @@ test('a forced password change rotates the password, clears the flag, and record
 test('a lobby device is returned to the kiosk after a forced password change', function () {
     $user = User::factory()->lobbyDevice()->mustChangePassword()->create();
 
-    actingAs($user)
-        ->put(route('password.force-change.update'), [
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
-        ])
+    actingAsLobbyDevice($user);
+
+    $device = LobbyDevice::query()->where('user_id', $user->id)->sole();
+    $previousSessionId = $device->active_session_id;
+
+    $response = put(route('password.force-change.update'), [
+        'password' => 'new-password',
+        'password_confirmation' => 'new-password',
+    ]);
+
+    $response
         ->assertSessionHasNoErrors()
         ->assertRedirect('/receipt-generator');
+
+    $device->refresh();
+
+    $openSession = LobbyDeviceSession::query()
+        ->where('lobby_device_id', $device->id)
+        ->whereNull('ended_at')
+        ->sole();
+
+    expect($device->active_session_id)->not->toBe($previousSessionId)
+        ->and($device->active_session_id)->toBe($openSession->session_id)
+        ->and($device->active_session_id)->toBe(session()->getId());
 });
 
 test('the temporary password cannot be reused', function () {

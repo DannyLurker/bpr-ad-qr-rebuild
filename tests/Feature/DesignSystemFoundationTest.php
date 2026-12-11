@@ -322,7 +322,7 @@ test('dashboard renders the Beranda component with the pinned readiness copy', f
 
 // Covers AC-5.
 test('kiosk page renders its own content while KioskLayout owns the chrome', function () {
-    $kiosk = User::factory()->lobbyDevice()->create();
+    $kiosk = actingAsLobbyDevice();
 
     actingAs($kiosk)
         ->get(route('kiosk.receipt-generator'))

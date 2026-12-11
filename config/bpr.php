@@ -22,7 +22,10 @@ return [
     ],
 
     'kiosk' => [
-        'heartbeat_interval' => env('HEARTBEAT_INTERVAL', 30)
+        'heartbeat_seconds' => (int) env('KIOSK_HEARTBEAT_SECONDS', 30),
+        'exit_clicks' => (int) env('KIOSK_EXIT_CLICKS', 3),
+        'exit_click_window_ms' => (int) env('KIOSK_EXIT_CLICK_WINDOW_MS', 2000),
+        'exit_rate_limit_per_minute' => (int) env('KIOSK_EXIT_RATE_LIMIT_PER_MINUTE', 5),
     ],
 
     /*

@@ -8,7 +8,6 @@ use App\Http\Middleware\AssignRequestId;
 use App\Models\ActivityLog;
 use App\Models\LobbyDevice;
 use App\Models\User;
-use BackedEnum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -102,41 +101,24 @@ final class KioskActivityLogger
         ?string $reason,
         string $description,
     ): ActivityLog {
-        $actorRole = $this->resolveRole($actor);
-
         $metadata = array_filter([
-            'request_id'  => AssignRequestId::resolve($request),
-            'role'        => $actorRole,
-            'device_id'   => $device?->getKey(),
+            'request_id' => AssignRequestId::resolve($request),
+            'role' => $actor?->role?->code?->value,
             'device_code' => $device?->device_code,
-            'reason'      => $reason,
+            'reason' => $reason,
             'description' => $description,
-        ], static fn(mixed $value): bool => $value !== null);
+        ], static fn (mixed $value): bool => $value !== null);
 
         return ActivityLog::query()->create([
-            'user_id'     => $actor?->getKey(),
-            'actor_role'  => $actorRole,
-            'action'      => $action,
+            'actor_user_id' => $actor?->getKey(),
+            'actor_role_id' => $actor?->role_id,
+            'lobby_device_id' => $device?->getKey(),
+            'action' => $action,
             'target_type' => 'lobby_device',
-            'target_id'   => $device !== null ? (string) $device->getKey() : null,
-            'ip_address'  => $request->ip(),
-            'user_agent'  => Str::limit((string) $request->userAgent(), 512, ''),
-            'metadata'    => $metadata,
+            'target_id' => $device !== null ? (string) $device->getKey() : null,
+            'ip_address' => $request->ip(),
+            'user_agent' => Str::limit((string) ($request->userAgent() ?? ''), 512, ''),
+            'metadata' => $metadata,
         ]);
-    }
-
-    private function resolveRole(?User $user): ?string
-    {
-        if (! $user instanceof User) {
-            return null;
-        }
-
-        $role = $user->getAttribute('role');
-
-        if ($role instanceof BackedEnum) {
-            return (string) $role->value;
-        }
-
-        return is_string($role) && $role !== '' ? $role : null;
     }
 }

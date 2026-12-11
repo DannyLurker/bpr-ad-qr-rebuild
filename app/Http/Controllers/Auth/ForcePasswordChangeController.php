@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\RoleCode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForcePasswordChangeRequest;
 use App\Http\Responses\RoleRedirectResolver;
 use App\Listeners\AuthActivityAuditListener;
+use App\Models\LobbyDevice;
 use App\Models\User;
 use App\Services\Auth\PasswordChangeAuditor;
+use App\Services\Kiosk\KioskSessionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -19,6 +22,7 @@ class ForcePasswordChangeController extends Controller
     public function __construct(
         private readonly RoleRedirectResolver $redirects,
         private readonly PasswordChangeAuditor $auditor,
+        private readonly KioskSessionService $kioskSessions,
     ) {}
 
     /**
@@ -63,6 +67,14 @@ class ForcePasswordChangeController extends Controller
         ]);
 
         $request->session()->regenerate();
+
+        if ($user->role?->code === RoleCode::LobbyDevice) {
+            $device = $user->lobbyDevice;
+
+            if ($device instanceof LobbyDevice) {
+                $this->kioskSessions->rotateSessionId($device, $request->session()->getId());
+            }
+        }
 
         $this->auditor->record(
             user: $user,

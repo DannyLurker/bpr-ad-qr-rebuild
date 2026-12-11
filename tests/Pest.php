@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\LobbyDevice;
+use App\Models\LobbyDeviceSession;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +50,30 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Authenticate a lobby device with a matching open session and lock.
+ */
+function actingAsLobbyDevice(?User $user = null): User
+{
+    $user ??= User::factory()->lobbyDevice()->create();
+
+    $device = $user->lobbyDevice()->first()
+        ?? LobbyDevice::factory()->for($user)->create();
+
+    $sessionId = session()->getId();
+
+    LobbyDeviceSession::factory()->for($device)->create([
+        'user_id' => $user->getKey(),
+        'session_id' => $sessionId,
+    ]);
+
+    $device->forceFill(['active_session_id' => $sessionId])->save();
+
+    test()->withCredentials();
+    test()->withCookie(config('session.cookie'), $sessionId);
+    test()->actingAs($user);
+
+    return $user;
 }

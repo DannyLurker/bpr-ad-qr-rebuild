@@ -16,7 +16,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin
     Route::inertia('qr-generator', 'qr/QrGenerator')->name('qr-generator');
 });
 
-Route::middleware(['auth', 'active'])->group(function (): void {
+Route::middleware(['auth', 'active', 'lobby.lock'])->group(function (): void {
     Route::get('password/force-change', [ForcePasswordChangeController::class, 'edit'])
         ->name('password.force-change');
 
@@ -25,14 +25,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->name('password.force-change.update');
 });
 
-Route::middleware(['auth', 'active', 'password.changed', 'role:lobby_device'])->group(function (): void {
+Route::middleware(['auth', 'active', 'password.changed', 'role:lobby_device', 'lobby.lock'])->group(function (): void {
     Route::inertia('receipt-generator', 'kiosk/ReceiptGenerator')
         ->name('kiosk.receipt-generator');
 });
 
 Route::prefix('bff')
     ->name('bff.')
-    ->middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'throttle:60,1'])
+    ->middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin,lobby_device', 'lobby.lock', 'throttle:60,1'])
     ->group(function (): void {
         Route::get('/contract-ping', ContractPingController::class)
             ->name('contract-ping');

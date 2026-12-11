@@ -86,6 +86,7 @@ test('QR generator page and BFF store route carry staff guards and render the In
             'active',
             'password.changed',
             'role:super_admin,admin,lobby_device',
+            'lobby.lock',
             'throttle:60,1',
             'role:super_admin,admin',
         );
@@ -361,8 +362,7 @@ test('guests and lobby devices cannot mint QR tokens while staff can', function 
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
 
-    $kiosk = User::factory()->lobbyDevice()->create();
-    actingAs($kiosk);
+    $kiosk = actingAsLobbyDevice();
 
     postJson(route('bff.qr-tokens.store'), ['cif' => '000655'])
         ->assertForbidden()
@@ -415,7 +415,8 @@ test('the PDF route is staff guarded and binds the token by code', function () {
         ->assertUnauthorized()
         ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
 
-    $kiosk = User::factory()->lobbyDevice()->create();
+    $kiosk = actingAsLobbyDevice();
+
     actingAs($kiosk)
         ->getJson(route('bff.qr-tokens.pdf', ['code' => $token->code]))
         ->assertForbidden()

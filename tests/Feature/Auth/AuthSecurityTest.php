@@ -3,6 +3,8 @@
 use App\Http\Middleware\EnsureUserRole;
 use App\Listeners\AuthActivityAuditListener;
 use App\Models\ActivityLog;
+use App\Models\LobbyDevice;
+use App\Models\LobbyDeviceSession;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -135,11 +137,22 @@ test('login rejects an account whose stored role code is invalid without a serve
 
 test('lobby device login redirects to the kiosk workspace', function () {
     $user = User::factory()->lobbyDevice()->create();
+    $device = LobbyDevice::factory()->for($user)->create();
 
     post(route('login.store'), [
         'email' => $user->email,
         'password' => 'password',
     ])->assertRedirect('/receipt-generator');
+
+    assertAuthenticatedAs($user);
+
+    $openSession = LobbyDeviceSession::query()
+        ->where('lobby_device_id', $device->id)
+        ->whereNull('ended_at')
+        ->sole();
+
+    expect($device->fresh()->active_session_id)->toBe($openSession->session_id)
+        ->and($openSession->session_id)->toBe(session()->getId());
 });
 
 test('staff login honors a compatible intended url and ignores a kiosk intended url', function () {
@@ -184,6 +197,7 @@ test('staff login ignores an intended url from a foreign host', function () {
 
 test('lobby device login ignores a staff intended url', function () {
     $user = User::factory()->lobbyDevice()->create();
+    LobbyDevice::factory()->for($user)->create();
 
     withSession(['url.intended' => 'http://localhost/dashboard'])
         ->post(route('login.store'), [

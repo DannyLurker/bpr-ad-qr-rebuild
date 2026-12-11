@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureLobbyDeviceSession;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureStaffOnlyFortifyAccess;
 use App\Http\Middleware\EnsureUserRole;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'active' => EnsureActiveUser::class,
+            'lobby.lock' => EnsureLobbyDeviceSession::class,
             'password.changed' => EnsurePasswordChanged::class,
             'role' => EnsureUserRole::class,
             'staff.fortify' => EnsureStaffOnlyFortifyAccess::class,

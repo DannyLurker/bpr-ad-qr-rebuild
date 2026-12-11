@@ -9,11 +9,9 @@ use App\Models\LobbyDeviceSession;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class KioskSessionService
 {
-
     public function __construct(private readonly KioskActivityLogger $activityLogger) {}
 
     public function start(
@@ -52,18 +50,19 @@ final class KioskSessionService
             $now = now();
 
             $session = LobbyDeviceSession::query()->create([
-                'lobby_device_id'  => $lockedDevice->id,
-                'session_id'       => $sessionId,
-                'ip_address'       => $ipAddress,
-                'user_agent'       => $userAgent !== null ? Str::limit($userAgent, 512, '') : null,
-                'started_at'       => $now,
+                'lobby_device_id' => $lockedDevice->id,
+                'user_id' => $actor->getKey(),
+                'session_id' => $sessionId,
+                'ip_address' => $ipAddress ?? '0.0.0.0',
+                'user_agent' => $userAgent !== null ? Str::limit($userAgent, 512, '') : null,
+                'started_at' => $now,
                 'last_activity_at' => $now,
             ]);
 
             $lockedDevice->forceFill([
                 'active_session_id' => $sessionId,
-                'last_seen_at'      => $now,
-                'last_ip_address'   => $ipAddress,
+                'last_seen_at' => $now,
+                'last_ip_address' => $ipAddress,
             ])->save();
 
             $this->activityLogger->sessionStarted($request, $actor, $lockedDevice);
@@ -71,6 +70,7 @@ final class KioskSessionService
             return $session;
         });
     }
+
     public function current(LobbyDevice $device, ?string $sessionId = null): ?LobbyDeviceSession
     {
         $currentDevice = LobbyDevice::withTrashed()->find($device->getKey());
@@ -92,6 +92,7 @@ final class KioskSessionService
             ->latest('started_at')
             ->first();
     }
+
     public function touch(
         LobbyDevice $device,
         string $sessionId,
@@ -122,6 +123,7 @@ final class KioskSessionService
 
         return $currentDeviceSession;
     }
+
     public function end(
         LobbyDevice $device,
         TerminationReason $reason,
@@ -156,9 +158,9 @@ final class KioskSessionService
 
             if ($openSession instanceof LobbyDeviceSession) {
                 $openSession->forceFill([
-                    'ended_at'           => now(),
+                    'ended_at' => now(),
                     'termination_reason' => $reason,
-                    'terminated_by'      => $terminatedBy?->getKey(),
+                    'terminated_by' => $terminatedBy?->getKey(),
                 ])->save();
             }
 
@@ -194,13 +196,13 @@ final class KioskSessionService
             $now = now();
 
             $openSession->forceFill([
-                'session_id'       => $newSessionId,
+                'session_id' => $newSessionId,
                 'last_activity_at' => $now,
             ])->save();
 
             $lockedDevice->forceFill([
                 'active_session_id' => $newSessionId,
-                'last_seen_at'      => $now,
+                'last_seen_at' => $now,
             ])->save();
         });
     }

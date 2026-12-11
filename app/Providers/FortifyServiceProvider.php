@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Enums\RoleCode;
+use App\Exceptions\KioskLoginRejectedException;
 use App\Listeners\AuthActivityAuditListener;
 use App\Models\User;
+use App\Services\Kiosk\KioskLoginGate;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -12,6 +15,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Fortify;
 
@@ -72,14 +76,52 @@ class FortifyServiceProvider extends ServiceProvider
                 return $this->rejectLogin($request, 'invalid_credentials', $user, $email);
             }
 
+            if ($user->role->code === RoleCode::LobbyDevice) {
+                $request->merge(['remember' => false]);
+
+                $this->ensureKioskLoginAllowed($request, $user);
+            }
+
             return $user;
         });
+    }
+
+    /**
+     * Reject a kiosk login whose device is missing, inactive, or already locked.
+     *
+     * @throws ValidationException
+     */
+    private function ensureKioskLoginAllowed(Request $request, User $user): void
+    {
+        try {
+            app(KioskLoginGate::class)->ensureCanLogin($request, $user);
+        } catch (KioskLoginRejectedException $exception) {
+            $this->recordFailureContext($request, $exception->reason, $user, $user->email);
+
+            event(new Failed(config('fortify.guard', 'web'), $user, [
+                Fortify::username() => $user->email,
+            ]));
+
+            throw ValidationException::withMessages([
+                Fortify::username() => [$exception->getMessage()],
+            ]);
+        }
     }
 
     /**
      * Record why a login failed for the audit listener, without the password.
      */
     private function rejectLogin(Request $request, string $reason, ?User $user, string $email): null
+    {
+        $this->recordFailureContext($request, $reason, $user, $email);
+
+        return null;
+    }
+
+    /**
+     * Mirror the failure context onto the request instance the listeners can see.
+     */
+    private function recordFailureContext(Request $request, string $reason, ?User $user, string $email): void
     {
         // Fortify hands the callback a cloned form request, so mirror the
         // failure context onto the request instance the listeners can see.
@@ -94,8 +136,6 @@ class FortifyServiceProvider extends ServiceProvider
             $target->attributes->set(AuthActivityAuditListener::FAILURE_USER_ID_ATTRIBUTE, $user?->id);
             $target->attributes->set(AuthActivityAuditListener::FAILURE_EMAIL_ATTRIBUTE, $email);
         }
-
-        return null;
     }
 
     /**

@@ -38,6 +38,8 @@ class AuthActivityAuditListener
         'inactive_account',
         'deleted_account',
         'unknown_user',
+        'device_locked',
+        'device_inactive',
     ];
 
     /**
