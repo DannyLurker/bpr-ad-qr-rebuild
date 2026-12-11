@@ -259,7 +259,88 @@ const renderSsr = async (
 
 const originalDocument = globalThis.document;
 
+type MockDocument = {
+    fullscreenElement: object | null;
+    fullscreenEnabled: boolean;
+    documentElement: {
+        requestFullscreen?: ReturnType<typeof vi.fn>;
+    };
+    addEventListener: ReturnType<typeof vi.fn>;
+    removeEventListener: ReturnType<typeof vi.fn>;
+};
+
+const installMockDocument = ({
+    fullscreenEnabled = true,
+    requestFullscreen,
+}: {
+    fullscreenEnabled?: boolean;
+    requestFullscreen?: ((document: MockDocument) => Promise<void>) | null;
+} = {}) => {
+    const listeners = new Map<string, EventListener>();
+    const mockDocument: MockDocument = {
+        fullscreenElement: null,
+        fullscreenEnabled,
+        documentElement: {},
+        addEventListener: vi.fn((name: string, listener: EventListener) => {
+            listeners.set(name, listener);
+        }),
+        removeEventListener: vi.fn((name: string) => {
+            listeners.delete(name);
+        }),
+    };
+
+    if (requestFullscreen !== null) {
+        mockDocument.documentElement.requestFullscreen = vi.fn(() =>
+            (requestFullscreen ?? (async () => {}))(mockDocument),
+        );
+    }
+
+    Object.defineProperty(globalThis, 'document', {
+        value: mockDocument,
+        configurable: true,
+        writable: true,
+    });
+
+    return { listeners, mockDocument };
+};
+
+const mountFullscreen = () => {
+    let fullscreen: ReturnType<typeof useKioskFullscreen> | undefined;
+    const Harness = defineComponent({
+        setup() {
+            fullscreen = useKioskFullscreen();
+
+            return () => h('div');
+        },
+    });
+    const mounted = mount(Harness);
+
+    if (!fullscreen) {
+        throw new Error('useKioskFullscreen did not initialize');
+    }
+
+    return { fullscreen, mounted };
+};
+
+const elementText = (html: string, tag: string, id: string): string | null => {
+    const match = html.match(
+        new RegExp(`<${tag}[^>]*id="${id}"[^>]*>([\\s\\S]*?)</${tag}>`),
+    );
+
+    return match
+        ? match[1]
+              .replace(/<[^>]+>/g, '')
+              .replace(/\s+/g, ' ')
+              .trim()
+        : null;
+};
+
 describe('kiosk fullscreen gate', () => {
+    const supportedCopy =
+        'Untuk menjaga kenyamanan dan keamanan layanan, aktifkan layar penuh sebelum menggunakan terminal.';
+    const unsupportedCopy =
+        'Browser ini tidak mendukung mode layar penuh. Silakan hubungi petugas untuk melanjutkan layanan.';
+
     afterEach(() => {
         if (originalDocument === undefined) {
             Reflect.deleteProperty(globalThis, 'document');
@@ -272,60 +353,81 @@ describe('kiosk fullscreen gate', () => {
         }
     });
 
-    it('tracks fullscreen changes and requests fullscreen on activation', async () => {
-        const listeners = new Map<string, EventListener>();
-        const mockDocument = {
-            fullscreenElement: null as object | null,
-            fullscreenEnabled: true,
-            documentElement: {
-                requestFullscreen: vi.fn(async () => {
-                    mockDocument.fullscreenElement =
-                        mockDocument.documentElement;
-                }),
-            },
-            addEventListener: vi.fn((name: string, listener: EventListener) => {
-                listeners.set(name, listener);
-            }),
-            removeEventListener: vi.fn((name: string) => {
-                listeners.delete(name);
-            }),
-        };
-        Object.defineProperty(globalThis, 'document', {
-            value: mockDocument,
-            configurable: true,
-            writable: true,
-        });
-
-        let fullscreen: ReturnType<typeof useKioskFullscreen>;
-        const Harness = defineComponent({
-            setup() {
-                fullscreen = useKioskFullscreen();
-
-                return () => h('div');
+    it('tracks fullscreen changes and requests fullscreen on activation (AC-4)', async () => {
+        const { listeners, mockDocument } = installMockDocument({
+            requestFullscreen: async (document) => {
+                document.fullscreenElement = document.documentElement;
             },
         });
-        const mounted = mount(Harness);
+        const { fullscreen, mounted } = mountFullscreen();
 
-        expect(fullscreen!.isSupported.value).toBe(true);
-        expect(fullscreen!.isFullscreen.value).toBe(false);
+        expect(fullscreen.isSupported.value).toBe(true);
+        expect(fullscreen.isFullscreen.value).toBe(false);
 
-        await fullscreen!.enterFullscreen();
+        await fullscreen.enterFullscreen();
         listeners.get('fullscreenchange')?.(new Event('fullscreenchange'));
 
         expect(
             mockDocument.documentElement.requestFullscreen,
         ).toHaveBeenCalledOnce();
-        expect(fullscreen!.isFullscreen.value).toBe(true);
+        expect(fullscreen.isFullscreen.value).toBe(true);
 
         mockDocument.fullscreenElement = null;
         listeners.get('fullscreenchange')?.(new Event('fullscreenchange'));
 
-        expect(fullscreen!.isFullscreen.value).toBe(false);
+        expect(fullscreen.isFullscreen.value).toBe(false);
         mounted.unmount();
         expect(mockDocument.removeEventListener).toHaveBeenCalledOnce();
     });
 
-    it('renders supported and unsupported fullscreen gate states', async () => {
+    it('reports an unsupported browser when fullscreen is disabled (AC-4)', async () => {
+        const { mockDocument } = installMockDocument({
+            fullscreenEnabled: false,
+        });
+        const { fullscreen, mounted } = mountFullscreen();
+
+        expect(fullscreen.isSupported.value).toBe(false);
+        await fullscreen.enterFullscreen();
+
+        expect(
+            mockDocument.documentElement.requestFullscreen,
+        ).not.toHaveBeenCalled();
+        expect(fullscreen.activationError.value).toBeNull();
+        mounted.unmount();
+    });
+
+    it('reports an unsupported browser when the Fullscreen API is missing (AC-4)', async () => {
+        const { mockDocument } = installMockDocument({
+            requestFullscreen: null,
+        });
+        const { fullscreen, mounted } = mountFullscreen();
+
+        expect(fullscreen.isSupported.value).toBe(false);
+        expect('requestFullscreen' in mockDocument.documentElement).toBe(false);
+
+        await fullscreen.enterFullscreen();
+
+        expect(fullscreen.activationError.value).toBeNull();
+        mounted.unmount();
+    });
+
+    it('shows the Indonesian error when the browser rejects fullscreen (AC-4)', async () => {
+        installMockDocument({
+            requestFullscreen: async () => {
+                throw new Error('fullscreen denied');
+            },
+        });
+        const { fullscreen, mounted } = mountFullscreen();
+
+        await fullscreen.enterFullscreen();
+
+        expect(fullscreen.activationError.value).toBe(
+            'Layar penuh tidak dapat diaktifkan. Silakan coba kembali.',
+        );
+        mounted.unmount();
+    });
+
+    it('renders the exact supported and unsupported gate copy (AC-4)', async () => {
         const unsupported = await renderSsr(KioskFullscreenGate, {
             isSupported: false,
             activationError: null,
@@ -335,10 +437,47 @@ describe('kiosk fullscreen gate', () => {
             activationError: 'Layar penuh gagal diaktifkan.',
         });
 
-        expect(unsupported).toContain('Layar Penuh Tidak Tersedia');
+        expect(elementText(supported, 'h1', 'kiosk-fullscreen-title')).toBe(
+            'Aktifkan Layar Penuh',
+        );
+        expect(
+            elementText(supported, 'p', 'kiosk-fullscreen-description'),
+        ).toBe(supportedCopy);
+        expect(elementText(unsupported, 'h1', 'kiosk-fullscreen-title')).toBe(
+            'Layar Penuh Tidak Tersedia',
+        );
+        expect(
+            elementText(unsupported, 'p', 'kiosk-fullscreen-description'),
+        ).toBe(unsupportedCopy);
+
+        expect(supported).not.toContain('Layar Penuh Tidak Tersedia');
+        expect(supported).not.toContain(unsupportedCopy);
+        expect(unsupported).not.toContain(supportedCopy);
         expect(unsupported).not.toContain('Aktifkan Layar Penuh</button>');
-        expect(supported).toContain('Aktifkan Layar Penuh');
+
+        expect(supported).toContain('role="alert"');
         expect(supported).toContain('Layar penuh gagal diaktifkan.');
+    });
+
+    it('announces the gate as a labelled modal dialog (AC-4)', async () => {
+        const html = await renderSsr(KioskFullscreenGate, {
+            isSupported: true,
+            activationError: null,
+        });
+
+        expect(html).toContain('role="dialog"');
+        expect(html).toContain('aria-modal="true"');
+        expect(html).toContain('aria-labelledby="kiosk-fullscreen-title"');
+        expect(html).toContain(
+            'aria-describedby="kiosk-fullscreen-description"',
+        );
+
+        expect(elementText(html, 'h1', 'kiosk-fullscreen-title')).toBe(
+            'Aktifkan Layar Penuh',
+        );
+        expect(elementText(html, 'p', 'kiosk-fullscreen-description')).toBe(
+            supportedCopy,
+        );
     });
 });
 

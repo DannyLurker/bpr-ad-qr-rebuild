@@ -2,6 +2,41 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] - 2026-12-11
+
+### Added
+
+- Single active kiosk session per lobby device: a `lobby_device` login writes one open `lobby_device_sessions` row and stores the Laravel session id in `lobby_devices.active_session_id`, while a second login on the same device is rejected with a specific Indonesian message and a `kiosk.login_rejected_active` audit row. A missing or inactive device is rejected with its own Indonesian message and `kiosk.login_rejected_inactive` (see spec 0009).
+- Request guard `EnsureLobbyDeviceSession` (alias `lobby.lock`) on the kiosk page, forced password change, admin exit, heartbeat, and `/bff/*` routes. A session id mismatch returns `302 /login` for web requests and `401 UNAUTHENTICATED` for BFF requests, logs `kiosk.session_revoked`, and leaves the valid lock untouched. An inactive or soft deleted device ends its open session with reason `system` and clears the lock.
+- `POST /bff/lobby-device/heartbeat` returns `status`, `server_time`, and `last_activity_at`, and refreshes the session and device activity timestamps every 30 seconds. The heartbeat never extends or expires the lock. A `401` response shows the blocking `Sesi Kios Berakhir` overlay with a `Masuk Kembali` action back to `/login`.
+- Full screen gate in the shared kiosk shell: `Aktifkan Layar Penuh` blocks the kiosk on first load, the page content stays inert and unusable while full screen is off, the overlay returns whenever full screen is exited, and a browser without the Fullscreen API shows an Indonesian notice.
+- Hidden three click exit: an invisible 56px area at the bottom left opens `Keluar dari Kios` when clicked three times within two seconds. Active `admin` or `super_admin` credentials end the current session with reason `kiosk_exit_modal`, clear the lock, write `kiosk.exit_authorized`, invalidate the kiosk session, regenerate the CSRF token, and redirect to `/login` with an Indonesian flash message. Invalid, inactive, or non staff credentials return `422`, write `kiosk.exit_rejected`, and leave the kiosk running. Exit attempts are limited to 5 per minute per IP.
+- Six kiosk audit actions join the existing auth trail: `kiosk.session_started`, `kiosk.login_rejected_active`, `kiosk.login_rejected_inactive`, `kiosk.session_revoked`, `kiosk.exit_authorized`, and `kiosk.exit_rejected`. Metadata stays minimal and no secret is logged.
+- `KIOSK_HEARTBEAT_SECONDS`, `KIOSK_EXIT_CLICKS`, `KIOSK_EXIT_CLICK_WINDOW_MS`, and `KIOSK_EXIT_RATE_LIMIT_PER_MINUTE` under `bpr.kiosk`, with defaults `30`, `3`, `2000`, and `5`, documented in both env examples.
+- OpenAPI contract, generated TypeScript definitions, and Wayfinder helpers for the heartbeat endpoint, plus `kiosk.heartbeat_seconds`, `kiosk.exit_clicks`, and `kiosk.exit_click_window_ms` Inertia props shared with `lobby_device` accounts only.
+
+### Changed
+
+- `KioskLayout` now owns the full screen gate, ended session overlay, exit hotspot, and exit modal. The temporary `Keluar` logout button is removed, and every `kiosk/*` page inherits the guard.
+- Lobby devices can no longer log out after their password is set: `POST /logout` returns `403` and the shell renders no logout control. While `must_change_password` is true, self logout stays available on `/password/force-change` and ends the open session with reason `system`.
+- A forced password change rotates the stored session id after `session()->regenerate()`, so the kiosk keeps working without a lock mismatch.
+- Lobby device logins never use a remember cookie.
+
+### Security
+
+- One active session per lobby device, checked at login and on every request, with no time based expiry.
+- The admin exit verifies credentials in place and never creates a staff session. Accounts with two factor may authorize with password only, a deliberate tradeoff for the physically controlled LAN.
+- Audit metadata stays minimal: role, device code or id, reason, request id, and description. No password, PIN, recovery code, two factor secret, or session id is logged or returned.
+- Full screen is a deterrent against casual navigation, not a security boundary. The session lock and the credential gated exit are the real controls.
+
+### Upgrade notes
+
+- No new database migrations, tables, columns, or dependencies. The feature uses the existing `lobby_devices` and `lobby_device_sessions` columns from v0.2.0.
+- Add the four `KIOSK_*` keys to existing environment files or keep the defaults, then run `php artisan optimize:clear`.
+- Rebuild frontend assets with `pnpm run build` so the new kiosk components and shared kiosk props compile.
+- Run `composer ci:check` and `pnpm run check` before deploying. The suite reports 248 Pest tests with 4388 assertions and 55 Vitest tests passing.
+- Until feature 14 ships remote session termination, a kiosk that crashes after its browser session is gone can only be unlocked with a database update.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
