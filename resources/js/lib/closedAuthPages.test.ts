@@ -32,12 +32,17 @@ describe('closed authentication page contracts', () => {
     });
 
     it('owns kiosk chrome only in KioskLayout', () => {
-        expect(kioskLayoutSource).toContain('data-test="kiosk-logout-button"');
-        expect(kioskLayoutSource).toContain('TODO(feature-9)');
-        expect(kioskLayoutSource).toContain('router.flushAll()');
-        expect(kioskLayoutSource).toContain('min-h-14 min-w-14');
+        expect(kioskLayoutSource).toContain('KioskFullscreenGate');
+        expect(kioskLayoutSource).toContain('KioskSessionEndedOverlay');
+        expect(kioskLayoutSource).toContain('KioskExitHotspot');
+        expect(kioskLayoutSource).toContain('KioskExitDialog');
+        expect(kioskLayoutSource).toContain('useKioskHeartbeat');
+        expect(kioskLayoutSource).toContain(
+            ':inert="!isFullscreen || sessionEnded"',
+        );
         expect(kioskLayoutSource).toContain('id="status"');
         expect(kioskLayoutSource).toContain('pointer-events-none');
+        expect(kioskLayoutSource).not.toContain('kiosk-logout-button');
         expect(kioskLayoutSource).not.toContain('AppLayout');
         expect(kioskLayoutSource).not.toContain('AppSidebar');
         expect(kioskLayoutSource).not.toContain('UserMenuContent');

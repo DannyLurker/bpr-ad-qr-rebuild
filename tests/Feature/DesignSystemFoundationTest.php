@@ -328,7 +328,11 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
         ->get(route('kiosk.receipt-generator'))
         ->assertOk()
         ->assertInertia(
-            fn (Assert $page) => $page->component('kiosk/ReceiptGenerator'),
+            fn (Assert $page) => $page
+                ->component('kiosk/ReceiptGenerator')
+                ->where('kiosk.heartbeat_seconds', config('bpr.kiosk.heartbeat_seconds'))
+                ->where('kiosk.exit_clicks', config('bpr.kiosk.exit_clicks'))
+                ->where('kiosk.exit_click_window_ms', config('bpr.kiosk.exit_click_window_ms')),
         );
 
     $receiptGeneratorVue = File::get(resource_path('js/pages/kiosk/ReceiptGenerator.vue'));
@@ -347,18 +351,17 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
 
     expect($kioskLayoutVue)
         ->toContain('AppLogo')
-        ->toContain('data-test="kiosk-logout-button"')
-        ->toContain('TODO(feature-9)')
-        ->toContain('router.flushAll()')
-        ->toContain('method="post"')
-        ->toContain('min-h-14 min-w-14')
+        ->toContain('KioskFullscreenGate')
+        ->toContain('KioskSessionEndedOverlay')
+        ->toContain('KioskExitHotspot')
+        ->toContain('KioskExitDialog')
+        ->toContain('useKioskHeartbeat')
+        ->toContain(':inert="!isFullscreen || sessionEnded"')
         ->toContain('id="status"')
-        ->toContain('aria-live="polite"')
         ->toContain('pointer-events-none')
-        ->toContain('bottom-4 left-4 z-40')
+        ->toContain('bottom-0 left-0 z-40')
         ->toContain('Terminal layanan nasabah');
     expect($kioskLayoutVue)
-        ->toMatch('/<div\s+id="status"[^>]*\/>/s')
         ->toMatch('/<header\b[^>]*select-none/')
         ->toMatch('/<footer\b[^>]*select-none/');
     expect($kioskLayoutVue)->not->toMatch('/<main\b[^>]*select-none/');

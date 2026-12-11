@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\RoleCode;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -48,6 +49,11 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $this->serializeAuthUser($user),
             ],
+            'kiosk' => $user instanceof User && $user->role?->code === RoleCode::LobbyDevice ? [
+                'heartbeat_seconds' => (int) config('bpr.kiosk.heartbeat_seconds'),
+                'exit_clicks' => (int) config('bpr.kiosk.exit_clicks'),
+                'exit_click_window_ms' => (int) config('bpr.kiosk.exit_click_window_ms'),
+            ] : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
