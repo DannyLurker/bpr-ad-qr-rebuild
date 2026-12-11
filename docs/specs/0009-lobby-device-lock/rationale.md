@@ -28,11 +28,11 @@ Add a dedicated table or a cache entry keyed by device id and session id.
 
 ### Duplicate login: reject the second login (chosen)
 
-A valid `lobby_device` login is rejected when the device already has a fresh open session. The message names the conflict, no session row is written, and the existing kiosk keeps working.
+A valid `lobby_device` login is rejected when the device already has an open session. The message names the conflict, no session row is written, and the existing kiosk keeps working.
 
 **Pros**: Matches the scope requirement that duplicate logins are rejected. It never kicks a terminal that is in the middle of serving a customer, and the rejection is audited so staff can see who tried.
 
-**Cons**: A terminal that crashed or lost power leaves a fresh lock, and the operator has to wait for the stale threshold or end the session remotely in feature 14.
+**Cons**: A terminal that crashed or lost power leaves an open lock, and the operator has to end the session remotely in feature 14, or through the Admin exit when the kiosk is still signed in.
 
 ### Duplicate login: last login wins
 
@@ -42,21 +42,21 @@ End the old session and let every new login take over.
 
 **Cons**: It silently kicks a working terminal, which is exactly the shared credential problem this feature is meant to close. Rejected.
 
-### Stale recovery: heartbeat with a five minute threshold (chosen)
+### Recovery: explicit end only (chosen)
 
-The kiosk shell posts a heartbeat every 30 seconds. A session whose last heartbeat is older than 300 seconds is stale, and the next login closes it as `expired`, clears the lock, logs the reclaim, and starts fresh.
+The kiosk never ends an open session by age. A duplicate login is rejected while an open row exists, and the session ends only through the hidden Admin exit, the forced change self logout, or the remote termination in feature 14.
 
-**Pros**: A crashed kiosk or a closed browser recovers in five minutes without a back office trip, while a live terminal keeps its lock because the heartbeat refreshes it. The thresholds are configuration, so operations can tune them after the first week.
+**Pros**: No clock and no heartbeat threshold can decide that a live terminal has lost its lock. A slow network or a paused browser tab cannot hand the session to a second terminal, and the rule is one sentence to operate.
 
-**Cons**: The kiosk now depends on a working network and a running tab. A network outage longer than five minutes lets a second login reclaim the session, and the original terminal sees the ended notice on its next heartbeat.
+**Cons**: A terminal that crashes or closes its browser leaves the account locked until staff end the session remotely in feature 14. Until that feature ships, the interim recovery is a database update. A time based expiry was considered and rejected because a network outage could hand a live session to a second terminal.
 
-### Stale recovery: rely on the Laravel session lifetime
+### Recovery: rely on the Laravel session lifetime (rejected)
 
-Treat an open row as stale only when `session.lifetime` has passed.
+End an open row only when `session.lifetime` has passed.
 
 **Pros**: No heartbeat endpoint and no client timer.
 
-**Cons**: The configured lifetime is nine hours for a staff work day. A crashed kiosk would block its account until the next day, and a live kiosk would be reclaimable while still in use. Rejected.
+**Cons**: The configured lifetime is nine hours for a staff work day. A crashed kiosk would block its account until the next day, and a live kiosk would be ended while still in use. Rejected.
 
 ### Exit transport: an Inertia web route (chosen)
 
@@ -132,6 +132,6 @@ Reject `POST /logout` for every lobby device, including the forced change page.
 
 ## Rationale
 
-Option 1 wins because it uses the schema spec `0002` already built, enforces the lock at login and on every request, and recovers a dead terminal automatically without weakening a live one. The Laravel session id is the one key both the server and the client session already share, so the comparison is exact and needs no token of its own.
+Option 1 wins because it uses the schema spec `0002` already built, enforces the lock at login and on every request, and never ends a live session behind the operator's back. The Laravel session id is the one key both the server and the client session already share, so the comparison is exact and needs no token of its own.
 
-Rejecting a duplicate login protects the terminal that is serving a customer, which is the behavior the scope asked for. The heartbeat and the five minute threshold turn a crash into a short wait instead of a lost day. The web exit route keeps logout, CSRF rotation, and the redirect in the layer that already owns them, while the BFF carries only the heartbeat, which is a pure JSON read. The password only Admin gate is a deliberate LAN tradeoff with a small blast radius, and the full screen gate is honest about what a browser can enforce. The result is one lock, one recovery path, and one staff exit, with every transition audited and no secret written to the log.
+Rejecting a duplicate login protects the terminal that is serving a customer, which is the behavior the scope asked for. Without a time based expiry, a crash needs a deliberate end, which keeps the decision with staff instead of a timer; feature 14 provides the remote path. The web exit route keeps logout, CSRF rotation, and the redirect in the layer that already owns them, while the BFF carries only the heartbeat, which is a pure JSON read. The password only Admin gate is a deliberate LAN tradeoff with a small blast radius, and the full screen gate is honest about what a browser can enforce. The result is one lock, one recovery path, and one staff exit, with every transition audited and no secret written to the log.

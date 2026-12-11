@@ -21,6 +21,10 @@ return [
         'dev_samples' => (bool) env('SEED_DEV_SAMPLES', false),
     ],
 
+    'kiosk' => [
+        'heartbeat_interval' => env('HEARTBEAT_INTERVAL', 30)
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Bank Master Data BFF Bridge
