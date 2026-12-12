@@ -242,6 +242,208 @@ paths:
                     $ref: '#/components/responses/BadGatewayError'
                 '504':
                     $ref: '#/components/responses/GatewayTimeoutError'
+    /bff/kiosk/entry:
+        post:
+            operationId: kioskEntry
+            summary: Resolve a kiosk QR token into a pending PIN step
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            { $ref: '#/components/schemas/KioskEntryRequest' }
+            responses:
+                '200':
+                    description: Entry resolved without exposing customer identifiers or balances
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskEntryData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '404': { $ref: '#/components/responses/NotFoundError' }
+                '409': { $ref: '#/components/responses/KioskConflictError' }
+                '422': { $ref: '#/components/responses/KioskValidationError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
+                '502': { $ref: '#/components/responses/BadGatewayError' }
+                '504': { $ref: '#/components/responses/GatewayTimeoutError' }
+    /bff/kiosk/pin:
+        post:
+            operationId: kioskVerifyPin
+            summary: Verify the pending customer PIN
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema: { $ref: '#/components/schemas/KioskPinRequest' }
+            responses:
+                '200':
+                    description: PIN accepted or temporary PIN change required
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskPinData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '409': { $ref: '#/components/responses/KioskConflictError' }
+                '422': { $ref: '#/components/responses/KioskValidationError' }
+                '423': { $ref: '#/components/responses/KioskLockedError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
+                '502': { $ref: '#/components/responses/BadGatewayError' }
+                '504': { $ref: '#/components/responses/GatewayTimeoutError' }
+    /bff/kiosk/pin/change:
+        post:
+            operationId: kioskChangePin
+            summary: Replace the verified temporary PIN
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            {
+                                $ref: '#/components/schemas/KioskPinChangeRequest',
+                            }
+            responses:
+                '200':
+                    description: PIN updated and kiosk projection returned when available
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskCustomerData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '409': { $ref: '#/components/responses/KioskConflictError' }
+                '422': { $ref: '#/components/responses/KioskValidationError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
+                '502': { $ref: '#/components/responses/BadGatewayError' }
+                '504': { $ref: '#/components/responses/GatewayTimeoutError' }
+    /bff/kiosk/customer:
+        get:
+            operationId: kioskCustomer
+            summary: Restore the verified server side customer projection
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            responses:
+                '200':
+                    description: Verified projection restored from the customer session
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskCustomerData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '409': { $ref: '#/components/responses/KioskConflictError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
+                '502': { $ref: '#/components/responses/BadGatewayError' }
+                '504': { $ref: '#/components/responses/GatewayTimeoutError' }
+    /bff/kiosk/transaction:
+        post:
+            operationId: kioskSelectTransaction
+            summary: Select a transaction from the verified kiosk summary
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            {
+                                $ref: '#/components/schemas/KioskTransactionRequest',
+                            }
+            responses:
+                '200':
+                    description: Transaction placeholder step selected
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskTransactionData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '409': { $ref: '#/components/responses/KioskConflictError' }
+                '422': { $ref: '#/components/responses/KioskValidationError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
+    /bff/kiosk/reset:
+        post:
+            operationId: kioskReset
+            summary: Clear customer state and return to kiosk entry
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            responses:
+                '200':
+                    description: Customer state cleared, including when already idle
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskResetData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
     /bff/qr-tokens:
         post:
             operationId: storeQrToken
@@ -585,6 +787,60 @@ components:
                             details: null
                         meta:
                             request_id: 550e8400-e29b-41d4-a716-446655440000
+        ConflictError:
+            description: Kiosk request is out of sequence or the customer state conflicts with the request.
+            headers:
+                X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+                Cache-Control:
+                    { $ref: '#/components/headers/CacheControlNoStore' }
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/ApiErrorEnvelope' }
+        KioskSessionExpiredError:
+            description: Customer kiosk state expired and was cleared.
+            headers:
+                X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+                Cache-Control:
+                    { $ref: '#/components/headers/CacheControlNoStore' }
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/ApiErrorEnvelope' }
+        LockedError:
+            description: Customer PIN is locked temporarily.
+            headers:
+                X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+                Cache-Control:
+                    { $ref: '#/components/headers/CacheControlNoStore' }
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/ApiErrorEnvelope' }
+        KioskConflictError:
+            description: Customer state expired or the kiosk request is out of sequence.
+            headers:
+                X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+                Cache-Control:
+                    { $ref: '#/components/headers/CacheControlNoStore' }
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/KioskErrorEnvelope' }
+        KioskValidationError:
+            description: Kiosk entry or PIN payload failed validation, or a PIN attempt was incorrect.
+            headers:
+                X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+                Cache-Control:
+                    { $ref: '#/components/headers/CacheControlNoStore' }
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/KioskErrorEnvelope' }
+        KioskLockedError:
+            description: Customer PIN is locked temporarily, with a retry window.
+            headers:
+                X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+                Cache-Control:
+                    { $ref: '#/components/headers/CacheControlNoStore' }
+            content:
+                application/json:
+                    schema: { $ref: '#/components/schemas/KioskErrorEnvelope' }
         InternalServerError:
             description: Unexpected server failure. The internal cause is logged and never returned to the caller.
             headers:
@@ -733,6 +989,187 @@ components:
                 timestamp:
                     type: string
                     format: date-time
+        KioskEntryRequest:
+            type: object
+            additionalProperties: false
+            required: [entry_type, value]
+            properties:
+                entry_type:
+                    type: string
+                    enum: [qr, account_number]
+                value:
+                    type: string
+                    maxLength: 512
+                    description: Printed QR URL, bare token, scanned text, or account number. Never a CIF.
+        KioskPinRequest:
+            type: object
+            additionalProperties: false
+            required: [pin]
+            properties:
+                pin: { type: string, pattern: '^\d{6}$' }
+        KioskPinChangeRequest:
+            type: object
+            additionalProperties: false
+            required: [pin, pin_confirmation]
+            properties:
+                pin: { type: string, pattern: '^\d{6}$' }
+                pin_confirmation: { type: string, pattern: '^\d{6}$' }
+        KioskTransactionRequest:
+            type: object
+            additionalProperties: false
+            required: [transaction_type]
+            properties:
+                transaction_type:
+                    { $ref: '#/components/schemas/MasterDataTransactionType' }
+        KioskEntryData:
+            oneOf:
+                - type: object
+                  additionalProperties: false
+                  required:
+                      [
+                          step,
+                          masked_name,
+                          account_count,
+                          last_activity_at,
+                          idle_timeout_seconds,
+                      ]
+                  properties:
+                      step: { type: string, const: pin }
+                      masked_name: { type: string }
+                      account_count: { type: integer, minimum: 0 }
+                      last_activity_at: { type: integer }
+                      idle_timeout_seconds: { type: integer }
+                - type: object
+                  additionalProperties: false
+                  required:
+                      [
+                          step,
+                          matched_norek,
+                          kdunit,
+                          produk,
+                          produk_label,
+                          masked_name,
+                          allowed_transactions,
+                          last_activity_at,
+                          idle_timeout_seconds,
+                      ]
+                  properties:
+                      step: { type: string, const: deposit_only }
+                      matched_norek: { type: string }
+                      kdunit: { type: string }
+                      produk: { type: string }
+                      produk_label: { type: string }
+                      masked_name: { type: string }
+                      allowed_transactions:
+                          type: array
+                          items: { type: string, const: deposit }
+                      last_activity_at: { type: integer }
+                      idle_timeout_seconds: { type: integer }
+        KioskPinChangeData:
+            type: object
+            additionalProperties: false
+            required: [step, last_activity_at, idle_timeout_seconds]
+            properties:
+                step: { type: string, const: pin_change }
+                last_activity_at: { type: integer }
+                idle_timeout_seconds: { type: integer }
+        KioskCustomerData:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    step,
+                    customer,
+                    availability,
+                    last_activity_at,
+                    idle_timeout_seconds,
+                ]
+            properties:
+                step: { type: string, enum: [verified, transaction_form] }
+                customer:
+                    oneOf:
+                        - $ref: '#/components/schemas/MasterDataFullData'
+                        - type: 'null'
+                availability:
+                    type: string
+                    enum: [available, unavailable]
+                last_activity_at: { type: integer }
+                idle_timeout_seconds: { type: integer }
+        KioskPinData:
+            oneOf:
+                - $ref: '#/components/schemas/KioskPinChangeData'
+                - $ref: '#/components/schemas/KioskCustomerData'
+        KioskTransactionData:
+            type: object
+            additionalProperties: false
+            required:
+                [step, transaction_type, last_activity_at, idle_timeout_seconds]
+            properties:
+                step: { type: string, const: transaction_form }
+                transaction_type:
+                    { $ref: '#/components/schemas/MasterDataTransactionType' }
+                last_activity_at: { type: integer }
+                idle_timeout_seconds: { type: integer }
+        KioskResetData:
+            type: object
+            additionalProperties: false
+            required: [step]
+            properties:
+                step: { type: string, const: idle }
+        KioskErrorDetails:
+            oneOf:
+                - type: object
+                  additionalProperties: false
+                  minProperties: 1
+                  properties:
+                      current_step:
+                          type: string
+                          enum:
+                              [
+                                  idle,
+                                  pin,
+                                  pin_change,
+                                  verified,
+                                  transaction_form,
+                                  deposit_only,
+                              ]
+                      idle_timeout_seconds: { type: integer, minimum: 1 }
+                - type: object
+                  additionalProperties: false
+                  required: [remaining_attempts]
+                  properties:
+                      remaining_attempts: { type: integer, minimum: 0 }
+                - type: object
+                  additionalProperties: false
+                  required: [lock_minutes, locked_until]
+                  properties:
+                      lock_minutes: { type: integer, minimum: 1 }
+                      locked_until: { type: string, format: date-time }
+                - type: object
+                  minProperties: 1
+                  additionalProperties:
+                      oneOf:
+                          - type: string
+                          - type: array
+                            items: { type: string }
+        KioskErrorEnvelope:
+            type: object
+            additionalProperties: false
+            required: [success, message, error, meta]
+            properties:
+                success: { type: boolean, const: false }
+                message: { type: string }
+                error:
+                    type: object
+                    additionalProperties: false
+                    required: [code, details]
+                    properties:
+                        code: { $ref: '#/components/schemas/ApiErrorCode' }
+                        details:
+                            anyOf:
+                                - $ref: '#/components/schemas/KioskErrorDetails'
+                                - type: 'null'
+                meta: { $ref: '#/components/schemas/ApiMeta' }
         KioskHeartbeatData:
             type: object
             additionalProperties: false

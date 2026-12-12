@@ -339,9 +339,9 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
 
     expect($receiptGeneratorVue)
         ->toContain('Kios Layanan Slip Transaksi')
-        ->toContain('Cetak Slip Transaksi')
-        ->toContain('Mode Kios Aktif')
-        ->toContain('Verifikasi PIN');
+        ->toContain('Pindai QR nasabah')
+        ->toContain('Verifikasi PIN')
+        ->toContain('Ringkasan nasabah');
     expect($receiptGeneratorVue)->not->toContain('AppLayout');
     expect($receiptGeneratorVue)->not->toContain('AppSidebar');
     expect($receiptGeneratorVue)->not->toContain('KioskLayout');

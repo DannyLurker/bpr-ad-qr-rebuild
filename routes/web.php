@@ -3,15 +3,22 @@
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Bff\ContractPingController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
+use App\Http\Controllers\Bff\KioskController;
 use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Kiosk\KioskExitController;
+use App\Http\Controllers\Kiosk\QrRedirectController;
+use App\Http\Controllers\Kiosk\ReceiptGeneratorController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+Route::get('q/{code}', QrRedirectController::class)
+    ->where('code', '[0-9A-HJKMNP-TV-Z]{12}')
+    ->name('q.resolve');
 
 Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin'])->group(function (): void {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
@@ -28,7 +35,7 @@ Route::middleware(['auth', 'active', 'lobby.lock'])->group(function (): void {
 });
 
 Route::middleware(['auth', 'active', 'password.changed', 'role:lobby_device', 'lobby.lock'])->group(function (): void {
-    Route::inertia('receipt-generator', 'kiosk/ReceiptGenerator')
+    Route::get('receipt-generator', ReceiptGeneratorController::class)
         ->name('kiosk.receipt-generator');
 });
 
@@ -48,6 +55,18 @@ Route::prefix('bff')
 
         Route::post('/master-data/lookup-account', LookupCustomerByAccountController::class)
             ->name('master-data.lookup-account');
+
+        Route::prefix('kiosk')
+            ->name('kiosk.')
+            ->middleware('role:lobby_device')
+            ->group(function (): void {
+                Route::post('entry', [KioskController::class, 'enter'])->name('entry');
+                Route::post('pin', [KioskController::class, 'verifyPin'])->middleware('throttle:kiosk-pin')->name('pin');
+                Route::post('pin/change', [KioskController::class, 'changePin'])->middleware('throttle:kiosk-pin')->name('pin.change');
+                Route::get('customer', [KioskController::class, 'customer'])->name('customer');
+                Route::post('transaction', [KioskController::class, 'selectTransaction'])->name('transaction');
+                Route::post('reset', [KioskController::class, 'reset'])->name('reset');
+            });
 
         Route::post('qr-tokens', StoreQrTokenController::class)
             ->middleware('role:super_admin,admin')

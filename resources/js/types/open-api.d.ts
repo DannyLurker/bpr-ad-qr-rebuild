@@ -72,6 +72,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/kiosk/entry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a kiosk QR token into a pending PIN step */
+        post: operations["kioskEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/kiosk/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify the pending customer PIN */
+        post: operations["kioskVerifyPin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/kiosk/pin/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace the verified temporary PIN */
+        post: operations["kioskChangePin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/kiosk/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Restore the verified server side customer projection */
+        get: operations["kioskCustomer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/kiosk/transaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Select a transaction from the verified kiosk summary */
+        post: operations["kioskSelectTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/kiosk/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear customer state and return to kiosk entry */
+        post: operations["kioskReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/qr-tokens": {
         parameters: {
             query?: never;
@@ -160,6 +262,91 @@ export interface components {
             request_id: string;
             /** Format: date-time */
             timestamp: string;
+        };
+        KioskEntryRequest: {
+            /** @enum {string} */
+            entry_type: "qr" | "account_number";
+            /** @description Printed QR URL, bare token, scanned text, or account number. Never a CIF. */
+            value: string;
+        };
+        KioskPinRequest: {
+            pin: string;
+        };
+        KioskPinChangeRequest: {
+            pin: string;
+            pin_confirmation: string;
+        };
+        KioskTransactionRequest: {
+            transaction_type: components["schemas"]["MasterDataTransactionType"];
+        };
+        KioskEntryData: {
+            /** @constant */
+            step: "pin";
+            masked_name: string;
+            account_count: number;
+            last_activity_at: number;
+            idle_timeout_seconds: number;
+        } | {
+            /** @constant */
+            step: "deposit_only";
+            matched_norek: string;
+            kdunit: string;
+            produk: string;
+            produk_label: string;
+            masked_name: string;
+            allowed_transactions: "deposit"[];
+            last_activity_at: number;
+            idle_timeout_seconds: number;
+        };
+        KioskPinChangeData: {
+            /** @constant */
+            step: "pin_change";
+            last_activity_at: number;
+            idle_timeout_seconds: number;
+        };
+        KioskCustomerData: {
+            /** @enum {string} */
+            step: "verified" | "transaction_form";
+            customer: components["schemas"]["MasterDataFullData"] | null;
+            /** @enum {string} */
+            availability: "available" | "unavailable";
+            last_activity_at: number;
+            idle_timeout_seconds: number;
+        };
+        KioskPinData: components["schemas"]["KioskPinChangeData"] | components["schemas"]["KioskCustomerData"];
+        KioskTransactionData: {
+            /** @constant */
+            step: "transaction_form";
+            transaction_type: components["schemas"]["MasterDataTransactionType"];
+            last_activity_at: number;
+            idle_timeout_seconds: number;
+        };
+        KioskResetData: {
+            /** @constant */
+            step: "idle";
+        };
+        KioskErrorDetails: {
+            /** @enum {string} */
+            current_step?: "idle" | "pin" | "pin_change" | "verified" | "transaction_form" | "deposit_only";
+            idle_timeout_seconds?: number;
+        } | {
+            remaining_attempts: number;
+        } | {
+            lock_minutes: number;
+            /** Format: date-time */
+            locked_until: string;
+        } | {
+            [key: string]: string | string[];
+        };
+        KioskErrorEnvelope: {
+            /** @constant */
+            success: false;
+            message: string;
+            error: {
+                code: components["schemas"]["ApiErrorCode"];
+                details: components["schemas"]["KioskErrorDetails"] | null;
+            };
+            meta: components["schemas"]["ApiMeta"];
         };
         KioskHeartbeatData: {
             /** @constant */
@@ -474,6 +661,72 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorEnvelope"];
             };
         };
+        /** @description Kiosk request is out of sequence or the customer state conflicts with the request. */
+        ConflictError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description Customer kiosk state expired and was cleared. */
+        KioskSessionExpiredError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description Customer PIN is locked temporarily. */
+        LockedError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description Customer state expired or the kiosk request is out of sequence. */
+        KioskConflictError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["KioskErrorEnvelope"];
+            };
+        };
+        /** @description Kiosk entry or PIN payload failed validation, or a PIN attempt was incorrect. */
+        KioskValidationError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["KioskErrorEnvelope"];
+            };
+        };
+        /** @description Customer PIN is locked temporarily, with a retry window. */
+        KioskLockedError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["KioskErrorEnvelope"];
+            };
+        };
         /** @description Unexpected server failure. The internal cause is logged and never returned to the caller. */
         InternalServerError: {
             headers: {
@@ -732,6 +985,209 @@ export interface operations {
             429: components["responses"]["RateLimitedError"];
             502: components["responses"]["BadGatewayError"];
             504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    kioskEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Entry resolved without exposing customer identifiers or balances */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskEntryData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            409: components["responses"]["KioskConflictError"];
+            422: components["responses"]["KioskValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["BadGatewayError"];
+            504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    kioskVerifyPin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskPinRequest"];
+            };
+        };
+        responses: {
+            /** @description PIN accepted or temporary PIN change required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskPinData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            409: components["responses"]["KioskConflictError"];
+            422: components["responses"]["KioskValidationError"];
+            423: components["responses"]["KioskLockedError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["BadGatewayError"];
+            504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    kioskChangePin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskPinChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description PIN updated and kiosk projection returned when available */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskCustomerData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            409: components["responses"]["KioskConflictError"];
+            422: components["responses"]["KioskValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["BadGatewayError"];
+            504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    kioskCustomer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verified projection restored from the customer session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskCustomerData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            409: components["responses"]["KioskConflictError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["BadGatewayError"];
+            504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    kioskSelectTransaction: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskTransactionRequest"];
+            };
+        };
+        responses: {
+            /** @description Transaction placeholder step selected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskTransactionData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            409: components["responses"]["KioskConflictError"];
+            422: components["responses"]["KioskValidationError"];
+            429: components["responses"]["RateLimitedError"];
+        };
+    };
+    kioskReset: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Customer state cleared, including when already idle */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskResetData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            429: components["responses"]["RateLimitedError"];
         };
     };
     storeQrToken: {

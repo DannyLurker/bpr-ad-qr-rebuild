@@ -195,13 +195,13 @@ spec [0009](../specs/0009-lobby-device-lock/index.md) · code in `app/Services/K
 Accept a printed QR (camera scanner, keyboard wedge, or manual URL or code) on `/receipt-generator` and resolve it to a real CIF through `token_cifs`, verify a 6 digit PIN starting from a 6 digit CIF derived `temp_pin` with a forced change, lock the CIF across kiosks after 5 failures, and expose balances only after PIN. A typed account number stays a deposit only path with no PIN and no balance.
 **Done when:** scanning a printed QR opens the PIN gate with zero PII leaked beforehand, first time customers must set a new PIN, five failures lock the CIF for 15 minutes on every kiosk, and a typed account number reaches only the deposit placeholder.
 
-spec [0010](../specs/0010-kiosk-entry-pin-gate/index.md) · code in `app/Services/Kiosk/`, `app/Services/MasterData/MasterDataLookupService.php`, `app/Services/MasterData/Support/CustomerNameMasker.php`
+spec [0010](../specs/0010-kiosk-entry-pin-gate/index.md) · code in `app/Services/Kiosk/`, `app/Services/MasterData/MasterDataLookupService.php`, `app/Services/MasterData/Support/CustomerNameMasker.php`, `app/Http/Controllers/Bff/KioskController.php`, `app/Http/Controllers/Kiosk/`, `app/Http/Requests/Bff/Kiosk*Request.php`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/pages/kiosk/ReceiptGenerator.vue`
 
 - [x] Design it (spec): `/architect kiosk entry & pin gate`
 - [ ] Build it: `/develop kiosk entry & pin gate`
     - [x] PIN domain and baseline: settings 5, IP keyed limiter, `KIOSK_SESSION_EXPIRED`, PIN enums and services, audit logger (`AC-3`, `AC-4`, `AC-5`, `AC-13`, `AC-14`)
     - [x] Entry and session core: QR parser, customer resolvers, session state, entry service, verified projection (`AC-1`, `AC-2`, `AC-3`, `AC-6`, `AC-8`)
-    - [ ] End to end kiosk thread and contract: BFF routes, controller, `/q/{code}` redirect, page, OpenAPI and generated types (`AC-1`, `AC-4`, `AC-6`, `AC-7`, `AC-9`)
+    - [x] End to end kiosk thread and contract: BFF routes, controller, `/q/{code}` redirect, page, OpenAPI and generated types (`AC-1`, `AC-4`, `AC-6`, `AC-7`, `AC-9`)
     - [ ] First use, account path, camera, and polish: change flow, lockout, deposit tab, transaction modal, scanner, `1024x768` (`AC-2`, `AC-4`, `AC-5`, `AC-7`, `AC-8`, `AC-10`, `AC-11`, `AC-12`)
     - [ ] Verification: Pest and Vitest coverage, no secret scans, full gates (`AC-1` through `AC-15`)
 - [ ] Verify it: `/check verify kiosk entry & pin gate`

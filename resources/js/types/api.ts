@@ -86,6 +86,16 @@ export type ContractPingData =
     paths['/bff/contract-ping']['get']['responses'][200]['content']['application/json']['data'];
 export type KioskHeartbeatData =
     paths['/bff/lobby-device/heartbeat']['post']['responses'][200]['content']['application/json']['data'];
+export type KioskEntryData =
+    paths['/bff/kiosk/entry']['post']['responses'][200]['content']['application/json']['data'];
+export type KioskPinData =
+    paths['/bff/kiosk/pin']['post']['responses'][200]['content']['application/json']['data'];
+export type KioskCustomerData =
+    paths['/bff/kiosk/customer']['get']['responses'][200]['content']['application/json']['data'];
+export type KioskTransactionData =
+    paths['/bff/kiosk/transaction']['post']['responses'][200]['content']['application/json']['data'];
+export type KioskResetData =
+    paths['/bff/kiosk/reset']['post']['responses'][200]['content']['application/json']['data'];
 
 export type QrTokenRequest = components['schemas']['QrTokenRequest'];
 export type QrTokenData = components['schemas']['QrTokenData'];

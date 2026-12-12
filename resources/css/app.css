@@ -204,9 +204,8 @@
         textarea,
         [role='button'],
         [tabindex]
-    ):focus-visible {
+    ):not([data-focus-ring='none']):focus-visible {
         outline: 2px solid var(--color-brand-orange) !important;
-        outline-offset: 2px !important;
     }
 }
 

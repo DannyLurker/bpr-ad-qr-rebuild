@@ -27,24 +27,16 @@ const isExitDialogOpen = ref(false);
 
 <template>
     <div class="flex min-h-dvh flex-col bg-background text-foreground">
-        <div
-            :inert="!isFullscreen || sessionEnded"
-            :aria-hidden="!isFullscreen || sessionEnded"
-        >
-            <header class="border-b border-border bg-card select-none">
-                <div
-                    class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4"
-                >
+        <div class="flex flex-1 flex-col" :inert="!isFullscreen || sessionEnded"
+            :aria-hidden="!isFullscreen || sessionEnded">
+            <header class="shrink-0 border-b border-border bg-card select-none">
+                <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
                     <div class="flex min-w-0 items-center gap-4">
                         <AppLogo />
-                        <div
-                            class="hidden h-8 w-px bg-border sm:block"
-                            aria-hidden="true"
-                        />
+                        <div class="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
                         <div class="hidden min-w-0 sm:block">
                             <p
-                                class="font-label text-[11px] font-bold tracking-[0.15em] text-muted-foreground uppercase"
-                            >
+                                class="font-label text-[11px] font-bold tracking-[0.15em] text-muted-foreground uppercase">
                                 Perangkat Lobi
                             </p>
                             <p class="truncate text-sm font-semibold">
@@ -53,43 +45,30 @@ const isExitDialogOpen = ref(false);
                         </div>
                     </div>
 
-                    <Badge
-                        variant="secondary"
-                        class="hidden min-h-8 px-3 sm:inline-flex"
-                    >
+                    <Badge variant="secondary" class="hidden min-h-8 px-3 sm:inline-flex">
                         {{ role?.name ?? 'Perangkat Lobi' }}
                     </Badge>
                 </div>
             </header>
 
-            <main
-                class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8 md:py-10"
-            >
+            <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-4 md:py-6">
                 <slot />
             </main>
 
             <footer
-                class="border-t border-border px-6 py-3 text-center text-xs text-muted-foreground select-none"
-            >
+                class="mt-auto shrink-0 border-t border-border px-6 py-4 text-center text-[11px] leading-tight text-muted-foreground select-none">
                 BPR Agra Dhana · Terminal layanan nasabah
             </footer>
         </div>
 
-        <KioskFullscreenGate
-            v-if="!isFullscreen && !sessionEnded"
-            :is-supported="isSupported"
-            :activation-error="activationError"
-            @activate="enterFullscreen"
-        />
+        <KioskFullscreenGate v-if="!isFullscreen && !sessionEnded" :is-supported="isSupported"
+            :activation-error="activationError" @activate="enterFullscreen" />
 
         <KioskSessionEndedOverlay v-if="sessionEnded" />
 
         <div id="status" class="pointer-events-none fixed bottom-0 left-0 z-40">
-            <KioskExitHotspot
-                :clicks="kioskConfig.exit_clicks"
-                :window-ms="kioskConfig.exit_click_window_ms"
-                @open="isExitDialogOpen = true"
-            />
+            <KioskExitHotspot :clicks="kioskConfig.exit_clicks" :window-ms="kioskConfig.exit_click_window_ms"
+                @open="isExitDialogOpen = true" />
         </div>
 
         <KioskExitDialog v-model:open="isExitDialogOpen" />
