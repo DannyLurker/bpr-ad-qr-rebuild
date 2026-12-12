@@ -90,6 +90,78 @@ final class MasterDataLookupService
     }
 
     /**
+     * Resolve the raw customer DTO for a kiosk QR entry under the lobby pre-PIN ceiling.
+     *
+     * The caller decides whether to provision a PIN and projects the DTO into the
+     * explicit pre-PIN wire shape.
+     *
+     * @throws HttpException
+     * @throws MasterDataNotFoundException
+     */
+    public function resolveKioskCustomerByCif(?User $actor, string $cif): MasterDataCustomer
+    {
+        $this->authorizeKioskActor($actor, 'cif', MasterDataProjection::PrePin);
+
+        return $this->client->findByCif(trim($cif));
+    }
+
+    /**
+     * Resolve the raw customer DTO for a kiosk account entry under the deposit only ceiling.
+     *
+     * The matched account number must appear exactly in the bank response, including
+     * any leading zeros.
+     *
+     * @throws HttpException
+     * @throws MasterDataNotFoundException
+     */
+    public function resolveKioskCustomerByAccountNumber(?User $actor, string $accountNumber): MasterDataCustomer
+    {
+        $this->authorizeKioskActor($actor, 'account_number', MasterDataProjection::DepositOnly);
+        $normalizedAccount = trim($accountNumber);
+        $customer = $this->client->findByAccountNumber($normalizedAccount);
+
+        if ($customer->findAccount($normalizedAccount) === null) {
+            Log::warning('Master data account lookup did not match any returned norek.', [
+                'operation' => 'kiosk.entry.account_number',
+            ]);
+
+            throw new MasterDataNotFoundException;
+        }
+
+        return $customer;
+    }
+
+    /**
+     * Build the post-PIN kiosk projection for a verified lobby customer and audit the balance view.
+     *
+     * This is the only path that applies the `kiosk` projection to a lobby device. It is
+     * called with the CIF from the server side session, never with a client supplied CIF.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws HttpException
+     * @throws MasterDataNotFoundException
+     */
+    public function lookupVerifiedKioskByCif(?User $actor, string $cif, ?Request $request = null): array
+    {
+        if ($actor?->role?->code !== RoleCode::LobbyDevice) {
+            throw new HttpException(403, '');
+        }
+
+        $customer = $this->client->findByCif(trim($cif));
+
+        if ($customer->accounts === []) {
+            throw new MasterDataNotFoundException;
+        }
+
+        $payload = $this->projectCustomer($customer, MasterDataProjection::Kiosk);
+
+        $this->recordBalanceViewAudit($actor, $customer, 'cif', MasterDataProjection::Kiosk, null, $request);
+
+        return $payload;
+    }
+
+    /**
      * Authorize the actor role against endpoint ceilings and resolve the effective projection.
      *
      * @param  'cif'|'account_number'  $lookupType
@@ -164,6 +236,25 @@ final class MasterDataLookupService
     }
 
     /**
+     * Authorize a lobby device before resolving any kiosk entry data.
+     *
+     * @param  'cif'|'account_number'  $lookupType
+     *
+     * @throws HttpException
+     */
+    private function authorizeKioskActor(
+        ?User $actor,
+        string $lookupType,
+        MasterDataProjection $projection,
+    ): void {
+        if ($actor?->role?->code !== RoleCode::LobbyDevice) {
+            throw new HttpException(403, '');
+        }
+
+        $this->authorizeAndResolveProjection($actor, $lookupType, $projection);
+    }
+
+    /**
      * @return array{
      *     matched_norek: string,
      *     kdunit: string,
@@ -177,9 +268,15 @@ final class MasterDataLookupService
      */
     private function projectDepositOnly(MasterDataCustomer $customer, ?string $matchedAccountNumber): array
     {
-        $account = $matchedAccountNumber !== null
-            ? $this->requireMatchedAccount($customer, $matchedAccountNumber)
-            : $customer->accounts[0];
+        if ($matchedAccountNumber !== null) {
+            $account = $this->requireMatchedAccount($customer, $matchedAccountNumber);
+        } else {
+            $account = $customer->accounts[0] ?? null;
+
+            if (! $account instanceof MasterDataAccount) {
+                throw new MasterDataNotFoundException;
+            }
+        }
 
         return [
             'matched_norek' => $account->norek,

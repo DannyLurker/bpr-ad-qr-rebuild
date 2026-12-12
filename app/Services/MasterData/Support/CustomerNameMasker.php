@@ -13,11 +13,15 @@ final class CustomerNameMasker
     public const FALLBACK_NAME = 'Nasabah';
 
     /**
-     * Resolve and mask the customer name from `$customer->accounts[0]` for `pre_pin`.
+     * Resolve and mask the customer name from the first account for `pre_pin`.
      */
     public function maskCustomer(MasterDataCustomer $customer): string
     {
-        $firstAccount = $customer->accounts[0];
+        $firstAccount = $customer->accounts[0] ?? null;
+
+        if (! $firstAccount instanceof MasterDataAccount) {
+            return self::FALLBACK_NAME;
+        }
 
         return $this->maskFromCandidates([
             $firstAccount->namaCif,
@@ -74,12 +78,12 @@ final class CustomerNameMasker
     }
 
     /**
-     * @param  list<string>  $candidates
+     * @param  list<string|null>  $candidates
      */
     private function maskFromCandidates(array $candidates): string
     {
         foreach ($candidates as $candidate) {
-            if (trim($candidate) !== '') {
+            if (is_string($candidate) && trim($candidate) !== '') {
                 return $this->mask($candidate);
             }
         }

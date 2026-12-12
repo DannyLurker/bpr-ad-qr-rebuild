@@ -3,12 +3,15 @@
 namespace App\Services\MasterData\Data;
 
 /**
- * Normalized bank customer aggregate containing one or more accounts.
+ * Normalized bank customer aggregate.
+ *
+ * The payload normalizer rejects an empty `balasan` list, but callers still
+ * guard an empty aggregate at trust boundaries and in tests.
  */
 final readonly class MasterDataCustomer
 {
     /**
-     * @param  non-empty-list<MasterDataAccount>  $accounts
+     * @param  list<MasterDataAccount>  $accounts
      */
     public function __construct(
         public string $cif,
