@@ -120,7 +120,7 @@ export interface components {
          * @description Stable machine-readable BFF error codes emitted by App\Enums\ApiErrorCode.
          * @enum {string}
          */
-        ApiErrorCode: "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "CSRF_MISMATCH" | "VALIDATION_ERROR" | "LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "BAD_GATEWAY" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
+        ApiErrorCode: "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "KIOSK_SESSION_EXPIRED" | "PAYLOAD_TOO_LARGE" | "CSRF_MISMATCH" | "VALIDATION_ERROR" | "LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "BAD_GATEWAY" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
         PaginationMeta: {
             current_page: number;
             per_page: number;

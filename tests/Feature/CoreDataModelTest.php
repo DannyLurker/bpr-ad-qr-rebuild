@@ -154,7 +154,7 @@ test('Setting model enforces singleton row and throws LogicException on non-1 cr
     expect($current->id)->toBe(1)
         ->and($current->max_lobby_devices)->toBe(1)
         ->and($current->kiosk_idle_timeout_seconds)->toBe(120)
-        ->and($current->pin_max_failed_attempts)->toBe(3)
+        ->and($current->pin_max_failed_attempts)->toBe(5)
         ->and($current->pin_lockout_minutes)->toBe(15);
 
     expect(fn () => Setting::factory()->create(['id' => 2]))->toThrow(LogicException::class)
@@ -603,8 +603,8 @@ test('InitialSuperAdminSeeder supports custom and blank config fallbacks, email 
 });
 
 // covers: AC-1
-test('all nine domain migrations roll back and re-apply cleanly on SQLite', function () {
-    Artisan::call('migrate:rollback', ['--step' => 9, '--no-interaction' => true]);
+test('all ten domain migrations roll back and re-apply cleanly on SQLite', function () {
+    Artisan::call('migrate:rollback', ['--step' => 10, '--no-interaction' => true]);
 
     foreach (
         [

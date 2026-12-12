@@ -268,7 +268,7 @@ final class MasterDataLookupService
         ActivityLog::query()->create([
             'actor_user_id' => $actor->id,
             'actor_role_id' => $actor->role_id,
-            'lobby_device_id' => null,
+            'lobby_device_id' => $actor->lobbyDevice?->getKey(),
             'action' => self::AUDIT_ACTION_BALANCE_VIEWED,
             'target_type' => 'customer',
             'target_id' => Str::limit($customer->cif, 100, ''),

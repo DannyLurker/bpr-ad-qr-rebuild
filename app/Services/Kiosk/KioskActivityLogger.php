@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Kiosk;
 
+use App\Enums\KioskEntryMode;
 use App\Http\Middleware\AssignRequestId;
 use App\Models\ActivityLog;
 use App\Models\LobbyDevice;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -93,6 +95,166 @@ final class KioskActivityLogger
         );
     }
 
+    public function entryAccepted(
+        Request $request,
+        User $actor,
+        ?LobbyDevice $device,
+        string $cif,
+        KioskEntryMode $entryMode,
+    ): ActivityLog {
+        return $this->recordCustomerAction(
+            request: $request,
+            actor: $actor,
+            device: $device,
+            action: 'kiosk.entry_accepted',
+            cif: $cif,
+            description: 'Menerima entri nasabah di kios lobi.',
+            metadata: ['entry_mode' => $entryMode->value],
+        );
+    }
+
+    public function entryRejected(
+        Request $request,
+        User $actor,
+        ?LobbyDevice $device,
+        KioskEntryMode $entryMode,
+        string $reason,
+        ?string $cif = null,
+    ): ActivityLog {
+        return $this->recordCustomerAction(
+            request: $request,
+            actor: $actor,
+            device: $device,
+            action: 'kiosk.entry_rejected',
+            cif: $cif,
+            description: 'Menolak entri nasabah di kios lobi.',
+            metadata: [
+                'entry_mode' => $entryMode->value,
+                'reason' => $reason,
+            ],
+        );
+    }
+
+    public function pinFailed(
+        Request $request,
+        User $actor,
+        ?LobbyDevice $device,
+        string $cif,
+        int $remainingAttempts,
+        ?string $reason = null,
+    ): ActivityLog {
+        return $this->recordCustomerAction(
+            request: $request,
+            actor: $actor,
+            device: $device,
+            action: 'kiosk.pin_failed',
+            cif: $cif,
+            description: $reason === 'locked'
+                ? 'Menolak percobaan PIN karena akses nasabah sedang terkunci sementara.'
+                : 'PIN nasabah salah.',
+            metadata: [
+                'reason' => $reason,
+                'remaining_attempts' => $remainingAttempts,
+            ],
+        );
+    }
+
+    public function pinLocked(
+        Request $request,
+        User $actor,
+        ?LobbyDevice $device,
+        string $cif,
+        int $lockMinutes,
+        CarbonImmutable $lockedUntil,
+    ): ActivityLog {
+        return $this->recordCustomerAction(
+            request: $request,
+            actor: $actor,
+            device: $device,
+            action: 'kiosk.pin_locked',
+            cif: $cif,
+            description: 'Mengunci akses PIN nasabah sementara karena percobaan gagal berulang.',
+            metadata: [
+                'lock_minutes' => $lockMinutes,
+                'locked_until' => $lockedUntil->toIso8601String(),
+            ],
+        );
+    }
+
+    public function pinVerified(
+        Request $request,
+        User $actor,
+        ?LobbyDevice $device,
+        string $cif,
+        string $via,
+    ): ActivityLog {
+        return $this->recordCustomerAction(
+            request: $request,
+            actor: $actor,
+            device: $device,
+            action: 'kiosk.pin_verified',
+            cif: $cif,
+            description: 'PIN nasabah berhasil diverifikasi.',
+            metadata: ['via' => $via],
+        );
+    }
+
+    public function pinChanged(Request $request, User $actor, ?LobbyDevice $device, string $cif): ActivityLog
+    {
+        return $this->recordCustomerAction(
+            request: $request,
+            actor: $actor,
+            device: $device,
+            action: 'kiosk.pin_changed',
+            cif: $cif,
+            description: 'Nasabah mengganti PIN sementara menjadi PIN baru.',
+        );
+    }
+
+    public function transactionSelected(
+        Request $request,
+        User $actor,
+        ?LobbyDevice $device,
+        string $cif,
+        string $transactionType,
+    ): ActivityLog {
+        return $this->recordCustomerAction(
+            request: $request,
+            actor: $actor,
+            device: $device,
+            action: 'kiosk.transaction_selected',
+            cif: $cif,
+            description: 'Nasabah memilih jenis transaksi di kios lobi.',
+            metadata: ['transaction_type' => $transactionType],
+        );
+    }
+
+    /**
+     * Record a kiosk action that targets a known customer CIF or an unresolved entry.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    public function recordCustomerAction(
+        Request $request,
+        User $actor,
+        ?LobbyDevice $device,
+        string $action,
+        ?string $cif,
+        string $description,
+        array $metadata = [],
+    ): ActivityLog {
+        return $this->write(
+            request: $request,
+            action: $action,
+            actor: $actor,
+            device: $device,
+            targetType: $cif !== null ? 'customer' : null,
+            targetId: $cif !== null ? Str::limit($cif, 100, '') : null,
+            description: $description,
+            metadata: $metadata,
+        );
+    }
+
     private function record(
         Request $request,
         string $action,
@@ -101,11 +263,36 @@ final class KioskActivityLogger
         ?string $reason,
         string $description,
     ): ActivityLog {
-        $metadata = array_filter([
+        return $this->write(
+            request: $request,
+            action: $action,
+            actor: $actor,
+            device: $device,
+            targetType: 'lobby_device',
+            targetId: $device !== null ? (string) $device->getKey() : null,
+            description: $description,
+            metadata: ['reason' => $reason],
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function write(
+        Request $request,
+        string $action,
+        ?User $actor,
+        ?LobbyDevice $device,
+        ?string $targetType,
+        ?string $targetId,
+        string $description,
+        array $metadata,
+    ): ActivityLog {
+        $resolvedMetadata = array_filter([
+            ...$metadata,
             'request_id' => AssignRequestId::resolve($request),
             'role' => $actor?->role?->code?->value,
             'device_code' => $device?->device_code,
-            'reason' => $reason,
             'description' => $description,
         ], static fn (mixed $value): bool => $value !== null);
 
@@ -114,11 +301,11 @@ final class KioskActivityLogger
             'actor_role_id' => $actor?->role_id,
             'lobby_device_id' => $device?->getKey(),
             'action' => $action,
-            'target_type' => 'lobby_device',
-            'target_id' => $device !== null ? (string) $device->getKey() : null,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
             'ip_address' => $request->ip(),
             'user_agent' => Str::limit((string) ($request->userAgent() ?? ''), 512, ''),
-            'metadata' => $metadata,
+            'metadata' => $resolvedMetadata,
         ]);
     }
 }

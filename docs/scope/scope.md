@@ -24,8 +24,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6   | RBAC, closed auth & session security        | Foundation | done        |
 | 7   | Indonesian UI & kiosk design system         | Foundation | done        |
 | 8   | Single QR generator & PDF sheet             | Slice 1    | done        |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | in-progress |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | planned     |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | done        |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | in-progress |
 | 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
 | 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
@@ -171,7 +171,7 @@ spec [0007](../specs/0007-single-qr-generator/index.md)
 - [x] Review it (fresh model): `/check review single qr generator`
 - [x] Document it: `/document single qr generator`
 
-### 9. Lobby device lock, full screen & admin exit · designed
+### 9. Lobby device lock, full screen & admin exit · done
 
 Restrict each Lobby Device account to one active session, enforce browser full screen on `/receipt-generator` with a blocking overlay, disable self logout, and provide a 3 click bottom left Admin Exit Modal.
 **Done when:** duplicate Lobby Device logins are rejected, exiting full screen blocks kiosk interaction, and valid Admin credentials on the hidden exit modal terminate the session, log the exit, and return to login.
@@ -190,12 +190,24 @@ spec [0009](../specs/0009-lobby-device-lock/index.md) · code in `app/Services/K
 - [x] Review it (fresh model): `/check review lobby device lock`
 - [x] Document it: `/document lobby device lock`
 
-### 10. Kiosk QR scan, account entry & PIN gate · needs a decision
+### 10. Kiosk QR scan, account entry & PIN gate · in-progress
 
-Accept either encrypted CIF redirect URLs (camera scanner, keyboard wedge barcode reader, or manual URL input) or a directly typed customer account number on `/receipt-generator`, strip URL tokens, validate without leaking PII, verify 6 digit PINs (starting from 6 digit CIF `temp_pin` and forcing a PIN change), and enforce failure lockouts.
-**Done when:** scanning a QR or typing a valid account number opens the PIN gate with zero PII leaked beforehand, first time or reset customers must set a new 6 digit PIN, and consecutive failures trigger lockout.
+Accept a printed QR (camera scanner, keyboard wedge, or manual URL or code) on `/receipt-generator` and resolve it to a real CIF through `token_cifs`, verify a 6 digit PIN starting from a 6 digit CIF derived `temp_pin` with a forced change, lock the CIF across kiosks after 5 failures, and expose balances only after PIN. A typed account number stays a deposit only path with no PIN and no balance.
+**Done when:** scanning a printed QR opens the PIN gate with zero PII leaked beforehand, first time customers must set a new PIN, five failures lock the CIF for 15 minutes on every kiosk, and a typed account number reaches only the deposit placeholder.
 
-- [ ] Design it (spec): `/architect kiosk entry & pin gate`
+spec [0010](../specs/0010-kiosk-entry-pin-gate/index.md)
+
+- [x] Design it (spec): `/architect kiosk entry & pin gate`
+- [ ] Build it: `/develop kiosk entry & pin gate`
+    - [x] PIN domain and baseline: settings 5, IP keyed limiter, `KIOSK_SESSION_EXPIRED`, PIN enums and services, audit logger (`AC-3`, `AC-4`, `AC-5`, `AC-13`, `AC-14`)
+    - [ ] Entry and session core: QR parser, customer resolvers, session state, entry service, verified projection (`AC-1`, `AC-2`, `AC-3`, `AC-6`, `AC-8`)
+    - [ ] End to end kiosk thread and contract: BFF routes, controller, `/q/{code}` redirect, page, OpenAPI and generated types (`AC-1`, `AC-4`, `AC-6`, `AC-7`, `AC-9`)
+    - [ ] First use, account path, camera, and polish: change flow, lockout, deposit tab, transaction modal, scanner, `1024x768` (`AC-2`, `AC-4`, `AC-5`, `AC-7`, `AC-8`, `AC-10`, `AC-11`, `AC-12`)
+    - [ ] Verification: Pest and Vitest coverage, no secret scans, full gates (`AC-1` through `AC-15`)
+- [ ] Verify it: `/check verify kiosk entry & pin gate`
+- [ ] Test it: `/test kiosk entry & pin gate`
+- [ ] Review it (fresh model): `/check review kiosk entry & pin gate`
+- [ ] Document it: `/document kiosk entry & pin gate`
 
 ### 11. Deposit & withdrawal slip & thermal print · needs a decision
 
@@ -253,6 +265,11 @@ Give Admin and Super Admin a diagnostic status screen showing master data driver
 ## Deferred
 
 Out of scope for the current build pass, kept so the plan stays honest.
+
+- **Staff issued random temp PIN**: replace the CIF derived temporary PIN with a staff issued random value delivered at the counter (from spec 0010) · needs a decision
+- **QR token expiry or revocation**: expire or revoke a printed QR token without reprinting the sheet (from spec 0010, extends spec 0007) · needs a decision
+- **Separate PIN attempt table**: move every failed PIN attempt out of `activity_logs` if the volume grows too quickly (from spec 0010) · needs a decision
+- **Kiosk camera and browser compatibility check**: confirm the lobby hardware and browser support camera scanning at `1024x768` before the manual verification (from spec 0010) · needs a decision
 
 - **Dot matrix receipt printer driver**: raw text ESC/P or ESC/POS driver behind `ReceiptPrinterInterface` for Version 2 hardware · needs a decision
 - **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision

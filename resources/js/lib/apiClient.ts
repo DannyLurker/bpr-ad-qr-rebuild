@@ -24,6 +24,7 @@ const VALID_SERVER_ERROR_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
     'NOT_FOUND',
     'METHOD_NOT_ALLOWED',
     'CONFLICT',
+    'KIOSK_SESSION_EXPIRED',
     'PAYLOAD_TOO_LARGE',
     'CSRF_MISMATCH',
     'VALIDATION_ERROR',

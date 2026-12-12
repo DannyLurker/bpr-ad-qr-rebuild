@@ -11,10 +11,12 @@ use App\Services\MasterData\HttpMasterDataClient;
 use App\Services\MasterData\MockMasterDataClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
@@ -53,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimiting();
 
         RedirectIfAuthenticated::redirectUsing(
             static fn (Request $request): string => app(RoleRedirectResolver::class)->resolve($request),
@@ -80,5 +83,20 @@ class AppServiceProvider extends ServiceProvider
                     ->uncompromised()
                 : null,
         );
+    }
+
+    /**
+     * Configure the named kiosk rate limiters.
+     *
+     * The PIN limiter is keyed by IP so one lobby device account cannot spend a
+     * shared budget across terminals, while the default BFF throttle stays in place.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('kiosk-pin', static function (Request $request): Limit {
+            $limit = (int) config('bpr.kiosk.pin_rate_limit_per_minute');
+
+            return Limit::perMinute($limit)->by($request->ip());
+        });
     }
 }

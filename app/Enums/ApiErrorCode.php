@@ -10,6 +10,7 @@ enum ApiErrorCode: string
     case NotFound = 'NOT_FOUND';
     case MethodNotAllowed = 'METHOD_NOT_ALLOWED';
     case Conflict = 'CONFLICT';
+    case KioskSessionExpired = 'KIOSK_SESSION_EXPIRED';
     case PayloadTooLarge = 'PAYLOAD_TOO_LARGE';
     case CsrfMismatch = 'CSRF_MISMATCH';
     case ValidationError = 'VALIDATION_ERROR';
@@ -29,6 +30,7 @@ enum ApiErrorCode: string
             self::NotFound => 404,
             self::MethodNotAllowed => 405,
             self::Conflict => 409,
+            self::KioskSessionExpired => 409,
             self::PayloadTooLarge => 413,
             self::CsrfMismatch => 419,
             self::ValidationError => 422,
@@ -50,6 +52,7 @@ enum ApiErrorCode: string
             self::NotFound => 'Data atau layanan yang diminta tidak ditemukan.',
             self::MethodNotAllowed => 'Metode permintaan tidak diizinkan.',
             self::Conflict => 'Permintaan tidak dapat diproses karena konflik status data.',
+            self::KioskSessionExpired => 'Sesi kios telah berakhir. Silakan mulai kembali.',
             self::PayloadTooLarge => 'Ukuran data atau berkas melebihi batas yang diizinkan.',
             self::CsrfMismatch => 'Sesi keamanan halaman telah kedaluwarsa. Silakan muat ulang dan coba lagi.',
             self::ValidationError => 'Data yang dikirim tidak valid.',

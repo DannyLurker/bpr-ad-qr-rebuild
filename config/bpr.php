@@ -23,6 +23,7 @@ return [
 
     'kiosk' => [
         'heartbeat_seconds' => (int) env('KIOSK_HEARTBEAT_SECONDS', 30),
+        'pin_rate_limit_per_minute' => (int) env('KIOSK_PIN_RATE_LIMIT_PER_MINUTE', 10),
         'exit_clicks' => (int) env('KIOSK_EXIT_CLICKS', 3),
         'exit_click_window_ms' => (int) env('KIOSK_EXIT_CLICK_WINDOW_MS', 2000),
         'exit_rate_limit_per_minute' => (int) env('KIOSK_EXIT_RATE_LIMIT_PER_MINUTE', 5),

@@ -24,7 +24,7 @@ class SettingFactory extends Factory
             'id' => 1,
             'max_lobby_devices' => 1,
             'kiosk_idle_timeout_seconds' => 120,
-            'pin_max_failed_attempts' => 3,
+            'pin_max_failed_attempts' => 5,
             'pin_lockout_minutes' => 15,
             'updated_by' => null,
         ];

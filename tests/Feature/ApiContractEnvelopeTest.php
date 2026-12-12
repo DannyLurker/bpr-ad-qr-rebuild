@@ -208,7 +208,14 @@ test('all mapped ApiErrorCode HTTP exceptions normalize cleanly into ApiErrorEnv
     } else {
         expect($payload['message'])->toBe($errorCode->defaultMessage());
     }
-})->with(ApiErrorCode::cases());
+})->with(
+    // Two codes can share a default status (409 Conflict and KIOSK_SESSION_EXPIRED),
+    // so the HTTP status matrix keeps the first enum case per status.
+    collect(ApiErrorCode::cases())
+        ->unique(static fn (ApiErrorCode $code): int => $code->defaultStatus())
+        ->values()
+        ->all(),
+);
 
 // covers: AC-3
 test('Laravel prepared exceptions preserve validation statuses, merge headers, and redact production debug details', function () {
