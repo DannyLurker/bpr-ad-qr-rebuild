@@ -16,8 +16,8 @@ final class KioskTransactionRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('transaction_type'))) {
-            $this->merge(['transaction_type' => trim($this->input('transaction_type'))]);
+        if (is_string($this->input('type'))) {
+            $this->merge(['type' => trim($this->input('type'))]);
         }
     }
 
@@ -26,6 +26,6 @@ final class KioskTransactionRequest extends FormRequest
      */
     public function rules(): array
     {
-        return ['transaction_type' => ['required', 'string', Rule::enum(TransactionType::class)]];
+        return ['type' => ['required', 'string', Rule::enum(TransactionType::class)]];
     }
 }

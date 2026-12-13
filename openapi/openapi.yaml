@@ -1017,10 +1017,9 @@ components:
         KioskTransactionRequest:
             type: object
             additionalProperties: false
-            required: [transaction_type]
+            required: [type]
             properties:
-                transaction_type:
-                    { $ref: '#/components/schemas/MasterDataTransactionType' }
+                type: { $ref: '#/components/schemas/MasterDataTransactionType' }
         KioskEntryData:
             oneOf:
                 - type: object

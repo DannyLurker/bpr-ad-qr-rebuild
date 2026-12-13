@@ -277,7 +277,7 @@ export interface components {
             pin_confirmation: string;
         };
         KioskTransactionRequest: {
-            transaction_type: components["schemas"]["MasterDataTransactionType"];
+            type: components["schemas"]["MasterDataTransactionType"];
         };
         KioskEntryData: {
             /** @constant */

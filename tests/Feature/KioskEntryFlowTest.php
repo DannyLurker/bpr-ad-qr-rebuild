@@ -4,9 +4,11 @@ use App\Models\CustomerPin;
 use App\Models\TokenCif;
 use App\Models\User;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\withSession;
 
 // covers: AC-1, AC-3, AC-9
 test('a public QR link redirects to the kiosk without resolving its token', function () {
@@ -127,6 +129,84 @@ test('a temporary PIN must be changed before the kiosk returns its balance proje
         ->and(CustomerPin::query()->where('cif', '000101')->value('must_change_pin'))->toBeFalse();
 });
 
+// covers: AC-2, AC-7, AC-8
+test('an account number entry stays deposit only with no PIN gate and no balance', function () {
+    actingAsLobbyDevice();
+
+    $response = postJson(route('bff.kiosk.entry'), [
+        'entry_type' => 'account_number',
+        'value' => ' 1001000101 ',
+    ])->assertOk()
+        ->assertJsonPath('data.step', 'deposit_only')
+        ->assertJsonPath('data.matched_norek', '1001000101')
+        ->assertJsonPath('data.masked_name', 'Bu* Sa*')
+        ->assertJsonPath('data.allowed_transactions', ['deposit'])
+        ->assertJsonMissingPath('data.cif')
+        ->assertJsonMissingPath('data.nama_cif')
+        ->assertJsonMissingPath('data.accounts')
+        ->assertJsonMissingPath('data.saldo');
+
+    expect(array_keys($response->json('data')))->toBe([
+        'step',
+        'matched_norek',
+        'kdunit',
+        'produk',
+        'produk_label',
+        'masked_name',
+        'allowed_transactions',
+        'last_activity_at',
+        'idle_timeout_seconds',
+    ]);
+
+    expect(session('kiosk.customer.stage'))->toBe('identified_deposit')
+        ->and(session('kiosk.customer.entry_mode'))->toBe('account_number')
+        ->and(session('kiosk.customer.matched_account'))->toBe('1001000101');
+
+    postJson(route('bff.kiosk.pin'), ['pin' => '000101'])
+        ->assertConflict()
+        ->assertJsonPath('error.code', 'CONFLICT')
+        ->assertJsonPath('error.details.current_step', 'deposit_only');
+
+    postJson(route('bff.kiosk.transaction'), ['type' => 'withdrawal'])
+        ->assertConflict()
+        ->assertJsonPath('error.code', 'CONFLICT')
+        ->assertJsonPath('error.details.current_step', 'deposit_only');
+
+    postJson(route('bff.kiosk.transaction'), ['type' => 'deposit'])
+        ->assertOk()
+        ->assertJsonPath('data.step', 'transaction_form')
+        ->assertJsonPath('data.transaction_type', 'deposit');
+});
+
+// covers: AC-7
+test('a verified kiosk selects a transaction with the type payload', function () {
+    actingAsLobbyDevice();
+
+    withSession(['kiosk.customer' => [
+        'cif' => '000101',
+        'entry_mode' => 'qr',
+        'stage' => 'verified',
+        'masked_name' => 'Bu* Sa*',
+        'account_count' => 1,
+        'matched_account' => null,
+        'transaction_type' => null,
+        'last_activity_at' => now()->getTimestamp(),
+    ]]);
+
+    postJson(route('bff.kiosk.transaction'), ['transaction_type' => 'deposit'])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    postJson(route('bff.kiosk.transaction'), ['type' => 'withdrawal'])
+        ->assertOk()
+        ->assertJsonPath('data.step', 'transaction_form')
+        ->assertJsonPath('data.transaction_type', 'withdrawal')
+        ->assertJsonPath('message', 'Formulir Penarikan akan tersedia pada tahap berikutnya.');
+
+    expect(session('kiosk.customer.stage'))->toBe('transaction_selected')
+        ->and(session('kiosk.customer.transaction_type'))->toBe('withdrawal');
+});
+
 // covers: AC-4, AC-8, AC-9
 test('PIN requests are lobby only and cannot run before a QR entry', function () {
     $admin = User::factory()->admin()->create();
@@ -139,5 +219,65 @@ test('PIN requests are lobby only and cannot run before a QR entry', function ()
 
     postJson(route('bff.kiosk.pin'), ['pin' => '000101'])
         ->assertConflict()
-        ->assertJsonPath('error.details.current_step', 'idle');
+        ->assertJsonPath('error.code', 'KIOSK_SESSION_EXPIRED')
+        ->assertJsonPath('error.details.idle_timeout_seconds', 120);
+});
+
+// covers: AC-8, AC-9
+test('a kiosk page restore restores the step and touches the idle window', function () {
+    $this->freezeTime();
+    actingAsLobbyDevice();
+
+    withSession(['kiosk.customer' => [
+        'cif' => '000101',
+        'entry_mode' => 'qr',
+        'stage' => 'identified_pin',
+        'masked_name' => 'Bu* Sa*',
+        'account_count' => 1,
+        'matched_account' => null,
+        'transaction_type' => null,
+        'last_activity_at' => now()->getTimestamp() - 30,
+    ]]);
+
+    get(route('kiosk.receipt-generator'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('kiosk/ReceiptGenerator')
+            ->where('kiosk_state.step', 'pin')
+            ->where('kiosk_state.masked_name', 'Bu* Sa*')
+            ->where('kiosk_state.account_count', 1)
+            ->missing('kiosk_state.transaction_type')
+            ->where('last_activity_at', now()->getTimestamp())
+            ->where('expired_notice', false)
+            ->etc());
+
+    expect(session('kiosk.customer.last_activity_at'))->toBe(now()->getTimestamp());
+});
+
+// covers: AC-8
+test('an expired kiosk state renders entry with the Indonesian notice', function () {
+    $this->freezeTime();
+    actingAsLobbyDevice();
+
+    withSession(['kiosk.customer' => [
+        'cif' => '000101',
+        'entry_mode' => 'qr',
+        'stage' => 'identified_pin',
+        'masked_name' => 'Bu* Sa*',
+        'account_count' => 1,
+        'matched_account' => null,
+        'transaction_type' => null,
+        'last_activity_at' => now()->getTimestamp() - 121,
+    ]]);
+
+    get(route('kiosk.receipt-generator'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('kiosk/ReceiptGenerator')
+            ->where('kiosk_state.step', 'idle')
+            ->where('last_activity_at', null)
+            ->where('expired_notice', true)
+            ->etc());
+
+    expect(session('kiosk.customer'))->toBeNull();
 });

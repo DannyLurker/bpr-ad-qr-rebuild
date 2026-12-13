@@ -170,10 +170,15 @@ final class KioskController extends Controller
             return $state;
         }
 
-        $transactionType = TransactionType::from($request->validated('transaction_type'));
+        $transactionType = TransactionType::from($request->validated('type'));
 
         if ($state->entryMode === KioskEntryMode::AccountNumber && $transactionType !== TransactionType::Deposit) {
-            return $this->apiError(ApiErrorCode::Conflict, 'Rekening tanpa QR hanya dapat digunakan untuk setoran.', 409);
+            return $this->apiError(
+                ApiErrorCode::Conflict,
+                'Rekening tanpa QR hanya dapat digunakan untuk setoran.',
+                409,
+                ['current_step' => $state->step()],
+            );
         }
 
         /** @var User $actor */
@@ -216,19 +221,14 @@ final class KioskController extends Controller
     {
         $state = $this->customerSession->read($request);
 
-        if ($state instanceof KioskCustomerState && $this->customerSession->hasExpired($state)) {
-            $this->customerSession->clear($request);
-
-            return $this->apiError(
-                ApiErrorCode::KioskSessionExpired,
-                ApiErrorCode::KioskSessionExpired->defaultMessage(),
-                409,
-                ['idle_timeout_seconds' => $this->customerSession->idleTimeoutSeconds()],
-            );
+        if (! $state instanceof KioskCustomerState) {
+            return $this->sessionExpiredResponse();
         }
 
-        if (! $state instanceof KioskCustomerState) {
-            return $this->apiError(ApiErrorCode::Conflict, 'Mulai kembali dari layar awal.', 409, ['current_step' => 'idle']);
+        if ($this->customerSession->hasExpired($state)) {
+            $this->customerSession->clear($request);
+
+            return $this->sessionExpiredResponse();
         }
 
         if (! in_array($state->stage, $allowedStages, true)) {
@@ -236,6 +236,16 @@ final class KioskController extends Controller
         }
 
         return $state;
+    }
+
+    private function sessionExpiredResponse(): JsonResponse
+    {
+        return $this->apiError(
+            ApiErrorCode::KioskSessionExpired,
+            ApiErrorCode::KioskSessionExpired->defaultMessage(),
+            409,
+            ['idle_timeout_seconds' => $this->customerSession->idleTimeoutSeconds()],
+        );
     }
 
     private function verifiedResponse(Request $request, User $actor, KioskCustomerState $state, bool $allowUnavailable = true): JsonResponse
