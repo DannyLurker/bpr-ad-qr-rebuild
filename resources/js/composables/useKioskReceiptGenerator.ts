@@ -80,6 +80,7 @@ export interface UseKioskReceiptGeneratorReturn {
     transactionLabel: ComputedRef<string>;
     selectEntryTab: (tab: EntryTab) => void;
     handleTabKeydown: (event: KeyboardEvent) => void;
+    handleScannedQr: (value: string) => void;
     submitQrEntry: () => Promise<void>;
     submitAccountEntry: () => Promise<void>;
     appendDigit: (digit: string) => void;
@@ -311,6 +312,15 @@ export function useKioskReceiptGenerator(
         void nextTick(() => {
             document.getElementById(targetId)?.focus();
         });
+    }
+
+    function handleScannedQr(value: string): void {
+        if (step.value !== 'idle' || isLoading.value) {
+            return;
+        }
+
+        qrValue.value = value;
+        void submitQrEntry();
     }
 
     async function submitQrEntry(): Promise<void> {
@@ -782,6 +792,7 @@ export function useKioskReceiptGenerator(
         transactionLabel,
         selectEntryTab,
         handleTabKeydown,
+        handleScannedQr,
         submitQrEntry,
         submitAccountEntry,
         appendDigit,

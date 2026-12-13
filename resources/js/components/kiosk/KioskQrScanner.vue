@@ -1,0 +1,278 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import type { IScannerControls } from '@zxing/browser';
+import { CircleAlert, QrCode } from '@lucide/vue';
+import {
+    CAMERA_DENIED_COPY,
+    CAMERA_DETECTED_COPY,
+    CAMERA_INSTRUCTION_COPY,
+    CAMERA_READY_COPY,
+    CAMERA_STARTING_COPY,
+    CAMERA_UNSUPPORTED_COPY,
+    isQrCameraSupported,
+} from '@/lib/kioskQrCamera';
+
+type ScannerState =
+    | 'idle'
+    | 'starting'
+    | 'scanning'
+    | 'detected'
+    | 'denied'
+    | 'unsupported';
+
+const props = defineProps<{
+    active: boolean;
+}>();
+
+const emit = defineEmits<{
+    detected: [value: string];
+}>();
+
+const videoElement = ref<HTMLVideoElement | null>(null);
+const state = ref<ScannerState>('idle');
+
+let controls: IScannerControls | null = null;
+let isStarting = false;
+let hasDetected = false;
+
+const statusCopy = computed(() => {
+    if (state.value === 'scanning') {
+        return CAMERA_READY_COPY;
+    }
+
+    if (state.value === 'starting' || state.value === 'idle') {
+        return CAMERA_STARTING_COPY;
+    }
+
+    if (state.value === 'detected') {
+        return CAMERA_DETECTED_COPY;
+    }
+
+    return '';
+});
+
+function stopScanner(): void {
+    controls?.stop();
+    controls = null;
+
+    const video = videoElement.value;
+    const stream = video?.srcObject;
+
+    if (video !== null && stream instanceof MediaStream) {
+        stream.getTracks().forEach((track) => track.stop());
+        video.srcObject = null;
+    }
+
+    video?.pause();
+}
+
+async function startScanner(): Promise<void> {
+    if (
+        !props.active ||
+        isStarting ||
+        controls !== null ||
+        state.value === 'denied' ||
+        state.value === 'unsupported'
+    ) {
+        return;
+    }
+
+    if (
+        !isQrCameraSupported({
+            mediaDevices: navigator.mediaDevices,
+            isSecureContext: window.isSecureContext,
+        })
+    ) {
+        state.value = 'unsupported';
+
+        return;
+    }
+
+    const video = videoElement.value;
+
+    if (video === null) {
+        return;
+    }
+
+    isStarting = true;
+    hasDetected = false;
+    state.value = 'starting';
+
+    try {
+        const { BrowserQRCodeReader } = await import('@zxing/browser');
+        const reader = new BrowserQRCodeReader();
+        const scannerControls = await reader.decodeFromConstraints(
+            { video: { facingMode: { ideal: 'environment' } } },
+            video,
+            (result, _error, detectionControls) => {
+                if (result === undefined || hasDetected) {
+                    return;
+                }
+
+                const value = result.getText().trim();
+
+                if (value === '') {
+                    return;
+                }
+
+                hasDetected = true;
+                detectionControls?.stop();
+                stopScanner();
+                state.value = 'detected';
+                emit('detected', value);
+            },
+        );
+
+        controls = scannerControls;
+
+        if (hasDetected || !props.active) {
+            stopScanner();
+            state.value = hasDetected ? 'detected' : 'idle';
+
+            return;
+        }
+
+        state.value = 'scanning';
+    } catch {
+        stopScanner();
+        state.value = props.active ? 'denied' : 'idle';
+    } finally {
+        isStarting = false;
+    }
+}
+
+function restartScanner(): void {
+    if (!props.active) {
+        return;
+    }
+
+    state.value = 'idle';
+    hasDetected = false;
+    void startScanner();
+}
+
+onMounted(() => {
+    if (props.active) {
+        void startScanner();
+    }
+});
+
+watch(
+    () => props.active,
+    (active) => {
+        if (active) {
+            if (state.value === 'denied' || state.value === 'detected') {
+                state.value = 'idle';
+            }
+
+            hasDetected = false;
+            void startScanner();
+
+            return;
+        }
+
+        stopScanner();
+
+        if (state.value !== 'unsupported') {
+            state.value = 'idle';
+        }
+    },
+);
+
+onUnmounted(() => {
+    stopScanner();
+});
+</script>
+
+<template>
+    <div class="space-y-2">
+        <div
+            class="relative h-40 overflow-hidden rounded-xl border border-dashed border-border bg-muted/40 sm:h-44 lg:h-40"
+        >
+            <video
+                ref="videoElement"
+                class="size-full object-cover"
+                width="640"
+                height="480"
+                muted
+                playsinline
+                aria-hidden="true"
+            />
+
+            <div
+                v-if="state === 'scanning' || state === 'starting'"
+                class="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+                <div
+                    class="relative h-20 w-36 rounded-xl border-2 border-primary/80"
+                >
+                    <span
+                        class="absolute inset-x-2 top-1/2 h-0.5 bg-brand-orange"
+                        aria-hidden="true"
+                    />
+                </div>
+                <p
+                    class="absolute inset-x-0 bottom-0 bg-card/90 px-3 py-1.5 text-center text-xs font-medium text-foreground"
+                >
+                    {{ CAMERA_INSTRUCTION_COPY }}
+                </p>
+            </div>
+
+            <div
+                v-else-if="state === 'detected'"
+                class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card px-4 text-center"
+            >
+                <QrCode class="size-7 text-success" aria-hidden="true" />
+                <p class="text-sm font-semibold text-foreground">
+                    {{ CAMERA_DETECTED_COPY }}
+                </p>
+                <button
+                    type="button"
+                    class="min-h-14 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    @click="restartScanner"
+                >
+                    Pindai ulang
+                </button>
+            </div>
+
+            <div
+                v-else-if="state === 'denied'"
+                class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-4 text-center"
+                role="status"
+            >
+                <CircleAlert class="size-6 text-warning" aria-hidden="true" />
+                <p class="text-sm font-medium text-foreground">
+                    {{ CAMERA_DENIED_COPY }}
+                </p>
+            </div>
+
+            <div
+                v-else-if="state === 'unsupported'"
+                class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-4 text-center"
+                role="status"
+            >
+                <CircleAlert class="size-6 text-warning" aria-hidden="true" />
+                <p class="text-sm font-medium text-foreground">
+                    {{ CAMERA_UNSUPPORTED_COPY }}
+                </p>
+            </div>
+
+            <div
+                v-else
+                class="absolute inset-0 flex items-center justify-center bg-muted"
+            >
+                <QrCode
+                    class="size-8 text-muted-foreground"
+                    aria-hidden="true"
+                />
+            </div>
+        </div>
+
+        <p
+            class="min-h-4 text-center text-xs text-muted-foreground"
+            aria-live="polite"
+        >
+            {{ statusCopy }}
+        </p>
+    </div>
+</template>

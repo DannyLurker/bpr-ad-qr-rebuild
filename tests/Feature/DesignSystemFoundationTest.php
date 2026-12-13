@@ -445,7 +445,9 @@ test('touch targets, password toggle, and focus overrides satisfy the accessibil
 
     expect($appCss)
         ->toContain('outline: 2px solid var(--color-brand-orange) !important')
-        ->toContain('outline-offset: 2px !important');
+        ->toContain('outline-offset: 2px !important')
+        ->toContain('cursor: pointer')
+        ->toContain('cursor: not-allowed');
 
     $passwordInputVue = File::get(resource_path('js/components/PasswordInput.vue'));
 

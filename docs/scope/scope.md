@@ -204,7 +204,7 @@ spec [0010](../specs/0010-kiosk-entry-pin-gate/index.md) · code in `app/Service
     - [x] Entry and session core: QR parser, customer resolvers, session state, entry service, verified projection (`AC-1`, `AC-2`, `AC-3`, `AC-6`, `AC-8`)
     - [x] End to end kiosk thread and contract: BFF routes, controller, `/q/{code}` redirect, page, OpenAPI and generated types (`AC-1`, `AC-4`, `AC-6`, `AC-7`, `AC-9`)
     - [x] First use, lockout, and account path: change flow, lockout, deposit tab, state restore, transaction modal (`AC-2`, `AC-4`, `AC-5`, `AC-7`, `AC-8`, `AC-11`, `AC-12`)
-    - [ ] Camera and entry polish: scanner, `1024x768` (`AC-10`, `AC-11`)
+    - [x] Camera and entry polish: scanner, `1024x768` (`AC-10`, `AC-11`)
     - [ ] Verification: Pest and Vitest coverage, no secret scans, full gates (`AC-1` through `AC-15`)
 - [ ] Verify it: `/check verify kiosk entry & pin gate`
 - [ ] Test it: `/test kiosk entry & pin gate`
