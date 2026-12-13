@@ -336,12 +336,15 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
         );
 
     $receiptGeneratorVue = File::get(resource_path('js/pages/kiosk/ReceiptGenerator.vue'));
+    $receiptGeneratorComposable = File::get(resource_path('js/composables/useKioskReceiptGenerator.ts'));
 
     expect($receiptGeneratorVue)
+        ->toContain('useKioskReceiptGenerator')
         ->toContain('Kios Layanan Slip Transaksi')
         ->toContain('Pindai QR nasabah')
-        ->toContain('Verifikasi PIN')
         ->toContain('Ringkasan nasabah');
+
+    expect($receiptGeneratorComposable)->toContain('Verifikasi PIN');
     expect($receiptGeneratorVue)->not->toContain('AppLayout');
     expect($receiptGeneratorVue)->not->toContain('AppSidebar');
     expect($receiptGeneratorVue)->not->toContain('KioskLayout');

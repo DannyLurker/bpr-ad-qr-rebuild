@@ -196,15 +196,9 @@
 }
 
 @layer base {
-    :is(
-        a,
-        button,
-        input,
-        select,
-        textarea,
-        [role='button'],
-        [tabindex]
-    ):not([data-focus-ring='none']):focus-visible {
+    :is(a, button, input, select, textarea, [role='button'], [tabindex]):not(
+            [data-focus-ring='none']
+        ):focus-visible {
         outline: 2px solid var(--color-brand-orange) !important;
         outline-offset: 2px !important;
     }
