@@ -3,6 +3,9 @@
 use App\Models\CustomerPin;
 use App\Models\TokenCif;
 use App\Models\User;
+use App\Services\MasterData\Contracts\MasterDataClientInterface;
+use App\Services\MasterData\Data\MasterDataCustomer;
+use App\Services\MasterData\MasterDataLookupService;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -63,6 +66,16 @@ test('a QR entry creates a masked PIN step and keeps the CIF only in the session
 test('QR entry validates payload types and hides malformed codes behind not found', function () {
     actingAsLobbyDevice();
 
+    postJson(route('bff.kiosk.entry'), [])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    postJson(route('bff.kiosk.entry'), [
+        'entry_type' => ['qr'],
+        'value' => '7GX2M9K4PQAZ',
+    ])->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
     postJson(route('bff.kiosk.entry'), [
         'entry_type' => 'qr',
         'value' => ['not', 'text'],
@@ -82,6 +95,57 @@ test('QR entry validates payload types and hides malformed codes behind not foun
         ->assertJsonPath('error.code', 'NOT_FOUND');
 
     expect(CustomerPin::query()->count())->toBe(0);
+    expect(session('kiosk.customer'))->toBeNull();
+});
+
+test('a QR whose bank lookup has no accounts returns generic not found without provisioning a PIN', function () {
+    $actor = actingAsLobbyDevice();
+    TokenCif::factory()->create([
+        'code' => '7GX2M9K4PQAZ',
+        'customer_cif' => '000101',
+    ]);
+
+    $client = Mockery::mock(MasterDataClientInterface::class);
+    $client->shouldReceive('findByCif')
+        ->once()
+        ->with('000101')
+        ->andReturn(new MasterDataCustomer('000101', 'Budi Santoso', []));
+    app()->instance(MasterDataLookupService::class, new MasterDataLookupService($client));
+
+    postJson(route('bff.kiosk.entry'), [
+        'entry_type' => 'qr',
+        'value' => '7GX2M9K4PQAZ',
+    ])->assertNotFound()
+        ->assertJsonPath('error.code', 'NOT_FOUND');
+
+    expect(CustomerPin::query()->count())->toBe(0)
+        ->and(session('kiosk.customer'))->toBeNull();
+});
+
+test('reset clears the customer state and returns idle on repeated requests', function () {
+    actingAsLobbyDevice();
+    withSession(['kiosk.customer' => [
+        'cif' => '000101',
+        'entry_mode' => 'qr',
+        'stage' => 'verified',
+        'masked_name' => 'Bu* Sa*',
+        'account_count' => 1,
+        'matched_account' => null,
+        'transaction_type' => 'deposit',
+        'last_activity_at' => now()->getTimestamp(),
+    ]]);
+
+    postJson(route('bff.kiosk.reset'))
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.step', 'idle')
+        ->assertJsonPath('message', 'Sesi nasabah telah selesai.');
+
+    expect(session('kiosk.customer'))->toBeNull();
+
+    postJson(route('bff.kiosk.reset'))
+        ->assertOk()
+        ->assertJsonPath('data.step', 'idle');
 });
 
 // covers: AC-4, AC-5, AC-6, AC-8

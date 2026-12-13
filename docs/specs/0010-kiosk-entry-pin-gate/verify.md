@@ -96,7 +96,7 @@ _Steps derived from the spec 0010 acceptance criteria and value sourcing rules. 
 - [ ] `pnpm run build` → the production Vite bundle builds and the scanner component resolves → AC-10, AC-15
 - [ ] `composer ci:check` → OpenAPI sync, Vitest, Pint, PHPStan, and the full Pest suite pass → AC-1 through AC-15
 - [ ] On a clean checkout, `pnpm run build` then `php artisan test --compact` → the full Pest suite passes with `public/build/manifest.json` present → AC-15
-- [ ] Run the manual camera check on the kiosk hardware at `1024x768`, with a printed sheet and with the camera denied → the scan, the fallback, the auto submit, and the layout all pass → AC-10, AC-15
+- [ ] Run the manual front camera check on the kiosk hardware at `1024x768`, with a printed sheet and with camera access denied → the scan, the fallback, the auto submit, and the layout all pass → AC-10, AC-15
 
 ## Acceptance-criteria coverage
 
