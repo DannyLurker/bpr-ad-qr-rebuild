@@ -218,7 +218,7 @@
             [data-focus-ring='none']
         ):focus-visible {
         outline: 2px solid var(--color-brand-orange) !important;
-        outline-offset: 2px !important;
+        /* Don't use outlite offset */
     }
 }
 
