@@ -1,0 +1,18 @@
+# Verification: Deposit and Withdrawal Slips
+
+## Automated
+
+- [ ] `php artisan test --compact tests/Feature/Kiosk/KioskSlipPreviewTest.php` verifies preview eligibility, both entry modes, account ownership, full name projection boundaries, required and optional fields, and amount validation.
+- [ ] `php artisan test --compact tests/Feature/Kiosk/KioskSlipPrintTest.php` verifies token binding and expiry, unique idempotency behavior, write accepted and failure activity rows, and no second printer send on duplicate requests.
+- [ ] `php artisan test --compact tests/Feature/Kiosk/KioskSlipAuditTest.php` verifies actor and device attribution and that activity metadata contains no owner name, phone, CIF, account number, amount, token, or idempotency key.
+- [ ] `pnpm test --run kiosk` verifies review fields, `terbilang` display, typed account deposit only flow, duplicate warning, printer errors, success screen, and reset behavior.
+- [ ] `pnpm run api:types` then `pnpm run api:check` verifies the two slip BFF paths and error responses are represented in generated API types.
+- [ ] `pnpm run types:check`, `pnpm run check`, `composer types:check`, and `composer ci:check` pass.
+
+## Manual printer verification
+
+- [ ] Provide the exact Epson model and select its `mike42/escpos-php` capability profile.
+- [ ] Print a deposit and withdrawal slip over TCP `9100` using the configured printer address. Confirm the 80 mm roll uses a 75 mm content width, the Indonesian text encoding is correct, and the customer and staff signature areas fit.
+- [ ] Disconnect the printer before preview and during a socket write. Confirm the app shows the right Indonesian error, does not retry automatically, and warns before a new idempotency key can send another copy.
+- [ ] Confirm a complete socket write is reported as sent to the printer, without claiming that the physical paper output was confirmed.
+- [ ] Verify the kiosk layout at `1024x768`, then confirm `Selesai` clears customer state while keeping the lobby device logged in.

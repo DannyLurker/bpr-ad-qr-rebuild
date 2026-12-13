@@ -1,7 +1,7 @@
 # 0010. Kiosk Entry and PIN Gate
 
 **Date**: 2026-12-12
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

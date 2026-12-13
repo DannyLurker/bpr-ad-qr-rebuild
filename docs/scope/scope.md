@@ -26,8 +26,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7   | Indonesian UI & kiosk design system         | Foundation | done        |
 | 8   | Single QR generator & PDF sheet             | Slice 1    | done        |
 | 9   | Lobby device lock, full screen & admin exit | Slice 1    | done        |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | in-progress |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | planned     |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done        |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | in-progress |
 | 12  | Bulk QR upload & batch PDF export           | Slice 2    | planned     |
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
 | 14  | Settings & lobby device session control     | Slice 3    | planned     |
@@ -191,7 +191,7 @@ spec [0009](../specs/0009-lobby-device-lock/index.md) · code in `app/Services/K
 - [x] Review it (fresh model): `/check review lobby device lock`
 - [x] Document it: `/document lobby device lock`
 
-### 10. Kiosk QR scan, account entry & PIN gate · in-progress
+### 10. Kiosk QR scan, account entry & PIN gate · done
 
 Accept a printed QR (camera scanner, keyboard wedge, or manual URL or code) on `/receipt-generator` and resolve it to a real CIF through `token_cifs`, verify a 6 digit PIN starting from a 6 digit CIF derived `temp_pin` with a forced change, lock the CIF across kiosks after 5 failures, and expose balances only after PIN. A typed account number stays a deposit only path with no PIN and no balance.
 **Done when:** scanning a printed QR opens the PIN gate with zero PII leaked beforehand, first time customers must set a new PIN, five failures lock the CIF for 15 minutes on every kiosk, and a typed account number reaches only the deposit placeholder.
@@ -209,14 +209,25 @@ spec [0010](../specs/0010-kiosk-entry-pin-gate/index.md) · code in `app/Service
 - [x] Verify it: `/check verify kiosk entry & pin gate`
 - [x] Test it: `/test kiosk entry & pin gate`
 - [x] Review it (fresh model): `/check review kiosk entry & pin gate`
-- [ ] Document it: `/document kiosk entry & pin gate`
+- [x] Document it: `/document kiosk entry & pin gate`
 
-### 11. Deposit & withdrawal slip & thermal print · needs a decision
+### 11. Deposit & withdrawal slip & thermal print · in-progress
 
 Let PIN verified customers choose Deposit (`Slip Setoran`) or Withdrawal (`Slip Penarikan`), validate all Indonesian slip fields and `terbilang` server side, print raw ESC/POS bytes over TCP port 9100 via `ReceiptPrinterInterface`, log `transaction_logs` with `idempotency_key`, and wipe customer state after print or idle timeout.
 **Done when:** submitting a valid slip prints once on the thermal printer even on double clicks, records `transaction_logs` and `activity_logs`, handles printer errors clearly for retry, and clears customer data while keeping the kiosk logged in.
 
-- [ ] Design it (spec): `/architect deposit & withdrawal slip`
+spec [0011](../specs/0011-deposit-withdrawal-slip/index.md) · code in `app/Services/Kiosk/Printing/`, `app/Services/Kiosk/`, `app/Http/Controllers/Bff/KioskController.php`, `app/Http/Requests/Bff/`, `app/Models/TransactionLog.php`, `app/Models/LobbyDevice.php`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/pages/kiosk/ReceiptGenerator.vue`
+
+- [x] Design it (spec): `/architect deposit & withdrawal slip`
+- [ ] Build it: `/develop deposit & withdrawal slip`
+    - [ ] Printer interface, Mike42 adapter, address configuration, and device field (`AC-7`, `AC-8`, `AC-10`)
+    - [ ] BFF preview, bank account projection, validation, contract, and review screen (`AC-1` through `AC-5`, `AC-9`, `AC-11`)
+    - [ ] Idempotent print, transaction and activity records, and printer outcomes (`AC-2`, `AC-4`, `AC-6` through `AC-8`, `AC-10`, `AC-11`)
+    - [ ] Retry, session lifecycle, automated coverage, and Epson verification (`AC-1`, `AC-6` through `AC-11`)
+- [ ] Verify it: `/check verify deposit & withdrawal slip`
+- [ ] Test it: `/test deposit & withdrawal slip`
+- [ ] Review it (fresh model): `/check review deposit & withdrawal slip`
+- [ ] Document it: `/document deposit & withdrawal slip`
 
 ## Slice 2: Bulk QR & customer PIN operations
 

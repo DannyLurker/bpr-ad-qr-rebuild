@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-13
+
+### Added
+
+- Kiosk entry for printed QR codes and typed account numbers. QR customers verify a six digit PIN before seeing their balances, while account number entry stays deposit only and does not expose balances (see spec 0010).
+- First use PIN setup, five attempt lockouts, customer session restore and expiry, and minimal kiosk audit events for entry, PIN, and transaction choices.
+- Camera and manual QR scanning with Indonesian fallback guidance when camera access is unavailable.
+
+### Security
+
+- Customer identifiers and balances stay out of the kiosk response until PIN verification. PIN attempts are limited, lockouts apply to the customer across kiosks, and PIN values are never written to the audit log.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added
