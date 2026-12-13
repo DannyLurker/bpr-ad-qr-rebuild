@@ -1,68 +1,117 @@
 {
-    "skills": {
-        "architect": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "1daa4e312fd487288aad638031e3a7ca9508adfa15f5cb38f38de2914e4f04fb",
-            "skillPath": "skills/architect/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "audit": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "2547dd1bb22e60048398153aceeb43f7fce3d8251c2d9627982c5cc4d887bb6a",
-            "skillPath": "skills/audit/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "check": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "1ae945920ec8869c36e58bb73e4c44da8f5bdc7bc5b9dec6d035215f4ccda3d3",
-            "skillPath": "skills/check/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "debug": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "5a2c9cbcdec4647974882c46ab9d9efecc6d8ea4e3f32393632be8c1290ca904",
-            "skillPath": "skills/debug/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "develop": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "3bf42d7f47d79a6a4c1fd9faab0a16d37e0b4e616d00de4f611db61063d40cd6",
-            "skillPath": "skills/develop/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "document": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "2d4ab42a4ffe7cc64c340fefdbcaa2ce2a84110d9885c0c99b70a696024710d0",
-            "skillPath": "skills/document/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "scope": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "384dbf12c45824c6a4f676b954ce2fd9b9746fa714f781a25c567ef32400298e",
-            "skillPath": "skills/scope/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "sync": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "5a88ad828e9845a79162c7b7c05222ac530dd1ca862a4a4e16092a40bdb4f59c",
-            "skillPath": "skills/sync/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        },
-        "test": {
-            "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
-            "computedHash": "45c9c47797331cac473fc8d03ad4d1098ddba1f00fb81c43af9379378b2c75c1",
-            "skillPath": "skills/test/SKILL.md",
-            "source": "jsmastery-pro/skills",
-            "sourceType": "github"
-        }
+  "skills": {
+    "antislop": {
+      "commit": "aff9f88931fd0b168d4d350e6a94c17cd9682c7e",
+      "computedHash": "0954e5686b1bcfee5ac351c7475958351be448f30f40bac26a27ceebd0b0ca0d",
+      "skillPath": "skills/antislop/SKILL.md",
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
-    "version": 2
+    "antislop-code": {
+      "commit": "aff9f88931fd0b168d4d350e6a94c17cd9682c7e",
+      "computedHash": "b5a101fe3c2aa4ebce2ceb4e435ef80272b3b70cc6be647a6aa31fe02452102e",
+      "skillPath": "skills/antislop-code/SKILL.md",
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
+    },
+    "antislop-copywriting": {
+      "commit": "aff9f88931fd0b168d4d350e6a94c17cd9682c7e",
+      "computedHash": "a962d0633adffc3dd03737c03c5d6ff0e4b77a13106752fd223849303130b0bd",
+      "skillPath": "skills/antislop-copywriting/SKILL.md",
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
+    },
+    "antislop-human": {
+      "commit": "aff9f88931fd0b168d4d350e6a94c17cd9682c7e",
+      "computedHash": "c1fbde27080c576ca6cb3b9ed4d7b9bdfda1bbf159cf37060be8465650517f79",
+      "skillPath": "skills/antislop-human/SKILL.md",
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
+    },
+    "antislop-layoutmobile": {
+      "commit": "aff9f88931fd0b168d4d350e6a94c17cd9682c7e",
+      "computedHash": "c3f54f8a065e9c371a9c5bb5076b41fc06bbeaeaca125f35459a4b8b17be34f2",
+      "skillPath": "skills/antislop-layoutmobile/SKILL.md",
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
+    },
+    "antislop-pixel": {
+      "commit": "aff9f88931fd0b168d4d350e6a94c17cd9682c7e",
+      "computedHash": "63479482fccec676bc3a4a58ad5d5d7ca10609905e272df7d5afa7467805e0ee",
+      "skillPath": "skills/antislop-pixel/SKILL.md",
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
+    },
+    "antislop-ui": {
+      "commit": "aff9f88931fd0b168d4d350e6a94c17cd9682c7e",
+      "computedHash": "5f185bcc02f1c0b3948844db7666408ced48ea45cbed89e18b01e96faa4ba34d",
+      "skillPath": "skills/antislop-ui/SKILL.md",
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
+    },
+    "architect": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "1daa4e312fd487288aad638031e3a7ca9508adfa15f5cb38f38de2914e4f04fb",
+      "skillPath": "skills/architect/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "audit": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "2547dd1bb22e60048398153aceeb43f7fce3d8251c2d9627982c5cc4d887bb6a",
+      "skillPath": "skills/audit/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "check": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "1ae945920ec8869c36e58bb73e4c44da8f5bdc7bc5b9dec6d035215f4ccda3d3",
+      "skillPath": "skills/check/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "debug": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "5a2c9cbcdec4647974882c46ab9d9efecc6d8ea4e3f32393632be8c1290ca904",
+      "skillPath": "skills/debug/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "develop": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "3bf42d7f47d79a6a4c1fd9faab0a16d37e0b4e616d00de4f611db61063d40cd6",
+      "skillPath": "skills/develop/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "document": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "2d4ab42a4ffe7cc64c340fefdbcaa2ce2a84110d9885c0c99b70a696024710d0",
+      "skillPath": "skills/document/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "scope": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "384dbf12c45824c6a4f676b954ce2fd9b9746fa714f781a25c567ef32400298e",
+      "skillPath": "skills/scope/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "sync": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "5a88ad828e9845a79162c7b7c05222ac530dd1ca862a4a4e16092a40bdb4f59c",
+      "skillPath": "skills/sync/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    },
+    "test": {
+      "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
+      "computedHash": "45c9c47797331cac473fc8d03ad4d1098ddba1f00fb81c43af9379378b2c75c1",
+      "skillPath": "skills/test/SKILL.md",
+      "source": "jsmastery-pro/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
 }

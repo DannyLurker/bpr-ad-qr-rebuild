@@ -8,6 +8,7 @@ An internal bank lobby application where customers scan encrypted QR codes or ty
 **Notes:**
 
 1. Session will last for 9 Hours. From 8 AM to 5 PM
+2. use antislop skill for generating UI
 
 _These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
 

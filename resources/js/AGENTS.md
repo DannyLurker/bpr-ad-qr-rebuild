@@ -34,6 +34,7 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 - Authentication is closed. Do not add signup, forgot password, email verification, passkey, or self deletion links. Login and profile pages must stay free of those controls.
 - Use `useAuth()` from `@/composables/useAuth` for role and `must_change_password` checks. The global `authGuard` already blocks navigation away from `/password/force-change`.
 - User facing UI text in new features uses Indonesian, while code identifiers, types, comments, and tests stay in English.
+- use antislop skill for generating UI
 
 ## Gotchas
 
