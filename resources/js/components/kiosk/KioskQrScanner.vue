@@ -187,58 +187,91 @@ onUnmounted(() => {
 <template>
     <div class="space-y-2">
         <div
-            class="relative mx-auto size-[400px] max-w-full overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
-            <video ref="videoElement" class="size-full -scale-x-100 object-cover" width="640" height="640" muted
-                playsinline aria-hidden="true" />
+            class="relative mx-auto size-[400px] max-w-full overflow-hidden rounded-xl border border-dashed border-border bg-muted/40"
+        >
+            <video
+                ref="videoElement"
+                class="size-full -scale-x-100 object-cover"
+                width="640"
+                height="640"
+                muted
+                playsinline
+                aria-hidden="true"
+            />
 
-            <div v-if="state === 'scanning' || state === 'starting'"
-                class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div class="relative size-52 rounded-xl border-2 border-primary/80">
-                    <span class="absolute inset-x-3 top-1/2 h-0.5 bg-brand-orange" aria-hidden="true" />
+            <div
+                v-if="state === 'scanning' || state === 'starting'"
+                class="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+                <div
+                    class="relative size-52 rounded-xl border-2 border-primary/80"
+                >
+                    <span
+                        class="absolute inset-x-3 top-1/2 h-0.5 bg-brand-orange"
+                        aria-hidden="true"
+                    />
                 </div>
                 <p
-                    class="absolute inset-x-0 bottom-0 bg-card/90 px-3 py-2 text-center text-xs font-medium text-foreground">
+                    class="absolute inset-x-0 bottom-0 bg-card/90 px-3 py-2 text-center text-xs font-medium text-foreground"
+                >
                     {{ CAMERA_INSTRUCTION_COPY }}
                 </p>
             </div>
 
-            <div v-else-if="state === 'detected'"
-                class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card px-4 text-center">
+            <div
+                v-else-if="state === 'detected'"
+                class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card px-4 text-center"
+            >
                 <QrCode class="size-7 text-success" aria-hidden="true" />
                 <p class="text-sm font-semibold text-foreground">
                     {{ CAMERA_DETECTED_COPY }}
                 </p>
-                <button type="button"
+                <button
+                    type="button"
                     class="min-h-14 rounded-lg border border-border px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    @click="restartScanner">
+                    @click="restartScanner"
+                >
                     Pindai ulang
                 </button>
             </div>
 
-            <div v-else-if="state === 'denied'"
+            <div
+                v-else-if="state === 'denied'"
                 class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-4 text-center"
-                role="status">
+                role="status"
+            >
                 <CircleAlert class="size-6 text-warning" aria-hidden="true" />
                 <p class="text-sm font-medium text-foreground">
                     {{ CAMERA_DENIED_COPY }}
                 </p>
             </div>
 
-            <div v-else-if="state === 'unsupported'"
+            <div
+                v-else-if="state === 'unsupported'"
                 class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted px-4 text-center"
-                role="status">
+                role="status"
+            >
                 <CircleAlert class="size-6 text-warning" aria-hidden="true" />
                 <p class="text-sm font-medium text-foreground">
                     {{ CAMERA_UNSUPPORTED_COPY }}
                 </p>
             </div>
 
-            <div v-else class="absolute inset-0 flex items-center justify-center bg-muted">
-                <QrCode class="size-8 text-muted-foreground" aria-hidden="true" />
+            <div
+                v-else
+                class="absolute inset-0 flex items-center justify-center bg-muted"
+            >
+                <QrCode
+                    class="size-8 text-muted-foreground"
+                    aria-hidden="true"
+                />
             </div>
         </div>
 
-        <p class="min-h-4 text-center text-xs text-muted-foreground" aria-live="polite">
+        <p
+            class="min-h-4 text-center text-xs text-muted-foreground"
+            aria-live="polite"
+        >
             {{ statusCopy }}
         </p>
     </div>

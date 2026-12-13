@@ -199,16 +199,16 @@ Accept a printed QR (camera scanner, keyboard wedge, or manual URL or code) on `
 spec [0010](../specs/0010-kiosk-entry-pin-gate/index.md) · code in `app/Services/Kiosk/`, `app/Services/MasterData/MasterDataLookupService.php`, `app/Services/MasterData/Support/CustomerNameMasker.php`, `app/Http/Controllers/Bff/KioskController.php`, `app/Http/Controllers/Kiosk/`, `app/Http/Requests/Bff/Kiosk*Request.php`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/pages/kiosk/ReceiptGenerator.vue`
 
 - [x] Design it (spec): `/architect kiosk entry & pin gate`
-- [ ] Build it: `/develop kiosk entry & pin gate`
+- [x] Build it: `/develop kiosk entry & pin gate`
     - [x] PIN domain and baseline: settings 5, IP keyed limiter, `KIOSK_SESSION_EXPIRED`, PIN enums and services, audit logger (`AC-3`, `AC-4`, `AC-5`, `AC-13`, `AC-14`)
     - [x] Entry and session core: QR parser, customer resolvers, session state, entry service, verified projection (`AC-1`, `AC-2`, `AC-3`, `AC-6`, `AC-8`)
     - [x] End to end kiosk thread and contract: BFF routes, controller, `/q/{code}` redirect, page, OpenAPI and generated types (`AC-1`, `AC-4`, `AC-6`, `AC-7`, `AC-9`)
     - [x] First use, lockout, and account path: change flow, lockout, deposit tab, state restore, transaction modal (`AC-2`, `AC-4`, `AC-5`, `AC-7`, `AC-8`, `AC-11`, `AC-12`)
     - [x] Camera and entry polish: scanner, `1024x768` (`AC-10`, `AC-11`)
-    - [ ] Verification: Pest and Vitest coverage, no secret scans, full gates (`AC-1` through `AC-15`)
-- [ ] Verify it: `/check verify kiosk entry & pin gate`
-- [ ] Test it: `/test kiosk entry & pin gate`
-- [ ] Review it (fresh model): `/check review kiosk entry & pin gate`
+    - [x] Verification: Pest and Vitest coverage, no secret scans, full gates (`AC-1` through `AC-15`)
+- [x] Verify it: `/check verify kiosk entry & pin gate`
+- [x] Test it: `/test kiosk entry & pin gate`
+- [x] Review it (fresh model): `/check review kiosk entry & pin gate`
 - [ ] Document it: `/document kiosk entry & pin gate`
 
 ### 11. Deposit & withdrawal slip & thermal print · needs a decision
