@@ -180,6 +180,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/kiosk/slips/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit and print one reviewed kiosk slip
+         * @description Revalidates the short lived preview token and the matched bank account, then creates the immutable transaction row and started activity row before sending ESC/POS data to the configured printer. The unique idempotency key prevents a second printer write. A successful response confirms that the complete payload was accepted by the printer socket, not that paper physically printed.
+         */
+        post: operations["kioskSlipPrint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/kiosk/reset": {
         parameters: {
             query?: never;
@@ -375,13 +395,34 @@ export interface components {
             last_activity_at: number;
             idle_timeout_seconds: number;
         };
+        KioskSlipPrintRequest: {
+            /** Format: uuid */
+            idempotency_key: string;
+            preview_token: string;
+            /** @description Selected account for a QR verified session. A typed account session ignores this value and uses its stored match. */
+            account_number?: string;
+            amount: number;
+            initiator_phone_number?: string;
+            /** @description Optional deposit source. Ignored for withdrawals. */
+            source_of_funds?: string;
+            remarks?: string;
+        };
+        KioskSlipPrintData: {
+            /** @constant */
+            step: "slip_printed";
+            /** @constant */
+            printer_status: "write_accepted";
+            transaction_log_id: number;
+            last_activity_at: number;
+            idle_timeout_seconds: number;
+        };
         KioskResetData: {
             /** @constant */
             step: "idle";
         };
         KioskErrorDetails: {
             /** @enum {string} */
-            current_step?: "idle" | "pin" | "pin_change" | "verified" | "transaction_form" | "deposit_only";
+            current_step?: "idle" | "pin" | "pin_change" | "verified" | "transaction_form" | "deposit_only" | "slip_printed";
             idle_timeout_seconds?: number;
         } | {
             remaining_attempts: number;
@@ -389,6 +430,12 @@ export interface components {
             lock_minutes: number;
             /** Format: date-time */
             locked_until: string;
+        } | {
+            /** @enum {string} */
+            printer_status?: "not_configured" | "connection_failed" | "write_failed" | "timeout";
+            uncertain?: boolean;
+            /** @constant */
+            retry_requires_new_preview: true;
         } | {
             [key: string]: string | string[];
         };
@@ -713,6 +760,17 @@ export interface components {
                  *     }
                  */
                 "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description The thermal printer could not accept the complete slip payload. */
+        KioskPrinterError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["KioskErrorEnvelope"];
             };
         };
         /** @description Kiosk request is out of sequence or the customer state conflicts with the request. */
@@ -1251,6 +1309,44 @@ export interface operations {
             429: components["responses"]["RateLimitedError"];
             502: components["responses"]["BadGatewayError"];
             504: components["responses"]["GatewayTimeoutError"];
+        };
+    };
+    kioskSlipPrint: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskSlipPrintRequest"];
+            };
+        };
+        responses: {
+            /** @description The printer accepted the complete slip payload */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskSlipPrintData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            409: components["responses"]["KioskConflictError"];
+            422: components["responses"]["KioskValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["KioskPrinterError"];
+            503: components["responses"]["KioskPrinterError"];
+            504: components["responses"]["KioskPrinterError"];
         };
     };
     kioskReset: {

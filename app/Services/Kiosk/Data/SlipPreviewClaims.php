@@ -17,8 +17,10 @@ final readonly class SlipPreviewClaims
     public function __construct(
         public KioskEntryMode $entryMode,
         public TransactionType $transactionType,
+        public string $idempotencyKeyHash,
         public string $accountNumberHash,
         public string $ownerNameHash,
+        public string $accountTypeHash,
         public string $transactionDate,
         public int $amount,
         public ?string $phoneNumberHash,

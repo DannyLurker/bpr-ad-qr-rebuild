@@ -96,6 +96,8 @@ export type KioskTransactionData =
     paths['/bff/kiosk/transaction']['post']['responses'][200]['content']['application/json']['data'];
 export type KioskSlipReviewData =
     paths['/bff/kiosk/slips/preview']['post']['responses'][200]['content']['application/json']['data'];
+export type KioskSlipPrintData =
+    paths['/bff/kiosk/slips/print']['post']['responses'][200]['content']['application/json']['data'];
 export type KioskResetData =
     paths['/bff/kiosk/reset']['post']['responses'][200]['content']['application/json']['data'];
 

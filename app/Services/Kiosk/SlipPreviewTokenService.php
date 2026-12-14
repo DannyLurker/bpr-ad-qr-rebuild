@@ -14,13 +14,13 @@ use LogicException;
  * Signs and verifies the short lived slip preview token.
  *
  * The token is an HMAC over a canonical payload that binds the server session,
- * the customer CIF, the selected account, the owner name, the Jakarta date, the
- * amount, and the optional form values. Person identifying values never appear
- * in the token in clear text.
+ * the customer CIF, selected account, account type, owner name, idempotency key,
+ * Jakarta date, amount, and optional form values. Person identifying values never
+ * appear in the token in clear text.
  */
 final class SlipPreviewTokenService
 {
-    private const VERSION = 1;
+    private const VERSION = 2;
 
     /**
      * Issue a token for the exact values a customer is about to review.
@@ -29,8 +29,10 @@ final class SlipPreviewTokenService
         Request $request,
         KioskCustomerState $state,
         TransactionType $transactionType,
+        string $idempotencyKey,
         string $accountNumber,
         string $ownerName,
+        string $accountType,
         string $transactionDate,
         int $amount,
         ?string $phoneNumber,
@@ -44,8 +46,10 @@ final class SlipPreviewTokenService
             'cif' => $this->hash($state->cif),
             'mode' => $state->entryMode->value,
             'type' => $transactionType->value,
+            'idem' => $this->hash($idempotencyKey),
             'acct' => $this->hash($accountNumber),
             'owner' => $this->hash($ownerName),
+            'acct_type' => $this->hash($accountType),
             'date' => $transactionDate,
             'amount' => $amount,
             'phone' => $this->hashNullable($phoneNumber),
@@ -116,8 +120,10 @@ final class SlipPreviewTokenService
         return new SlipPreviewClaims(
             entryMode: $entryMode,
             transactionType: $transactionType,
+            idempotencyKeyHash: (string) $payload['idem'],
             accountNumberHash: (string) $payload['acct'],
             ownerNameHash: (string) $payload['owner'],
+            accountTypeHash: (string) $payload['acct_type'],
             transactionDate: (string) $payload['date'],
             amount: (int) $payload['amount'],
             phoneNumberHash: $this->nullableString($payload['phone'] ?? null),
@@ -164,7 +170,7 @@ final class SlipPreviewTokenService
             return null;
         }
 
-        $required = ['sid', 'cif', 'mode', 'type', 'acct', 'owner', 'date', 'amount', 'exp'];
+        $required = ['sid', 'cif', 'mode', 'type', 'idem', 'acct', 'owner', 'acct_type', 'date', 'amount', 'exp'];
 
         foreach ($required as $key) {
             if (! array_key_exists($key, $payload)) {

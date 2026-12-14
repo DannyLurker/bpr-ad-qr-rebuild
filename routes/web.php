@@ -66,6 +66,7 @@ Route::prefix('bff')
                 Route::get('customer', [KioskController::class, 'customer'])->name('customer');
                 Route::post('transaction', [KioskController::class, 'selectTransaction'])->name('transaction');
                 Route::post('slips/preview', [KioskController::class, 'previewSlip'])->name('slips.preview');
+                Route::post('slips/print', [KioskController::class, 'printSlip'])->name('slips.print');
                 Route::post('reset', [KioskController::class, 'reset'])->name('reset');
             });
 

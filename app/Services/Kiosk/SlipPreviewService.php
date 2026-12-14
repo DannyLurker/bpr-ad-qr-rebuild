@@ -51,6 +51,7 @@ final class SlipPreviewService
             ? $this->nullableString($validated['source_of_funds'] ?? null)
             : null;
         $remarks = $this->nullableString($validated['remarks'] ?? null);
+        $idempotencyKey = (string) Str::uuid();
         $lastActivityAt = now()->getTimestamp();
         $idleTimeoutSeconds = $this->customerSession->idleTimeoutSeconds();
         $expiresAt = $lastActivityAt + $idleTimeoutSeconds;
@@ -59,8 +60,10 @@ final class SlipPreviewService
             request: $request,
             state: $state,
             transactionType: $transactionType,
+            idempotencyKey: $idempotencyKey,
             accountNumber: $account['norek'],
             ownerName: $account['owner_name'],
+            accountType: $account['produk_label'],
             transactionDate: $transactionDate,
             amount: $amount,
             phoneNumber: $phoneNumber,
@@ -83,7 +86,7 @@ final class SlipPreviewService
             'phone_number' => $phoneNumber,
             'source_of_funds' => $sourceOfFunds,
             'remarks' => $remarks,
-            'idempotency_key' => (string) Str::uuid(),
+            'idempotency_key' => $idempotencyKey,
             'preview_token' => $previewToken,
             'last_activity_at' => $lastActivityAt,
             'idle_timeout_seconds' => $idleTimeoutSeconds,

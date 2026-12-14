@@ -272,6 +272,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md`, with `rationa
 - Never log or return plaintext passwords, PINs, recovery codes, two factor secrets, or customer PII outside the approved projection.
 - Use Wayfinder helpers and `apiRequest()` for `/bff/*` calls. Never hand edit generated Wayfinder or OpenAPI files.
 - Build UI to `design.md`. Kiosk pages use `kiosk/*` and never mount `AppLayout`.
+- Don't use outline offset for styling
 
 ## Agent skills
 

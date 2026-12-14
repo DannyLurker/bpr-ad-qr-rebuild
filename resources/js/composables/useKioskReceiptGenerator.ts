@@ -4,6 +4,7 @@ import {
     changePin as changePinRoute,
     customer as customerRoute,
     enter as enterRoute,
+    printSlip as printSlipRoute,
     previewSlip as previewSlipRoute,
     reset as resetRoute,
     selectTransaction as selectTransactionRoute,
@@ -18,6 +19,7 @@ import type {
     KioskPinData,
     KioskResetData,
     KioskSlipReviewData,
+    KioskSlipPrintData,
     KioskTransactionData,
 } from '@/types/api';
 
@@ -27,7 +29,8 @@ export type KioskServerStep =
     | 'pin_change'
     | 'verified'
     | 'transaction_form'
-    | 'deposit_only';
+    | 'deposit_only'
+    | 'slip_printed';
 
 export type KioskStep = KioskServerStep | 'slip_form' | 'slip_review';
 
@@ -107,6 +110,7 @@ export interface UseKioskReceiptGeneratorReturn {
     selectTransaction: (choice: TransactionChoice) => Promise<void>;
     normalizeAmountInput: () => void;
     submitSlipPreview: () => Promise<void>;
+    submitSlipPrint: () => Promise<void>;
     backToSlipForm: () => void;
     finishCustomer: () => Promise<void>;
 }
@@ -819,6 +823,53 @@ export function useKioskReceiptGenerator(
         }
     }
 
+    async function submitSlipPrint(): Promise<void> {
+        const review = slipReview.value;
+
+        if (isLoading.value || review === null) {
+            return;
+        }
+
+        isLoading.value = true;
+        errorMessage.value = null;
+
+        try {
+            const result = await apiRequest<KioskSlipPrintData>(
+                printSlipRoute.post(),
+                {
+                    body: {
+                        idempotency_key: review.idempotency_key,
+                        preview_token: review.preview_token,
+                        account_number: review.account_number,
+                        amount: review.amount,
+                        initiator_phone_number: review.phone_number,
+                        source_of_funds: review.source_of_funds,
+                        remarks: review.remarks,
+                    },
+                },
+            );
+
+            if (!result.ok) {
+                if (handleSessionFailure(result)) {
+                    return;
+                }
+
+                lastActivityAt.value = Math.floor(Date.now() / 1000);
+                slipReview.value = null;
+                step.value = 'slip_form';
+                errorMessage.value = result.message;
+
+                return;
+            }
+
+            syncTiming(result.data);
+            slipReview.value = null;
+            step.value = 'slip_printed';
+        } finally {
+            isLoading.value = false;
+        }
+    }
+
     function backToSlipForm(): void {
         if (isLoading.value) {
             return;
@@ -1000,6 +1051,7 @@ export function useKioskReceiptGenerator(
         selectTransaction,
         normalizeAmountInput,
         submitSlipPreview,
+        submitSlipPrint,
         backToSlipForm,
         finishCustomer,
     };

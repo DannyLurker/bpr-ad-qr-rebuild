@@ -466,6 +466,51 @@ paths:
                 '429': { $ref: '#/components/responses/RateLimitedError' }
                 '502': { $ref: '#/components/responses/BadGatewayError' }
                 '504': { $ref: '#/components/responses/GatewayTimeoutError' }
+    /bff/kiosk/slips/print:
+        post:
+            operationId: kioskSlipPrint
+            summary: Submit and print one reviewed kiosk slip
+            description: >-
+                Revalidates the short lived preview token and the matched bank
+                account, then creates the immutable transaction row and started
+                activity row before sending ESC/POS data to the configured printer.
+                The unique idempotency key prevents a second printer write. A
+                successful response confirms that the complete payload was accepted
+                by the printer socket, not that paper physically printed.
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/KioskSlipPrintRequest'
+            responses:
+                '200':
+                    description: The printer accepted the complete slip payload
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskSlipPrintData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '404': { $ref: '#/components/responses/NotFoundError' }
+                '409': { $ref: '#/components/responses/KioskConflictError' }
+                '422': { $ref: '#/components/responses/KioskValidationError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
+                '502': { $ref: '#/components/responses/KioskPrinterError' }
+                '503': { $ref: '#/components/responses/KioskPrinterError' }
+                '504': { $ref: '#/components/responses/KioskPrinterError' }
     /bff/kiosk/reset:
         post:
             operationId: kioskReset
@@ -835,6 +880,17 @@ components:
                             details: null
                         meta:
                             request_id: 550e8400-e29b-41d4-a716-446655440000
+        KioskPrinterError:
+            description: The thermal printer could not accept the complete slip payload.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/KioskErrorEnvelope'
         ConflictError:
             description: Kiosk request is out of sequence or the customer state conflicts with the request.
             headers:
@@ -1236,6 +1292,46 @@ components:
                 preview_token: { type: string, minLength: 1 }
                 last_activity_at: { type: integer }
                 idle_timeout_seconds: { type: integer }
+        KioskSlipPrintRequest:
+            type: object
+            additionalProperties: false
+            required: [idempotency_key, preview_token, amount]
+            properties:
+                idempotency_key: { type: string, format: uuid }
+                preview_token: { type: string, minLength: 1, maxLength: 2048 }
+                account_number:
+                    type: string
+                    maxLength: 50
+                    description: >-
+                        Selected account for a QR verified session. A typed account
+                        session ignores this value and uses its stored match.
+                amount: { type: integer, minimum: 1 }
+                initiator_phone_number:
+                    type: string
+                    maxLength: 50
+                    pattern: '^(?:\+62|0)?[0-9]{8,15}$'
+                source_of_funds:
+                    type: string
+                    maxLength: 150
+                    description: Optional deposit source. Ignored for withdrawals.
+                remarks: { type: string, maxLength: 500 }
+        KioskSlipPrintData:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    step,
+                    printer_status,
+                    transaction_log_id,
+                    last_activity_at,
+                    idle_timeout_seconds,
+                ]
+            properties:
+                step: { type: string, const: slip_printed }
+                printer_status: { type: string, const: write_accepted }
+                transaction_log_id: { type: integer, minimum: 1 }
+                last_activity_at: { type: integer }
+                idle_timeout_seconds: { type: integer, minimum: 1 }
         KioskResetData:
             type: object
             additionalProperties: false
@@ -1258,6 +1354,7 @@ components:
                                   verified,
                                   transaction_form,
                                   deposit_only,
+                                  slip_printed,
                               ]
                       idle_timeout_seconds: { type: integer, minimum: 1 }
                 - type: object
@@ -1271,6 +1368,21 @@ components:
                   properties:
                       lock_minutes: { type: integer, minimum: 1 }
                       locked_until: { type: string, format: date-time }
+                - type: object
+                  additionalProperties: false
+                  required: [retry_requires_new_preview]
+                  properties:
+                      printer_status:
+                          type: string
+                          enum:
+                              [
+                                  not_configured,
+                                  connection_failed,
+                                  write_failed,
+                                  timeout,
+                              ]
+                      uncertain: { type: boolean }
+                      retry_requires_new_preview: { type: boolean, const: true }
                 - type: object
                   minProperties: 1
                   additionalProperties:

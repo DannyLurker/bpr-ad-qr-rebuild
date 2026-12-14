@@ -143,4 +143,21 @@ final readonly class KioskCustomerState
             lastActivityAt: $timestamp,
         );
     }
+
+    /**
+     * Return a copy with a new customer journey stage and activity timestamp.
+     */
+    public function withStage(KioskCustomerStage $stage, int $timestamp): self
+    {
+        return new self(
+            cif: $this->cif,
+            entryMode: $this->entryMode,
+            stage: $stage,
+            maskedName: $this->maskedName,
+            accountCount: $this->accountCount,
+            matchedAccount: $this->matchedAccount,
+            transactionType: $this->transactionType,
+            lastActivityAt: $timestamp,
+        );
+    }
 }

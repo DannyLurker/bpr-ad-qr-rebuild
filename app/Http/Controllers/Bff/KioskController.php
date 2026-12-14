@@ -15,6 +15,7 @@ use App\Http\Requests\Bff\KioskEntryRequest;
 use App\Http\Requests\Bff\KioskPinChangeRequest;
 use App\Http\Requests\Bff\KioskPinRequest;
 use App\Http\Requests\Bff\KioskSlipPreviewRequest;
+use App\Http\Requests\Bff\KioskSlipPrintRequest;
 use App\Http\Requests\Bff\KioskTransactionRequest;
 use App\Models\User;
 use App\Services\Kiosk\CustomerPinService;
@@ -23,6 +24,7 @@ use App\Services\Kiosk\KioskActivityLogger;
 use App\Services\Kiosk\KioskCustomerSession;
 use App\Services\Kiosk\KioskEntryService;
 use App\Services\Kiosk\SlipPreviewService;
+use App\Services\Kiosk\SlipPrintService;
 use App\Services\MasterData\Exceptions\MasterDataException;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\MasterDataLookupService;
@@ -40,6 +42,7 @@ final class KioskController extends Controller
         private readonly MasterDataLookupService $lookupService,
         private readonly KioskActivityLogger $activityLogger,
         private readonly SlipPreviewService $previewService,
+        private readonly SlipPrintService $printService,
     ) {}
 
     public function enter(KioskEntryRequest $request): JsonResponse
@@ -252,6 +255,34 @@ final class KioskController extends Controller
         return $this->apiSuccess(
             $this->previewService->preview($request, $actor, $state, $request->validated()),
             'Pratinjau slip siap diperiksa.',
+        );
+    }
+
+    public function printSlip(KioskSlipPrintRequest $request): JsonResponse
+    {
+        $state = $this->activeState($request, [
+            KioskCustomerStage::TransactionSelected,
+            KioskCustomerStage::IdentifiedDeposit,
+            KioskCustomerStage::SlipPrinted,
+        ]);
+
+        if ($state instanceof JsonResponse) {
+            return $state;
+        }
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $result = $this->printService->print($request, $actor, $state, $request->validated());
+
+        if ($result->accepted) {
+            return $this->apiSuccess($result->data, $result->message);
+        }
+
+        return $this->apiError(
+            $result->errorCode ?? ApiErrorCode::InternalError,
+            $result->message,
+            $result->status,
+            $result->details,
         );
     }
 

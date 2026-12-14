@@ -15,6 +15,7 @@ enum KioskCustomerStage: string
     case Verified = 'verified';
     case TransactionSelected = 'transaction_selected';
     case IdentifiedDeposit = 'identified_deposit';
+    case SlipPrinted = 'slip_printed';
 
     /**
      * Map the stored stage to the wire step returned to the kiosk client.
@@ -27,6 +28,7 @@ enum KioskCustomerStage: string
             self::Verified => 'verified',
             self::TransactionSelected => 'transaction_form',
             self::IdentifiedDeposit => 'deposit_only',
+            self::SlipPrinted => 'slip_printed',
         };
     }
 }
