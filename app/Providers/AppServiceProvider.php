@@ -6,6 +6,10 @@ use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
 use App\Http\Responses\RoleRedirectResolver;
 use App\Http\Responses\TwoFactorLoginResponse;
+use App\Services\Kiosk\Printing\Contracts\PrinterConnectorFactoryInterface;
+use App\Services\Kiosk\Printing\Mike42ReceiptPrinter;
+use App\Services\Kiosk\Printing\NetworkPrinterConnectorFactory;
+use App\Services\Kiosk\Printing\ReceiptPrinterInterface;
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use App\Services\MasterData\HttpMasterDataClient;
 use App\Services\MasterData\MockMasterDataClient;
@@ -47,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
                 )),
             };
         });
+
+        $this->app->bind(PrinterConnectorFactoryInterface::class, NetworkPrinterConnectorFactory::class);
+        $this->app->singleton(ReceiptPrinterInterface::class, Mike42ReceiptPrinter::class);
     }
 
     /**

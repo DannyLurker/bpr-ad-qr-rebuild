@@ -1,7 +1,7 @@
 # 0011. Deposit and Withdrawal Slips
 
 **Date**: 2026-12-13
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

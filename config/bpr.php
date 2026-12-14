@@ -27,6 +27,19 @@ return [
         'exit_clicks' => (int) env('KIOSK_EXIT_CLICKS', 3),
         'exit_click_window_ms' => (int) env('KIOSK_EXIT_CLICK_WINDOW_MS', 2000),
         'exit_rate_limit_per_minute' => (int) env('KIOSK_EXIT_RATE_LIMIT_PER_MINUTE', 5),
+
+        /*
+        |----------------------------------------------------------------------
+        | Thermal Printer
+        |----------------------------------------------------------------------
+        |
+        | The LAN address of the Epson thermal printer. A lobby device may
+        | override this with its own `printer_ip` column. The port stays fixed
+        | at TCP 9100 and the connect timeout is capped at five seconds.
+        |
+        */
+
+        'printer_ip' => env('KIOSK_PRINTER_IP', '192.168.10.234'),
     ],
 
     /*

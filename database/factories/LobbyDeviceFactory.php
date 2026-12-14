@@ -27,6 +27,7 @@ class LobbyDeviceFactory extends Factory
             'is_active' => true,
             'active_session_id' => null,
             'last_ip_address' => null,
+            'printer_ip' => null,
             'last_seen_at' => null,
             'created_by' => null,
         ];
@@ -51,6 +52,16 @@ class LobbyDeviceFactory extends Factory
             'active_session_id' => $sessionId ?? (string) Str::uuid(),
             'last_ip_address' => fake()->ipv4(),
             'last_seen_at' => now(),
+        ]);
+    }
+
+    /**
+     * Give the lobby device its own thermal printer address.
+     */
+    public function withPrinterIp(string $printerIp): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'printer_ip' => $printerIp,
         ]);
     }
 }

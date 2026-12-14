@@ -10,16 +10,17 @@ RUN apk add --no-cache git unzip
 COPY composer.json composer.lock ./
 
 # Install production PHP packages first for Docker layer caching.
-# Note: if composer.json requires ext-gd or ext-zip at install time,
-# add --ignore-platform-req=ext-gd --ignore-platform-req=ext-zip here
-# (the real extensions are compiled into the runtime app stage below).
+# Note: the CLI stage does not compile ext-intl, while the runtime app stage
+# does. Ignore that platform requirement here; the real extension is compiled
+# into the runtime image below.
 RUN composer install \
     --no-dev \
     --no-interaction \
     --no-progress \
     --prefer-dist \
     --no-scripts \
-    --no-autoloader
+    --no-autoloader \
+    --ignore-platform-req=ext-intl
 
 COPY . .
 

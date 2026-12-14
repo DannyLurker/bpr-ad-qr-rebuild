@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property bool $is_active
  * @property string|null $active_session_id
  * @property string|null $last_ip_address
+ * @property string|null $printer_ip
  * @property CarbonImmutable|null $last_seen_at
  * @property int|null $created_by
  * @property CarbonImmutable|null $created_at
@@ -34,6 +35,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'is_active',
     'active_session_id',
     'last_ip_address',
+    'printer_ip',
     'last_seen_at',
     'created_by',
 ])]
