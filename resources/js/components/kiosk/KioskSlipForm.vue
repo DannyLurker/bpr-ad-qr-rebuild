@@ -261,13 +261,11 @@ const duplicateRiskAcknowledged = defineModel<boolean>(
                         class="block text-sm font-semibold text-foreground"
                     >
                         Nomor telepon
-                        <span class="font-normal text-muted-foreground">
-                            (opsional)
-                        </span>
                     </label>
                     <input
                         id="slip-phone"
                         v-model="phoneNumberInput"
+                        required
                         inputmode="tel"
                         autocomplete="off"
                         maxlength="50"

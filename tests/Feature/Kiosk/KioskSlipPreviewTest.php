@@ -17,7 +17,10 @@ use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\travel;
+use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withSession;
 
 /**
@@ -40,14 +43,14 @@ function slipKioskSession(array $overrides = []): array
 
 // covers: AC-1, AC-2, AC-3, AC-4, AC-5
 test('a verified customer previews a deposit slip with server sourced review fields', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
+    travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
     actingAsLobbyDevice();
     withSession(['kiosk.customer' => slipKioskSession()]);
 
     $response = postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
-        'amount' => 1500000,
         'initiator_phone_number' => '081234567890',
+        'amount' => 1500000,
         'source_of_funds' => 'Gaji bulanan',
         'remarks' => 'Setoran gaji',
     ])->assertOk()
@@ -99,12 +102,13 @@ test('a verified customer previews a deposit slip with server sourced review fie
 
 // covers: AC-1, AC-2, AC-3, AC-5
 test('the preview token stays out of the response body as a signature over the reviewed values', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
+    travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
     actingAsLobbyDevice();
     withSession(['kiosk.customer' => slipKioskSession()]);
 
     $response = postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 250000,
     ])->assertOk();
 
@@ -130,6 +134,7 @@ test('a verified customer previews a withdrawal slip and the server ignores a de
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 750000,
         'source_of_funds' => 'Gaji',
     ])->assertOk()
@@ -147,6 +152,7 @@ test('a withdrawal preview above the account balance fails with an amount valida
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 5000001,
     ])->assertUnprocessable()
         ->assertJsonPath('error.code', 'VALIDATION_ERROR')
@@ -167,6 +173,7 @@ test('a withdrawal preview at exactly the account balance passes', function () {
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 5000000,
     ])->assertOk()
         ->assertJsonPath('data.amount', 5000000)
@@ -180,6 +187,7 @@ test('a deposit preview above the account balance still passes', function () {
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 9000000,
     ])->assertOk()
         ->assertJsonPath('data.amount', 9000000);
@@ -199,6 +207,7 @@ test('a typed account session previews the stored matched account and ignores a 
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1000655001',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertOk()
         ->assertJsonPath('data.owner_name', 'Budi Santoso')
@@ -219,6 +228,7 @@ test('a typed account session cannot preview a withdrawal', function () {
     ])]);
 
     postJson(route('bff.kiosk.slips.preview'), [
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertConflict()
         ->assertJsonPath('error.code', 'CONFLICT')
@@ -236,6 +246,7 @@ test('preview requires a selected transaction', function () {
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertConflict()
         ->assertJsonPath('error.code', 'CONFLICT')
@@ -249,6 +260,7 @@ test('preview rejects an account outside the session CIF', function () {
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1000655001',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertNotFound()
         ->assertJsonPath('error.code', 'NOT_FOUND');
@@ -262,6 +274,7 @@ test('preview requires an account number for a QR session', function () {
     withSession(['kiosk.customer' => slipKioskSession()]);
 
     postJson(route('bff.kiosk.slips.preview'), [
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertUnprocessable()
         ->assertJsonPath('error.code', 'VALIDATION_ERROR')
@@ -296,6 +309,7 @@ test('preview fails closed when the matched bank account has no owner name', fun
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertNotFound()
         ->assertJsonPath('error.code', 'NOT_FOUND');
@@ -311,6 +325,7 @@ test('preview maps a master data timeout to a gateway timeout response', functio
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertStatus(504)
         ->assertJsonPath('error.code', 'GATEWAY_TIMEOUT');
@@ -331,6 +346,7 @@ test('preview maps a master data upstream failure to a bad gateway response', fu
     ])]);
 
     postJson(route('bff.kiosk.slips.preview'), [
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertStatus(502)
         ->assertJsonPath('error.code', 'BAD_GATEWAY');
@@ -349,6 +365,8 @@ test('preview validation enforces whole rupiah bounds, phone format, and field l
         ['amount' => 1500000.5],
         ['amount' => 'seribu'],
         ['amount' => 500000, 'initiator_phone_number' => '12345'],
+        ['amount' => 500000, 'initiator_phone_number' => ''],
+        ['amount' => 500000, 'initiator_phone_number' => '   '],
         ['amount' => 500000, 'initiator_phone_number' => str_repeat('0', 51)],
         ['amount' => 500000, 'source_of_funds' => str_repeat('a', 151)],
         ['amount' => 500000, 'remarks' => str_repeat('a', 501)],
@@ -357,21 +375,31 @@ test('preview validation enforces whole rupiah bounds, phone format, and field l
     foreach ($cases as $payload) {
         postJson(route('bff.kiosk.slips.preview'), [
             'account_number' => '1001000101',
+            'initiator_phone_number' => '081234567890',
             ...$payload,
         ])->assertUnprocessable()
             ->assertJsonPath('error.code', 'VALIDATION_ERROR');
     }
 
+    postJson(route('bff.kiosk.slips.preview'), [
+        'account_number' => '1001000101',
+        'amount' => 500000,
+    ])->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+        ->assertJsonStructure(['error' => ['details' => ['initiator_phone_number']]]);
+
     config(['bpr.kiosk.transaction_max_amount' => 1000000]);
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 1000001,
     ])->assertUnprocessable()
         ->assertJsonStructure(['error' => ['details' => ['amount']]]);
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 1000000,
     ])->assertOk();
 
@@ -382,6 +410,7 @@ test('preview validation enforces whole rupiah bounds, phone format, and field l
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 9999,
     ])->assertUnprocessable()
         ->assertJsonStructure(['error' => ['details' => ['amount']]]);
@@ -391,7 +420,7 @@ test('preview validation enforces whole rupiah bounds, phone format, and field l
 test('preview expires with the kiosk idle window and is lobby only', function () {
     actingAsLobbyDevice();
 
-    postJson(route('bff.kiosk.slips.preview'), ['amount' => 500000])
+    postJson(route('bff.kiosk.slips.preview'), ['initiator_phone_number' => '081234567890', 'amount' => 500000])
         ->assertConflict()
         ->assertJsonPath('error.code', 'KIOSK_SESSION_EXPIRED')
         ->assertJsonPath('error.details.idle_timeout_seconds', 120);
@@ -402,6 +431,7 @@ test('preview expires with the kiosk idle window and is lobby only', function ()
 
     postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertConflict()
         ->assertJsonPath('error.code', 'KIOSK_SESSION_EXPIRED');
@@ -410,16 +440,17 @@ test('preview expires with the kiosk idle window and is lobby only', function ()
 
     $admin = User::factory()->admin()->create();
 
-    $this->actingAs($admin)
+    actingAs($admin)
         ->postJson(route('bff.kiosk.slips.preview'), [
             'account_number' => '1001000101',
+            'initiator_phone_number' => '081234567890',
             'amount' => 500000,
         ])->assertForbidden();
 });
 
 // covers: AC-2
 test('the preview token binds the session and values and expires with the preview window', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
+    travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
 
     $state = new KioskCustomerState(
         cif: '000101',
@@ -479,11 +510,11 @@ test('the preview token binds the session and values and expires with the previe
 
     expect($service->verify($otherSession, $state, $token))->toBeNull();
 
-    $this->travel(119)->seconds();
+    travel(119)->seconds();
 
     expect($service->verify($request, $state, $token))->not->toBeNull();
 
-    $this->travel(1)->seconds();
+    travel(1)->seconds();
 
     expect($service->verify($request, $state, $token))->toBeNull();
 });

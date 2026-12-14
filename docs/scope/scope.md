@@ -219,12 +219,12 @@ Let PIN verified customers choose Deposit (`Slip Setoran`) or Withdrawal (`Slip 
 spec [0011](../specs/0011-deposit-withdrawal-slip/index.md) · code in `app/Services/Kiosk/Printing/`, `app/Services/Kiosk/`, `app/Http/Controllers/Bff/KioskController.php`, `app/Http/Requests/Bff/`, `app/Models/TransactionLog.php`, `app/Models/LobbyDevice.php`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/pages/kiosk/ReceiptGenerator.vue`
 
 - [x] Design it (spec): `/architect deposit & withdrawal slip`
-- [ ] Build it: `/develop deposit & withdrawal slip`
+- [x] Build it: `/develop deposit & withdrawal slip`
     - [x] Printer interface, Mike42 adapter, address configuration, and device field (`AC-7`, `AC-8`, `AC-10`)
     - [x] BFF preview, bank account projection, validation, contract, and review screen (`AC-1` through `AC-5`, `AC-9`, `AC-11`)
     - [x] Idempotent print, transaction and activity records, and printer outcomes (`AC-2`, `AC-4`, `AC-6` through `AC-8`, `AC-10`, `AC-11`)
     - [x] Retry, session lifecycle, automated coverage, and Epson verification (`AC-1`, `AC-6` through `AC-11`)
-- [ ] Verify it: `/check verify deposit & withdrawal slip`
+- [x] Verify it: `/check verify deposit & withdrawal slip`
 - [ ] Test it: `/test deposit & withdrawal slip`
 - [ ] Review it (fresh model): `/check review deposit & withdrawal slip`
 - [ ] Document it: `/document deposit & withdrawal slip`

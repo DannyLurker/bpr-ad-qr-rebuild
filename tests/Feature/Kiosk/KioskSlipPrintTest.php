@@ -46,6 +46,7 @@ function printSuitePreview(array $payload = []): array
 {
     $response = postJson(route('bff.kiosk.slips.preview'), array_merge([
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ], $payload))->assertOk();
 
@@ -337,7 +338,7 @@ test('print fails closed when the bank recheck times out and writes nothing', fu
 });
 
 // covers: AC-2, AC-3
-test('print request validation rejects a missing token, a malformed key, and a zero amount', function () {
+test('print request validation rejects a missing token, a malformed key, a zero amount, and a missing initiator phone', function () {
     actingAsLobbyDevice();
     withSession(['kiosk.customer' => printSuiteKioskSession()]);
 
@@ -361,6 +362,19 @@ test('print request validation rejects a missing token, a malformed key, and a z
     printSuitePrint($review, ['amount' => 0])
         ->assertUnprocessable()
         ->assertJsonStructure(['error' => ['details' => ['amount']]]);
+
+    printSuitePrint($review, ['initiator_phone_number' => null])
+        ->assertUnprocessable()
+        ->assertJsonStructure(['error' => ['details' => ['initiator_phone_number']]]);
+
+    postJson(route('bff.kiosk.slips.print'), [
+        'idempotency_key' => $review['idempotency_key'],
+        'preview_token' => $review['preview_token'],
+        'account_number' => $review['account_number'],
+        'amount' => $review['amount'],
+    ])->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+        ->assertJsonStructure(['error' => ['details' => ['initiator_phone_number']]]);
 
     expect(TransactionLog::query()->count())->toBe(0);
 });

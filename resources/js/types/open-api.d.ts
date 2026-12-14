@@ -369,8 +369,8 @@ export interface components {
             account_number?: string;
             /** @description Whole rupiah amount. The server also enforces the configured minimum and optional maximum. */
             amount: number;
-            /** @description Optional 8 to 15 digit phone number with an optional leading +62 or 0. */
-            initiator_phone_number?: string;
+            /** @description Required 8 to 15 digit initiator phone number with an optional leading +62 or 0. */
+            initiator_phone_number: string;
             /** @description Optional deposit source. Ignored for withdrawal slips. */
             source_of_funds?: string;
             remarks?: string;
@@ -386,7 +386,7 @@ export interface components {
             transaction_date: string;
             amount: number;
             terbilang: string;
-            phone_number: string | null;
+            phone_number: string;
             source_of_funds: string | null;
             remarks: string | null;
             /** Format: uuid */
@@ -402,7 +402,7 @@ export interface components {
             /** @description Selected account for a QR verified session. A typed account session ignores this value and uses its stored match. */
             account_number?: string;
             amount: number;
-            initiator_phone_number?: string;
+            initiator_phone_number: string;
             /** @description Optional deposit source. Ignored for withdrawals. */
             source_of_funds?: string;
             remarks?: string;

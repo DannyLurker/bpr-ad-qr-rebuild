@@ -44,7 +44,7 @@ final class KioskSlipPreviewRequest extends FormRequest
             'account_number' => ['nullable', 'string', 'max:50'],
             'amount' => $amountRules,
             'initiator_phone_number' => [
-                'nullable',
+                'required',
                 'string',
                 'max:50',
                 'regex:/\A(?:\+62|0)?[0-9]{8,15}\z/',

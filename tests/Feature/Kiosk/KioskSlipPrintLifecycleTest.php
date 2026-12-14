@@ -16,6 +16,7 @@ use Tests\Support\Printing\FakePrinterConnectorFactory;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withSession;
 
 /**
@@ -47,6 +48,7 @@ function previewSlipForLifecycle(): array
 {
     $response = postJson(route('bff.kiosk.slips.preview'), [
         'account_number' => '1001000101',
+        'initiator_phone_number' => '081234567890',
         'amount' => 500000,
     ])->assertOk();
 
@@ -76,7 +78,7 @@ function printReviewedSlip(array $review): TestResponse
 
 // covers: AC-8, AC-9
 test('a printer not configured failure keeps the customer stage and touches the idle window', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
+    travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
     $user = actingAsLobbyDevice();
     $user->lobbyDevice()->firstOrFail()->forceFill(['printer_ip' => 'printer-lobi'])->save();
     config()->set('bpr.kiosk.printer_ip', '192.168.10.234');
@@ -84,7 +86,7 @@ test('a printer not configured failure keeps the customer stage and touches the 
 
     $review = previewSlipForLifecycle();
 
-    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:30'));
+    travelTo(CarbonImmutable::parse('2026-12-14 10:00:30'));
 
     printReviewedSlip($review)
         ->assertStatus(503)
@@ -101,7 +103,7 @@ test('a printer not configured failure keeps the customer stage and touches the 
 
 // covers: AC-7, AC-9
 test('a successful typed deposit print restores only the success screen after reload', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
+    travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
     actingAsLobbyDevice();
     config()->set('bpr.kiosk.printer_ip', '192.168.10.234');
 
@@ -153,7 +155,7 @@ test('a successful typed deposit print restores only the success screen after re
 
 // covers: AC-3, AC-4, AC-6
 test('a withdrawal print rechecks the balance and rejects when it dropped below the reviewed amount', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
+    travelTo(CarbonImmutable::parse('2026-12-14 10:00:00'));
     actingAsLobbyDevice();
     config()->set('bpr.kiosk.printer_ip', '192.168.10.234');
 

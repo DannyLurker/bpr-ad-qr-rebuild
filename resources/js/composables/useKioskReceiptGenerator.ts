@@ -255,6 +255,10 @@ export function useKioskReceiptGenerator(
             return false;
         }
 
+        if (phoneNumberInput.value.trim() === '') {
+            return false;
+        }
+
         return entryMode.value === 'account_number'
             ? matchedAccountNumber.value !== ''
             : selectedAccountNumber.value !== '';

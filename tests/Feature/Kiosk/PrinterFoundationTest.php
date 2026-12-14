@@ -62,6 +62,15 @@ test('adds a nullable printer ip column to lobby devices', function () {
     expect($device->printer_ip)->toBeNull();
 });
 
+// covers: AC-3, AC-6
+test('requires an initiator phone number on transaction logs', function () {
+    $column = collect(Schema::getColumns('transaction_logs'))
+        ->firstWhere('name', 'initiator_phone_number');
+
+    expect($column)->not->toBeNull()
+        ->and($column['nullable'])->toBeFalse();
+});
+
 // covers: AC-7
 test('formats an IPv6 printer address for the TCP socket', function () {
     expect((new PrinterAddress('192.168.10.234'))->socketHost())->toBe('192.168.10.234')
@@ -164,6 +173,20 @@ test('writes the complete slip payload and reports a socket acceptance', functio
         ->and($connector->buffer)->toContain('Penyetor')
         ->and($connector->buffer)->toContain('Teller')
         ->and($connector->buffer)->toContain('Supervisor');
+});
+
+// covers: AC-5, AC-7
+test('feeds five lines and cuts the paper after the signature table', function () {
+    $connector = new FakePrinterConnector;
+    $printer = new Mike42ReceiptPrinter(
+        new FakePrinterConnectorFactory($connector),
+        new SlipReceiptRenderer,
+    );
+
+    $printer->print(new PrinterAddress('192.168.10.234'), slipDocumentForPrinting());
+
+    // ESC d 5 feeds five lines, then GS V A 3 is the full cut command.
+    expect($connector->buffer)->toEndWith("\x1bd\x05\x1dVA\x03");
 });
 
 // covers: AC-7

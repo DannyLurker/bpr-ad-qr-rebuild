@@ -52,7 +52,7 @@ function reviewData(idempotencyKey: string) {
         transaction_date: '2026-12-14',
         amount: 50000,
         terbilang: 'lima puluh ribu rupiah',
-        phone_number: null,
+        phone_number: '081234567890',
         source_of_funds: null,
         remarks: null,
         idempotency_key: idempotencyKey,
@@ -104,6 +104,8 @@ function createKiosk(
         throw new Error('Expected the kiosk composable to initialise.');
     }
 
+    kiosk.phoneNumberInput.value = '081234567890';
+
     return kiosk;
 }
 
@@ -135,6 +137,25 @@ const UNCERTAIN_MESSAGE =
 describe('kiosk slip print retry flow', () => {
     beforeEach(() => {
         mockedApiRequest.mockReset();
+    });
+
+    it('blocks preview while the initiator phone is empty or only whitespace', async () => {
+        const kiosk = createKiosk();
+        kiosk.amountInput.value = '50000';
+
+        expect(kiosk.canPreview.value).toBe(true);
+
+        kiosk.phoneNumberInput.value = '';
+        expect(kiosk.canPreview.value).toBe(false);
+
+        await kiosk.submitSlipPreview();
+        expect(mockedApiRequest).not.toHaveBeenCalled();
+
+        kiosk.phoneNumberInput.value = '   ';
+        expect(kiosk.canPreview.value).toBe(false);
+
+        kiosk.phoneNumberInput.value = '081234567890';
+        expect(kiosk.canPreview.value).toBe(true);
     });
 
     it('keeps the printer error visible and blocks a new preview until the duplicate risk is acknowledged', async () => {

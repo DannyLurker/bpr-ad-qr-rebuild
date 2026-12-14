@@ -1216,7 +1216,7 @@ components:
         KioskSlipPreviewRequest:
             type: object
             additionalProperties: false
-            required: [amount]
+            required: [amount, initiator_phone_number]
             properties:
                 account_number:
                     type: string
@@ -1236,8 +1236,8 @@ components:
                     maxLength: 50
                     pattern: '^(?:\+62|0)?[0-9]{8,15}$'
                     description: >-
-                        Optional 8 to 15 digit phone number with an optional leading
-                        +62 or 0.
+                        Required 8 to 15 digit initiator phone number with an
+                        optional leading +62 or 0.
                 source_of_funds:
                     type: string
                     maxLength: 150
@@ -1276,10 +1276,7 @@ components:
                 transaction_date: { type: string, format: date }
                 amount: { type: integer, minimum: 1 }
                 terbilang: { type: string }
-                phone_number:
-                    oneOf:
-                        - type: string
-                        - type: 'null'
+                phone_number: { type: string }
                 source_of_funds:
                     oneOf:
                         - type: string
@@ -1295,7 +1292,8 @@ components:
         KioskSlipPrintRequest:
             type: object
             additionalProperties: false
-            required: [idempotency_key, preview_token, amount]
+            required:
+                [idempotency_key, preview_token, amount, initiator_phone_number]
             properties:
                 idempotency_key: { type: string, format: uuid }
                 preview_token: { type: string, minLength: 1, maxLength: 2048 }

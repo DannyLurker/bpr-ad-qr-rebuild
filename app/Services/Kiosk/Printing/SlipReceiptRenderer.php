@@ -68,7 +68,9 @@ final class SlipReceiptRenderer
 
         $this->signatureTable($printer, $isDeposit ? 'Penyetor' : 'Penarik');
 
-        $printer->feed(3);
+        $printer->feed(5);
+
+        $printer->cut();
     }
 
     private function indonesianLongDate(SlipDocument $slip): string
