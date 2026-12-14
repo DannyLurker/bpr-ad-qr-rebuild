@@ -48,7 +48,7 @@ class LocalDevelopmentSeeder extends Seeder
             ],
         );
 
-        $lobbyUser = User::withTrashed()->firstOrCreate(
+        $lobbyUserMain = User::withTrashed()->firstOrCreate(
             ['email' => 'lobby-main@bprad.local'],
             [
                 'role_id' => $lobbyRole->id,
@@ -60,12 +60,34 @@ class LocalDevelopmentSeeder extends Seeder
             ],
         );
 
+        $lobbyUserBranch = User::withTrashed()->firstOrCreate(
+            ['email' => 'lobby-branch@bprad.local'],
+            [
+                'role_id' => $lobbyRole->id,
+                'name' => 'Kios Lobi Cabang',
+                'email_verified_at' => now(),
+                'password' => Hash::make('password'),
+                'is_active' => true,
+                'must_change_password' => false,
+            ],
+        );
+
         LobbyDevice::withTrashed()->firstOrCreate(
             ['device_code' => 'LOBBY-01'],
             [
-                'user_id' => $lobbyUser->id,
+                'user_id' => $lobbyUserMain->id,
                 'device_name' => 'Kios Lobi Utama',
                 'location' => 'Lobi Utama',
+                'is_active' => true,
+            ],
+        );
+
+        LobbyDevice::withTrashed()->firstOrCreate(
+            ['device_code' => 'LOBBY-02'],
+            [
+                'user_id' => $lobbyUserBranch->id,
+                'device_name' => 'Kios Lobi Cabang',
+                'location' => 'Lobi Cabang',
                 'is_active' => true,
             ],
         );

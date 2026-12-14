@@ -225,8 +225,8 @@ spec [0011](../specs/0011-deposit-withdrawal-slip/index.md) · code in `app/Serv
     - [x] Idempotent print, transaction and activity records, and printer outcomes (`AC-2`, `AC-4`, `AC-6` through `AC-8`, `AC-10`, `AC-11`)
     - [x] Retry, session lifecycle, automated coverage, and Epson verification (`AC-1`, `AC-6` through `AC-11`)
 - [x] Verify it: `/check verify deposit & withdrawal slip`
-- [ ] Test it: `/test deposit & withdrawal slip`
-- [ ] Review it (fresh model): `/check review deposit & withdrawal slip`
+- [x] Test it: `/test deposit & withdrawal slip`
+- [x] Review it (fresh model): `/check review deposit & withdrawal slip`
 - [ ] Document it: `/document deposit & withdrawal slip`
 
 ## Slice 2: Bulk QR & customer PIN operations

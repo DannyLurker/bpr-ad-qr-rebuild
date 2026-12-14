@@ -1,0 +1,7 @@
+sumber dana: tunai + non tunai
+tombol tutup camera (done)
+UI logo -> Change it into Landmark logo from lucide UI
+UI Error message 
+UI logo setor jadi full hijau
+
+just use main-deposit-withdrawal as the place to fix several things since several action is attached to it
