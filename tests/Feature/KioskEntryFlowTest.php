@@ -265,7 +265,7 @@ test('a verified kiosk selects a transaction with the type payload', function ()
         ->assertOk()
         ->assertJsonPath('data.step', 'transaction_form')
         ->assertJsonPath('data.transaction_type', 'withdrawal')
-        ->assertJsonPath('message', 'Formulir Penarikan akan tersedia pada tahap berikutnya.');
+        ->assertJsonPath('message', 'Silakan lengkapi formulir Penarikan.');
 
     expect(session('kiosk.customer.stage'))->toBe('transaction_selected')
         ->and(session('kiosk.customer.transaction_type'))->toBe('withdrawal');
@@ -316,6 +316,33 @@ test('a kiosk page restore restores the step and touches the idle window', funct
             ->etc());
 
     expect(session('kiosk.customer.last_activity_at'))->toBe(now()->getTimestamp());
+});
+
+// covers: AC-5
+test('a typed deposit page restore exposes the matched account for the blank slip form', function () {
+    $this->freezeTime();
+    actingAsLobbyDevice();
+
+    withSession(['kiosk.customer' => [
+        'cif' => '000101',
+        'entry_mode' => 'account_number',
+        'stage' => 'identified_deposit',
+        'masked_name' => 'Bu* Sa*',
+        'account_count' => null,
+        'matched_account' => '1001000101',
+        'transaction_type' => null,
+        'last_activity_at' => now()->getTimestamp() - 30,
+    ]]);
+
+    get(route('kiosk.receipt-generator'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('kiosk/ReceiptGenerator')
+            ->where('kiosk_state.step', 'deposit_only')
+            ->where('kiosk_state.entry_mode', 'account_number')
+            ->where('kiosk_state.matched_account', '1001000101')
+            ->missing('kiosk_state.transaction_type')
+            ->etc());
 });
 
 // covers: AC-8

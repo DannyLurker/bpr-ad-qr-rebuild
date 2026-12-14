@@ -65,6 +65,7 @@ Route::prefix('bff')
                 Route::post('pin/change', [KioskController::class, 'changePin'])->middleware('throttle:kiosk-pin')->name('pin.change');
                 Route::get('customer', [KioskController::class, 'customer'])->name('customer');
                 Route::post('transaction', [KioskController::class, 'selectTransaction'])->name('transaction');
+                Route::post('slips/preview', [KioskController::class, 'previewSlip'])->name('slips.preview');
                 Route::post('reset', [KioskController::class, 'reset'])->name('reset');
             });
 

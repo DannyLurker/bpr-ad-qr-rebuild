@@ -4,6 +4,7 @@ import {
     changePin as changePinRoute,
     customer as customerRoute,
     enter as enterRoute,
+    previewSlip as previewSlipRoute,
     reset as resetRoute,
     selectTransaction as selectTransactionRoute,
     verifyPin as verifyPinRoute,
@@ -16,16 +17,19 @@ import type {
     KioskEntryData,
     KioskPinData,
     KioskResetData,
+    KioskSlipReviewData,
     KioskTransactionData,
 } from '@/types/api';
 
-export type KioskStep =
+export type KioskServerStep =
     | 'idle'
     | 'pin'
     | 'pin_change'
     | 'verified'
     | 'transaction_form'
     | 'deposit_only';
+
+export type KioskStep = KioskServerStep | 'slip_form' | 'slip_review';
 
 export type EntryTab = 'qr' | 'account_number';
 
@@ -40,7 +44,9 @@ export type KioskCustomerProjection = NonNullable<
 export type DepositAccount = Extract<KioskEntryData, { step: 'deposit_only' }>;
 
 export interface KioskStateProp {
-    step: KioskStep;
+    step: KioskServerStep;
+    entry_mode?: EntryTab | null;
+    matched_account?: string | null;
     masked_name?: string | null;
     account_count?: number | null;
     transaction_type?: TransactionChoice | null;
@@ -60,12 +66,21 @@ export interface KioskReceiptGeneratorProps {
 export interface UseKioskReceiptGeneratorReturn {
     step: Ref<KioskStep>;
     entryTab: Ref<EntryTab>;
+    entryMode: Ref<EntryTab>;
+    isQrFlow: ComputedRef<boolean>;
     qrValue: Ref<string>;
     accountNumber: Ref<string>;
     isLoading: Ref<boolean>;
     maskedName: Ref<string>;
     accountCount: Ref<number>;
     depositAccount: Ref<DepositAccount | null>;
+    matchedAccountNumber: Ref<string>;
+    selectedAccountNumber: Ref<string>;
+    amountInput: Ref<string>;
+    phoneNumberInput: Ref<string>;
+    sourceOfFundsInput: Ref<string>;
+    remarksInput: Ref<string>;
+    slipReview: Ref<KioskSlipReviewData | null>;
     pinValue: Ref<string>;
     pinStage: Ref<PinStage>;
     customerData: Ref<KioskCustomerProjection | null>;
@@ -77,7 +92,8 @@ export interface UseKioskReceiptGeneratorReturn {
     pinTitle: ComputedRef<string>;
     pinHint: ComputedRef<string>;
     pinSubmitLabel: ComputedRef<string>;
-    transactionLabel: ComputedRef<string>;
+    slipTitle: ComputedRef<string>;
+    canPreview: ComputedRef<boolean>;
     selectEntryTab: (tab: EntryTab) => void;
     handleTabKeydown: (event: KeyboardEvent) => void;
     handleScannedQr: (value: string) => void;
@@ -89,6 +105,9 @@ export interface UseKioskReceiptGeneratorReturn {
     submitPin: () => Promise<void>;
     loadCustomer: () => Promise<void>;
     selectTransaction: (choice: TransactionChoice) => Promise<void>;
+    normalizeAmountInput: () => void;
+    submitSlipPreview: () => Promise<void>;
+    backToSlipForm: () => void;
     finishCustomer: () => Promise<void>;
 }
 
@@ -101,8 +120,20 @@ const UNAVAILABLE_COPY = 'Data nasabah belum tersedia. Silakan coba lagi.';
 export function useKioskReceiptGenerator(
     props: Readonly<KioskReceiptGeneratorProps>,
 ): UseKioskReceiptGeneratorReturn {
-    const step = ref<KioskStep>(props.kiosk_state.step);
+    const initialStep: KioskStep =
+        props.kiosk_state.step === 'transaction_form' ||
+        props.kiosk_state.step === 'deposit_only'
+            ? 'slip_form'
+            : props.kiosk_state.step;
+
+    const step = ref<KioskStep>(initialStep);
     const entryTab = ref<EntryTab>('qr');
+    const entryMode = ref<EntryTab>(
+        props.kiosk_state.entry_mode ??
+            (props.kiosk_state.step === 'deposit_only'
+                ? 'account_number'
+                : 'qr'),
+    );
     const qrValue = ref('');
     const accountNumber = ref('');
     const isLoading = ref(false);
@@ -110,6 +141,15 @@ export function useKioskReceiptGenerator(
     const maskedName = ref(props.kiosk_state.masked_name ?? '');
     const accountCount = ref(props.kiosk_state.account_count ?? 0);
     const depositAccount = ref<DepositAccount | null>(null);
+    const matchedAccountNumber = ref(props.kiosk_state.matched_account ?? '');
+    const selectedAccountNumber = ref('');
+    const amountInput = ref('');
+    const phoneNumberInput = ref('');
+    const sourceOfFundsInput = ref('');
+    const remarksInput = ref('');
+    const slipReview = ref<KioskSlipReviewData | null>(null);
+
+    const isQrFlow = computed(() => entryMode.value === 'qr');
 
     const pinValue = ref('');
     const pinStage = ref<PinStage>('new');
@@ -184,9 +224,27 @@ export function useKioskReceiptGenerator(
         return pinStage.value === 'new' ? 'Lanjutkan' : 'Simpan PIN';
     });
 
-    const transactionLabel = computed(() =>
-        transactionType.value === 'withdrawal' ? 'Penarikan' : 'Setor',
+    const slipTitle = computed(() =>
+        transactionType.value === 'withdrawal'
+            ? 'Slip Penarikan'
+            : 'Slip Setoran',
     );
+
+    const canPreview = computed(() => {
+        if (isLoading.value) {
+            return false;
+        }
+
+        const amount = Number(amountInput.value);
+
+        if (!Number.isInteger(amount) || amount < 1) {
+            return false;
+        }
+
+        return entryMode.value === 'account_number'
+            ? matchedAccountNumber.value !== ''
+            : selectedAccountNumber.value !== '';
+    });
 
     function readFieldMessages(
         details: ApiErrorDetails,
@@ -224,10 +282,22 @@ export function useKioskReceiptGenerator(
         return typeof value === 'number' ? value : null;
     }
 
+    function resetSlipForm(): void {
+        selectedAccountNumber.value = '';
+        amountInput.value = '';
+        phoneNumberInput.value = '';
+        sourceOfFundsInput.value = '';
+        remarksInput.value = '';
+        slipReview.value = null;
+    }
+
     function clearCustomerState(): void {
         maskedName.value = '';
         accountCount.value = 0;
         depositAccount.value = null;
+        entryMode.value = 'qr';
+        matchedAccountNumber.value = '';
+        resetSlipForm();
         pinValue.value = '';
         pinStage.value = 'new';
         newPinDraft.value = '';
@@ -267,9 +337,13 @@ export function useKioskReceiptGenerator(
         syncTiming(data);
         customerData.value = data.customer;
         availability.value = data.availability;
+        entryMode.value = 'qr';
+        matchedAccountNumber.value = '';
+        transactionType.value = null;
         newPinDraft.value = '';
         pinStage.value = 'new';
         pinValue.value = '';
+        resetSlipForm();
         step.value = 'verified';
     }
 
@@ -400,6 +474,9 @@ export function useKioskReceiptGenerator(
             maskedName.value = data.masked_name;
             accountCount.value = data.account_count;
             depositAccount.value = null;
+            entryMode.value = 'qr';
+            matchedAccountNumber.value = '';
+            transactionType.value = null;
             pinValue.value = '';
             pinStage.value = 'new';
             newPinDraft.value = '';
@@ -411,8 +488,12 @@ export function useKioskReceiptGenerator(
         maskedName.value = data.masked_name;
         accountCount.value = 0;
         depositAccount.value = data;
+        entryMode.value = 'account_number';
+        matchedAccountNumber.value = data.matched_norek;
+        transactionType.value = 'deposit';
+        resetSlipForm();
         pinValue.value = '';
-        step.value = 'deposit_only';
+        step.value = 'slip_form';
     }
 
     function appendDigit(digit: string): void {
@@ -610,6 +691,19 @@ export function useKioskReceiptGenerator(
             syncTiming(result.data);
             customerData.value = result.data.customer;
             availability.value = result.data.availability;
+
+            const accountNumbers =
+                result.data.customer?.accounts.map(
+                    (account) => account.norek,
+                ) ?? [];
+
+            if (
+                !accountNumbers.includes(selectedAccountNumber.value) ||
+                selectedAccountNumber.value === ''
+            ) {
+                selectedAccountNumber.value =
+                    accountNumbers.length === 1 ? accountNumbers[0] : '';
+            }
         } finally {
             isLoading.value = false;
         }
@@ -643,10 +737,95 @@ export function useKioskReceiptGenerator(
             syncTiming(result.data);
             transactionType.value = result.data.transaction_type;
             isTransactionDialogOpen.value = false;
-            step.value = 'transaction_form';
+            slipReview.value = null;
+            step.value = 'slip_form';
         } finally {
             isLoading.value = false;
         }
+    }
+
+    function normalizeAmountInput(): void {
+        amountInput.value = amountInput.value.replace(/\D/g, '').slice(0, 15);
+    }
+
+    async function submitSlipPreview(): Promise<void> {
+        if (!canPreview.value) {
+            return;
+        }
+
+        isLoading.value = true;
+        errorMessage.value = null;
+
+        try {
+            const result = await apiRequest<KioskSlipReviewData>(
+                previewSlipRoute.post(),
+                {
+                    body: {
+                        ...(entryMode.value === 'qr'
+                            ? { account_number: selectedAccountNumber.value }
+                            : {}),
+                        amount: Number(amountInput.value),
+                        initiator_phone_number:
+                            phoneNumberInput.value.trim() || null,
+                        source_of_funds:
+                            transactionType.value === 'deposit'
+                                ? sourceOfFundsInput.value.trim() || null
+                                : null,
+                        remarks: remarksInput.value.trim() || null,
+                    },
+                },
+            );
+
+            if (!result.ok) {
+                if (handleSessionFailure(result)) {
+                    return;
+                }
+
+                if (result.status === 404) {
+                    errorMessage.value =
+                        'Rekening tidak ditemukan atau bukan milik nasabah ini.';
+
+                    return;
+                }
+
+                if (result.status === 409 && result.error.code === 'CONFLICT') {
+                    errorMessage.value =
+                        result.message ||
+                        'Pilih jenis transaksi terlebih dahulu.';
+
+                    return;
+                }
+
+                const fieldMessages = [
+                    'account_number',
+                    'amount',
+                    'initiator_phone_number',
+                    'source_of_funds',
+                    'remarks',
+                ].flatMap((field) =>
+                    readFieldMessages(result.error.details, field),
+                );
+
+                errorMessage.value = fieldMessages[0] ?? result.message;
+
+                return;
+            }
+
+            syncTiming(result.data);
+            slipReview.value = result.data;
+            step.value = 'slip_review';
+        } finally {
+            isLoading.value = false;
+        }
+    }
+
+    function backToSlipForm(): void {
+        if (isLoading.value) {
+            return;
+        }
+
+        slipReview.value = null;
+        step.value = 'slip_form';
     }
 
     async function finishCustomer(): Promise<void> {
@@ -665,7 +844,7 @@ export function useKioskReceiptGenerator(
     }
 
     async function expireSession(): Promise<void> {
-        if (isExpiring.value) {
+        if (isExpiring.value || isLoading.value) {
             return;
         }
 
@@ -742,6 +921,14 @@ export function useKioskReceiptGenerator(
         }
 
         if (
+            step.value === 'slip_form' &&
+            entryMode.value === 'qr' &&
+            customerData.value === null
+        ) {
+            void loadCustomer();
+        }
+
+        if (
             props.qr_code &&
             step.value === 'idle' &&
             !hasAutoSubmittedQr.value
@@ -772,12 +959,21 @@ export function useKioskReceiptGenerator(
     return {
         step,
         entryTab,
+        entryMode,
+        isQrFlow,
         qrValue,
         accountNumber,
         isLoading,
         maskedName,
         accountCount,
         depositAccount,
+        matchedAccountNumber,
+        selectedAccountNumber,
+        amountInput,
+        phoneNumberInput,
+        sourceOfFundsInput,
+        remarksInput,
+        slipReview,
         pinValue,
         pinStage,
         customerData,
@@ -789,7 +985,8 @@ export function useKioskReceiptGenerator(
         pinTitle,
         pinHint,
         pinSubmitLabel,
-        transactionLabel,
+        slipTitle,
+        canPreview,
         selectEntryTab,
         handleTabKeydown,
         handleScannedQr,
@@ -801,6 +998,9 @@ export function useKioskReceiptGenerator(
         submitPin,
         loadCustomer,
         selectTransaction,
+        normalizeAmountInput,
+        submitSlipPreview,
+        backToSlipForm,
         finishCustomer,
     };
 }

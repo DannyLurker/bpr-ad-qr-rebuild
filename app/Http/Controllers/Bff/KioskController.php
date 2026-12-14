@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Bff\KioskEntryRequest;
 use App\Http\Requests\Bff\KioskPinChangeRequest;
 use App\Http\Requests\Bff\KioskPinRequest;
+use App\Http\Requests\Bff\KioskSlipPreviewRequest;
 use App\Http\Requests\Bff\KioskTransactionRequest;
 use App\Models\User;
 use App\Services\Kiosk\CustomerPinService;
@@ -21,6 +22,7 @@ use App\Services\Kiosk\Data\KioskCustomerState;
 use App\Services\Kiosk\KioskActivityLogger;
 use App\Services\Kiosk\KioskCustomerSession;
 use App\Services\Kiosk\KioskEntryService;
+use App\Services\Kiosk\SlipPreviewService;
 use App\Services\MasterData\Exceptions\MasterDataException;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\MasterDataLookupService;
@@ -37,6 +39,7 @@ final class KioskController extends Controller
         private readonly CustomerPinService $pinService,
         private readonly MasterDataLookupService $lookupService,
         private readonly KioskActivityLogger $activityLogger,
+        private readonly SlipPreviewService $previewService,
     ) {}
 
     public function enter(KioskEntryRequest $request): JsonResponse
@@ -204,7 +207,7 @@ final class KioskController extends Controller
             'transaction_type' => $transactionType->value,
             'last_activity_at' => $updated->lastActivityAt,
             'idle_timeout_seconds' => $this->customerSession->idleTimeoutSeconds(),
-        ], sprintf('Formulir %s akan tersedia pada tahap berikutnya.', $transactionLabel));
+        ], sprintf('Silakan lengkapi formulir %s.', $transactionLabel));
     }
 
     public function reset(Request $request): JsonResponse
@@ -212,6 +215,44 @@ final class KioskController extends Controller
         $this->customerSession->clear($request);
 
         return $this->apiSuccess(['step' => 'idle'], 'Sesi nasabah telah selesai.');
+    }
+
+    public function previewSlip(KioskSlipPreviewRequest $request): JsonResponse
+    {
+        $state = $this->activeState($request, [
+            KioskCustomerStage::TransactionSelected,
+            KioskCustomerStage::IdentifiedDeposit,
+        ]);
+
+        if ($state instanceof JsonResponse) {
+            return $state;
+        }
+
+        if ($state->entryMode === KioskEntryMode::Qr && ! $state->transactionType instanceof TransactionType) {
+            return $this->apiError(
+                ApiErrorCode::Conflict,
+                'Pilih jenis transaksi terlebih dahulu.',
+                409,
+                ['current_step' => $state->step()],
+            );
+        }
+
+        if ($state->entryMode === KioskEntryMode::AccountNumber && $state->transactionType === TransactionType::Withdrawal) {
+            return $this->apiError(
+                ApiErrorCode::Conflict,
+                'Rekening tanpa QR hanya dapat digunakan untuk setoran.',
+                409,
+                ['current_step' => $state->step()],
+            );
+        }
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        return $this->apiSuccess(
+            $this->previewService->preview($request, $actor, $state, $request->validated()),
+            'Pratinjau slip siap diperiksa.',
+        );
     }
 
     /**

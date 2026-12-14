@@ -162,6 +162,58 @@ final class MasterDataLookupService
     }
 
     /**
+     * Resolve the narrow slip projection for an account selected from a verified customer.
+     *
+     * The account must belong to the CIF already held in kiosk session state. The
+     * returned shape carries only the full owner name and matched account details,
+     * never a CIF, balance, sibling account, or withdrawal data.
+     *
+     * @return array{owner_name: string, norek: string, produk: string, produk_label: string}
+     *
+     * @throws HttpException
+     * @throws MasterDataNotFoundException
+     */
+    public function resolveKioskSlipAccountByCif(
+        ?User $actor,
+        string $cif,
+        string $accountNumber,
+    ): array {
+        $this->authorizeKioskSlipActor($actor);
+
+        $customer = $this->client->findByCif(trim($cif));
+
+        return $this->projectDepositSlip($customer, trim($accountNumber));
+    }
+
+    /**
+     * Resolve the narrow slip projection for a typed account number entry.
+     *
+     * The account number must match the bank response exactly. The result only
+     * exposes the owner name and matched account details for the slip review.
+     *
+     * @return array{owner_name: string, norek: string, produk: string, produk_label: string}
+     *
+     * @throws HttpException
+     * @throws MasterDataNotFoundException
+     */
+    public function resolveKioskSlipDepositByAccountNumber(?User $actor, string $accountNumber): array
+    {
+        $this->authorizeKioskSlipActor($actor);
+        $normalizedAccount = trim($accountNumber);
+        $customer = $this->client->findByAccountNumber($normalizedAccount);
+
+        if ($customer->findAccount($normalizedAccount) === null) {
+            Log::warning('Master data account lookup did not match any returned norek.', [
+                'operation' => 'kiosk.slip.account_number',
+            ]);
+
+            throw new MasterDataNotFoundException;
+        }
+
+        return $this->projectDepositSlip($customer, $normalizedAccount);
+    }
+
+    /**
      * Authorize the actor role against endpoint ceilings and resolve the effective projection.
      *
      * @param  'cif'|'account_number'  $lookupType
@@ -209,6 +261,7 @@ final class MasterDataLookupService
                 'allowed_transactions' => [],
             ],
             MasterDataProjection::DepositOnly => $this->projectDepositOnly($customer, $matchedAccountNumber),
+            MasterDataProjection::DepositSlip => $this->projectDepositSlip($customer, $matchedAccountNumber),
             MasterDataProjection::Kiosk => $this->projectFull($customer, $matchedAccountNumber, ['deposit', 'withdrawal']),
             MasterDataProjection::Staff => $this->projectFull($customer, $matchedAccountNumber, null),
         };
@@ -255,6 +308,18 @@ final class MasterDataLookupService
     }
 
     /**
+     * Authorize the lobby slip preview path without widening the generic lookup ceiling.
+     *
+     * @throws HttpException
+     */
+    private function authorizeKioskSlipActor(?User $actor): void
+    {
+        if ($actor?->role?->code !== RoleCode::LobbyDevice) {
+            throw new HttpException(403, '');
+        }
+    }
+
+    /**
      * @return array{
      *     matched_norek: string,
      *     kdunit: string,
@@ -285,6 +350,46 @@ final class MasterDataLookupService
             'produk_label' => $account->produkLabel,
             'masked_name' => $this->nameMasker->maskAccount($account),
             'allowed_transactions' => ['deposit'],
+        ];
+    }
+
+    /**
+     * Build the narrow slip projection for one strictly matched account.
+     *
+     * This is the only projection that returns an unmasked owner name to the
+     * kiosk. It never includes a CIF, balance, sibling account, or withdrawal data.
+     *
+     * @return array{owner_name: string, norek: string, produk: string, produk_label: string}
+     *
+     * @throws MasterDataNotFoundException
+     */
+    private function projectDepositSlip(MasterDataCustomer $customer, ?string $matchedAccountNumber): array
+    {
+        if ($matchedAccountNumber === null) {
+            throw new MasterDataNotFoundException;
+        }
+
+        $account = $this->requireMatchedAccount($customer, $matchedAccountNumber);
+
+        if ($account->cif !== $customer->cif) {
+            throw new MasterDataNotFoundException;
+        }
+
+        $ownerName = trim($account->namaRekening);
+
+        if ($ownerName === '') {
+            $ownerName = trim($account->namaRek);
+        }
+
+        if ($ownerName === '') {
+            throw new MasterDataNotFoundException;
+        }
+
+        return [
+            'owner_name' => $ownerName,
+            'norek' => $account->norek,
+            'produk' => $account->produk,
+            'produk_label' => $account->produkLabel,
         ];
     }
 

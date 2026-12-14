@@ -38,6 +38,8 @@ final class ReceiptGeneratorController extends Controller
         return Inertia::render('kiosk/ReceiptGenerator', [
             'kiosk_state' => array_filter([
                 'step' => $state?->step() ?? 'idle',
+                'entry_mode' => $state?->entryMode->value,
+                'matched_account' => $state?->matchedAccount,
                 'masked_name' => $state?->maskedName,
                 'account_count' => $state?->accountCount,
                 'transaction_type' => $state?->transactionType?->value,

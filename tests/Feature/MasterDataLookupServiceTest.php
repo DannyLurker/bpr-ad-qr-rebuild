@@ -52,12 +52,12 @@ test('lobby_device is locked to pre_pin on lookupByCif and deposit_only on looku
 
     $guardedService = app(MasterDataLookupService::class);
 
-    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::DepositOnly, MasterDataProjection::Staff] as $forbiddenForCif) {
+    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::DepositOnly, MasterDataProjection::DepositSlip, MasterDataProjection::Staff] as $forbiddenForCif) {
         expect(fn () => $guardedService->lookupByCif($kioskUser, '000655', $forbiddenForCif))
             ->toThrow(fn (HttpException $e): bool => $e->getStatusCode() === 403 && $e->getMessage() === '');
     }
 
-    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::PrePin, MasterDataProjection::Staff] as $forbiddenForAccount) {
+    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::PrePin, MasterDataProjection::DepositSlip, MasterDataProjection::Staff] as $forbiddenForAccount) {
         expect(fn () => $guardedService->lookupByAccountNumber($kioskUser, '1000655002', $forbiddenForAccount))
             ->toThrow(fn (HttpException $e): bool => $e->getStatusCode() === 403 && $e->getMessage() === '');
     }
@@ -178,6 +178,36 @@ test('projectCustomer renders post-PIN kiosk projection server-side and lookupBy
     expect(fn () => $strictService->lookupByAccountNumber($admin, '01001000101'))
         ->toThrow(MasterDataNotFoundException::class);
     expect(ActivityLog::query()->count())->toBe(0);
+});
+
+// covers: AC-4
+test('the deposit_slip projection exposes only the matched owner and account details', function () {
+    $actor = User::factory()->lobbyDevice()->create();
+    $service = app(MasterDataLookupService::class);
+
+    $slip = $service->resolveKioskSlipDepositByAccountNumber($actor, '1001000101');
+
+    expect(array_keys($slip))->toBe(['owner_name', 'norek', 'produk', 'produk_label'])
+        ->and($slip['owner_name'])->toBe('Budi Santoso')
+        ->and($slip['norek'])->toBe('1001000101')
+        ->and($slip['produk_label'])->toBe('Tabungan')
+        ->and($slip)->not->toHaveKey('cif')
+        ->and($slip)->not->toHaveKey('nama_cif')
+        ->and($slip)->not->toHaveKey('saldo')
+        ->and($slip)->not->toHaveKey('accounts');
+
+    $selected = $service->resolveKioskSlipAccountByCif($actor, '000101', '1001000101');
+
+    expect($selected)->toBe($slip);
+
+    expect(fn () => $service->resolveKioskSlipAccountByCif($actor, '000101', '1000655001'))
+        ->toThrow(MasterDataNotFoundException::class);
+
+    expect(fn () => $service->lookupByCif($actor, '000101', MasterDataProjection::DepositSlip))
+        ->toThrow(fn (HttpException $e): bool => $e->getStatusCode() === 403);
+
+    expect(fn () => $service->lookupByAccountNumber($actor, '1001000101', MasterDataProjection::DepositSlip))
+        ->toThrow(fn (HttpException $e): bool => $e->getStatusCode() === 403);
 });
 
 // covers: AC-6

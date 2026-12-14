@@ -207,6 +207,10 @@ return [
         'recovery_code' => 'kode pemulihan',
         'cif' => 'CIF',
         'account_number' => 'nomor rekening',
+        'amount' => 'jumlah',
+        'initiator_phone_number' => 'nomor telepon',
+        'source_of_funds' => 'sumber dana',
+        'remarks' => 'keterangan',
     ],
 
 ];

@@ -20,19 +20,27 @@ import {
 } from '@/components/ui/dialog';
 import { useKioskReceiptGenerator } from '@/composables/useKioskReceiptGenerator';
 import type { KioskReceiptGeneratorProps } from '@/composables/useKioskReceiptGenerator';
-import { formatRupiah } from '@/lib/formatters';
+import { formatDateId, formatRupiah } from '@/lib/formatters';
 
 const props = defineProps<KioskReceiptGeneratorProps>();
 
 const {
     step,
     entryTab,
+    isQrFlow,
     qrValue,
     accountNumber,
     isLoading,
     maskedName,
     accountCount,
     depositAccount,
+    matchedAccountNumber,
+    selectedAccountNumber,
+    amountInput,
+    phoneNumberInput,
+    sourceOfFundsInput,
+    remarksInput,
+    slipReview,
     pinValue,
     pinStage,
     customerData,
@@ -44,7 +52,8 @@ const {
     pinTitle,
     pinHint,
     pinSubmitLabel,
-    transactionLabel,
+    slipTitle,
+    canPreview,
     selectEntryTab,
     handleTabKeydown,
     handleScannedQr,
@@ -56,6 +65,9 @@ const {
     submitPin,
     loadCustomer,
     selectTransaction,
+    normalizeAmountInput,
+    submitSlipPreview,
+    backToSlipForm,
     finishCustomer,
 } = useKioskReceiptGenerator(props);
 </script>
@@ -514,55 +526,116 @@ const {
                 </div>
 
                 <div
-                    v-else-if="step === 'transaction_form'"
-                    class="flex flex-col items-center justify-center gap-4 py-4 text-center"
+                    v-else-if="step === 'slip_form'"
+                    class="flex flex-col gap-5"
                 >
                     <div
-                        class="flex size-14 items-center justify-center rounded-2xl bg-accent text-primary"
+                        class="flex flex-wrap items-start justify-between gap-3"
                     >
-                        <Check class="size-7" aria-hidden="true" />
-                    </div>
-                    <h2 class="text-2xl font-bold text-foreground">
-                        {{
-                            transactionType === 'deposit'
-                                ? 'Slip Setoran'
-                                : 'Slip Penarikan'
-                        }}
-                    </h2>
-                    <p class="max-w-md text-muted-foreground">
-                        Formulir {{ transactionLabel }} akan tersedia pada tahap
-                        berikutnya.
-                    </p>
-                    <button
-                        type="button"
-                        class="min-h-14 rounded-xl border border-border px-6 font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
-                        :disabled="isLoading"
-                        @click="finishCustomer"
-                    >
-                        Selesai
-                    </button>
-                </div>
-
-                <div
-                    v-else-if="step === 'deposit_only'"
-                    class="flex flex-col gap-4"
-                >
-                    <div class="space-y-1.5">
-                        <p
-                            class="font-label text-xs font-bold tracking-[0.15em] text-primary"
+                        <div class="space-y-1">
+                            <p
+                                class="font-label text-xs font-bold tracking-[0.15em] text-primary"
+                            >
+                                SLIP TRANSAKSI
+                            </p>
+                            <h2 class="text-2xl font-bold text-foreground">
+                                {{ slipTitle }}
+                            </h2>
+                            <p class="text-sm text-muted-foreground">
+                                {{ maskedName || 'Nasabah' }}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            class="flex min-h-14 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-muted-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            :disabled="isLoading"
+                            @click="finishCustomer"
                         >
-                            SETORAN TUNAI
-                        </p>
-                        <h2 class="text-2xl font-bold text-foreground">
-                            Setoran ke rekening
-                        </h2>
-                        <p class="text-sm text-muted-foreground">
-                            {{ maskedName }}
-                        </p>
+                            <ArrowLeft class="size-4" aria-hidden="true" />
+                            Batal
+                        </button>
                     </div>
 
+                    <fieldset v-if="isQrFlow" class="space-y-2">
+                        <legend class="text-sm font-semibold text-foreground">
+                            {{
+                                transactionType === 'withdrawal'
+                                    ? 'Rekening sumber penarikan'
+                                    : 'Rekening tujuan setoran'
+                            }}
+                        </legend>
+
+                        <div v-if="customerData" class="space-y-2">
+                            <label
+                                v-for="account in customerData.accounts"
+                                :key="account.norek"
+                                class="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
+                                :class="
+                                    selectedAccountNumber === account.norek
+                                        ? 'border-primary bg-accent'
+                                        : 'border-border hover:bg-muted/50'
+                                "
+                            >
+                                <input
+                                    v-model="selectedAccountNumber"
+                                    type="radio"
+                                    name="slip-account"
+                                    :value="account.norek"
+                                    class="mt-1 size-4 shrink-0 accent-primary"
+                                />
+                                <span class="min-w-0 flex-1">
+                                    <span
+                                        class="block font-semibold text-foreground"
+                                    >
+                                        {{ account.produk_label }}
+                                    </span>
+                                    <span
+                                        class="block font-mono text-sm break-all text-muted-foreground"
+                                    >
+                                        {{ account.norek }}
+                                    </span>
+                                </span>
+                                <span class="shrink-0 text-right">
+                                    <span
+                                        class="block text-xs text-muted-foreground"
+                                    >
+                                        Saldo
+                                    </span>
+                                    <span
+                                        class="block font-bold text-foreground tabular-nums"
+                                    >
+                                        {{
+                                            formatRupiah(Number(account.saldo))
+                                        }}
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div
+                            v-else
+                            class="flex flex-col items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 p-5 text-center"
+                        >
+                            <p class="text-sm font-semibold text-foreground">
+                                {{
+                                    isLoading
+                                        ? 'Memuat data rekening…'
+                                        : 'Data rekening belum dapat dimuat.'
+                                }}
+                            </p>
+                            <button
+                                v-if="!isLoading"
+                                type="button"
+                                class="min-h-12 rounded-xl border border-warning/40 bg-card px-5 font-semibold text-foreground hover:bg-warning/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                @click="loadCustomer"
+                            >
+                                Coba lagi
+                            </button>
+                        </div>
+                    </fieldset>
+
                     <div
-                        v-if="depositAccount"
+                        v-else
                         class="flex items-center gap-3 rounded-xl border border-primary/20 bg-accent px-4 py-3"
                     >
                         <Landmark
@@ -576,37 +649,356 @@ const {
                             <p
                                 class="font-mono text-sm font-semibold break-all text-foreground"
                             >
-                                {{ depositAccount.matched_norek }}
-                            </p>
-                            <p class="text-xs text-muted-foreground">
-                                {{ depositAccount.produk_label }}
+                                {{
+                                    matchedAccountNumber ||
+                                    depositAccount?.matched_norek
+                                }}
                             </p>
                         </div>
                     </div>
 
-                    <p
-                        class="rounded-xl bg-muted/60 px-4 py-3 text-sm leading-relaxed text-muted-foreground"
-                    >
-                        Untuk penarikan tunai, silakan gunakan lembar QR atau
-                        hubungi petugas.
-                    </p>
+                    <form class="space-y-4" @submit.prevent="submitSlipPreview">
+                        <div class="space-y-1.5">
+                            <label
+                                for="slip-amount"
+                                class="block text-sm font-semibold text-foreground"
+                            >
+                                Jumlah
+                            </label>
+                            <div
+                                class="flex min-h-14 items-center gap-2 rounded-xl border-2 border-input px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15"
+                            >
+                                <span
+                                    class="text-sm font-semibold text-muted-foreground"
+                                >
+                                    Rp
+                                </span>
+                                <input
+                                    id="slip-amount"
+                                    v-model="amountInput"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    maxlength="15"
+                                    class="min-w-0 flex-1 border-0 bg-transparent font-mono text-lg text-foreground outline-none placeholder:text-muted-foreground focus:ring-0 focus:outline-none"
+                                    placeholder="0"
+                                    data-focus-ring="none"
+                                    @input="normalizeAmountInput"
+                                />
+                            </div>
+                            <p class="text-xs text-muted-foreground">
+                                {{
+                                    amountInput
+                                        ? formatRupiah(Number(amountInput))
+                                        : 'Masukkan jumlah dalam rupiah tanpa titik atau koma.'
+                                }}
+                            </p>
+                        </div>
 
-                    <div
-                        class="rounded-xl border border-dashed border-border px-4 py-6 text-center"
-                    >
-                        <p class="text-sm text-muted-foreground">
-                            Formulir Setor akan tersedia pada tahap berikutnya.
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div
+                                v-if="transactionType === 'deposit'"
+                                class="space-y-1.5"
+                            >
+                                <label
+                                    for="slip-source"
+                                    class="block text-sm font-semibold text-foreground"
+                                >
+                                    Sumber dana
+                                    <span
+                                        class="font-normal text-muted-foreground"
+                                    >
+                                        (opsional)
+                                    </span>
+                                </label>
+                                <input
+                                    id="slip-source"
+                                    v-model="sourceOfFundsInput"
+                                    autocomplete="off"
+                                    maxlength="150"
+                                    class="min-h-14 w-full rounded-xl border-2 border-input bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+                                    placeholder="Contoh: Gaji"
+                                />
+                            </div>
+
+                            <div
+                                class="space-y-1.5"
+                                :class="{
+                                    'sm:col-span-2':
+                                        transactionType !== 'deposit',
+                                }"
+                            >
+                                <label
+                                    for="slip-phone"
+                                    class="block text-sm font-semibold text-foreground"
+                                >
+                                    Nomor telepon
+                                    <span
+                                        class="font-normal text-muted-foreground"
+                                    >
+                                        (opsional)
+                                    </span>
+                                </label>
+                                <input
+                                    id="slip-phone"
+                                    v-model="phoneNumberInput"
+                                    inputmode="tel"
+                                    autocomplete="off"
+                                    maxlength="50"
+                                    class="min-h-14 w-full rounded-xl border-2 border-input bg-card px-4 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+                                    placeholder="08xxxxxxxxxx"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label
+                                for="slip-remarks"
+                                class="block text-sm font-semibold text-foreground"
+                            >
+                                Keterangan
+                                <span class="font-normal text-muted-foreground">
+                                    (opsional)
+                                </span>
+                            </label>
+                            <textarea
+                                id="slip-remarks"
+                                v-model="remarksInput"
+                                rows="2"
+                                maxlength="500"
+                                class="w-full rounded-xl border-2 border-input bg-card px-4 py-3 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+                                placeholder="Catatan tambahan untuk slip"
+                            ></textarea>
+                        </div>
+
+                        <p
+                            class="rounded-xl bg-muted/60 px-4 py-3 text-sm leading-relaxed text-muted-foreground"
+                        >
+                            Pratinjau belum mencetak apa pun. Periksa kembali
+                            data sebelum mencetak slip.
                         </p>
+
+                        <div class="flex flex-col gap-3 sm:flex-row">
+                            <button
+                                type="submit"
+                                class="min-h-14 flex-1 rounded-xl bg-primary px-6 text-base font-bold text-primary-foreground transition hover:bg-brand-red-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+                                :disabled="!canPreview"
+                            >
+                                {{
+                                    isLoading
+                                        ? 'Menyiapkan pratinjau…'
+                                        : 'Pratinjau slip'
+                                }}
+                            </button>
+                            <button
+                                type="button"
+                                class="min-h-14 rounded-xl border border-border px-5 font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+                                :disabled="isLoading"
+                                @click="finishCustomer"
+                            >
+                                Batal
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div
+                    v-else-if="step === 'slip_review' && slipReview"
+                    class="flex flex-col gap-4"
+                >
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="flex size-11 items-center justify-center rounded-xl bg-success/10 text-success"
+                        >
+                            <Check class="size-5" aria-hidden="true" />
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-success">
+                                Pratinjau siap
+                            </p>
+                            <h2 class="text-xl font-bold text-foreground">
+                                Periksa slip
+                            </h2>
+                        </div>
                     </div>
 
-                    <button
-                        type="button"
-                        class="min-h-14 rounded-xl bg-primary px-6 font-bold text-primary-foreground transition hover:bg-brand-red-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
-                        :disabled="isLoading"
-                        @click="finishCustomer"
+                    <div
+                        class="rounded-2xl border border-border bg-card p-5 text-sm"
                     >
-                        Selesai
-                    </button>
+                        <div class="text-center">
+                            <p class="font-bold tracking-wide text-foreground">
+                                BPR AGRA DHANA
+                            </p>
+                            <p
+                                class="mt-0.5 font-label text-xs font-semibold tracking-[0.2em] text-muted-foreground"
+                            >
+                                {{
+                                    slipReview.transaction_type === 'withdrawal'
+                                        ? 'SLIP PENARIKAN'
+                                        : 'SLIP SETORAN'
+                                }}
+                            </p>
+                        </div>
+
+                        <dl
+                            class="mt-4 space-y-2 border-t border-dashed border-border pt-4"
+                        >
+                            <div
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">Tanggal</dt>
+                                <dd class="font-medium text-foreground">
+                                    {{
+                                        formatDateId(
+                                            slipReview.transaction_date,
+                                        )
+                                    }}
+                                </dd>
+                            </div>
+                            <div
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">Nama</dt>
+                                <dd class="font-medium text-foreground">
+                                    {{ slipReview.owner_name }}
+                                </dd>
+                            </div>
+                            <div
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">
+                                    No. Rekening
+                                </dt>
+                                <dd
+                                    class="font-mono font-medium break-all text-foreground"
+                                >
+                                    {{ slipReview.account_number }}
+                                </dd>
+                            </div>
+                            <div
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">
+                                    Jenis Rekening
+                                </dt>
+                                <dd class="font-medium text-foreground">
+                                    {{ slipReview.account_type }}
+                                </dd>
+                            </div>
+                            <div
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">Transaksi</dt>
+                                <dd class="font-medium text-foreground">
+                                    {{
+                                        slipReview.transaction_type ===
+                                        'withdrawal'
+                                            ? 'Penarikan'
+                                            : 'Setoran'
+                                    }}
+                                </dd>
+                            </div>
+                            <div
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">Jumlah</dt>
+                                <dd
+                                    class="font-bold text-foreground tabular-nums"
+                                >
+                                    {{ formatRupiah(slipReview.amount) }}
+                                </dd>
+                            </div>
+                            <div
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">Terbilang</dt>
+                                <dd
+                                    class="text-xs leading-relaxed text-foreground"
+                                >
+                                    {{ slipReview.terbilang }}
+                                </dd>
+                            </div>
+                            <div
+                                v-if="slipReview.phone_number"
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">
+                                    No. Telepon
+                                </dt>
+                                <dd class="font-medium text-foreground">
+                                    {{ slipReview.phone_number }}
+                                </dd>
+                            </div>
+                            <div
+                                v-if="slipReview.source_of_funds"
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">
+                                    Sumber Dana
+                                </dt>
+                                <dd class="font-medium text-foreground">
+                                    {{ slipReview.source_of_funds }}
+                                </dd>
+                            </div>
+                            <div
+                                v-if="slipReview.remarks"
+                                class="grid grid-cols-[6.5rem_1fr] gap-2 sm:grid-cols-[8rem_1fr]"
+                            >
+                                <dt class="text-muted-foreground">
+                                    Keterangan
+                                </dt>
+                                <dd
+                                    class="font-medium whitespace-pre-line text-foreground"
+                                >
+                                    {{ slipReview.remarks }}
+                                </dd>
+                            </div>
+                        </dl>
+
+                        <div
+                            class="mt-5 grid grid-cols-2 gap-6 border-t border-dashed border-border pt-4 text-center text-xs text-muted-foreground"
+                        >
+                            <div>
+                                <p>Tanda tangan nasabah</p>
+                                <div
+                                    class="mt-10 border-t border-foreground/40"
+                                    aria-hidden="true"
+                                ></div>
+                            </div>
+                            <div>
+                                <p>Tanda tangan petugas</p>
+                                <div
+                                    class="mt-10 border-t border-foreground/40"
+                                    aria-hidden="true"
+                                ></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p
+                        class="rounded-xl bg-muted/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground"
+                    >
+                        Pastikan nama, rekening, dan jumlah sudah benar. Tekan
+                        Selesai untuk mengakhiri sesi.
+                    </p>
+
+                    <div class="flex flex-col gap-3 sm:flex-row">
+                        <button
+                            type="button"
+                            class="min-h-14 flex-1 rounded-xl border border-border px-5 font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            :disabled="isLoading"
+                            @click="backToSlipForm"
+                        >
+                            Ubah data
+                        </button>
+                        <button
+                            type="button"
+                            class="min-h-14 flex-1 rounded-xl bg-primary px-5 font-bold text-primary-foreground transition hover:bg-brand-red-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            :disabled="isLoading"
+                            @click="finishCustomer"
+                        >
+                            Selesai
+                        </button>
+                    </div>
                 </div>
             </section>
 
@@ -652,6 +1044,14 @@ const {
                             3
                         </span>
                         <span>Pilih transaksi yang Anda perlukan.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span
+                            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+                        >
+                            4
+                        </span>
+                        <span>Lengkapi jumlah dan periksa slip Anda.</span>
                     </li>
                 </ol>
 

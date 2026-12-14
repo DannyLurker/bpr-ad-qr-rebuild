@@ -40,6 +40,21 @@ return [
         */
 
         'printer_ip' => env('KIOSK_PRINTER_IP', '192.168.10.234'),
+
+        /*
+        |----------------------------------------------------------------------
+        | Slip Amount Policy
+        |----------------------------------------------------------------------
+        |
+        | Amounts are whole rupiah. The minimum is always enforced. The maximum
+        | stays null until the bank sets a policy, so there is no default cap.
+        |
+        */
+
+        'transaction_min_amount' => (int) env('KIOSK_TRANSACTION_MIN_AMOUNT', 1),
+        'transaction_max_amount' => ($transactionMax = env('KIOSK_TRANSACTION_MAX_AMOUNT')) === null || $transactionMax === ''
+            ? null
+            : (int) $transactionMax,
     ],
 
     /*

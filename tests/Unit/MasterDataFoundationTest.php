@@ -10,12 +10,14 @@ use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 // covers: AC-1, AC-4
-test('MasterDataProjection defines all four projections and balance visibility rules', function () {
-    expect(MasterDataProjection::cases())->toHaveCount(4)
+test('MasterDataProjection defines all five projections and balance visibility rules', function () {
+    expect(MasterDataProjection::cases())->toHaveCount(5)
         ->and(MasterDataProjection::PrePin->value)->toBe('pre_pin')
         ->and(MasterDataProjection::PrePin->exposesBalances())->toBeFalse()
         ->and(MasterDataProjection::DepositOnly->value)->toBe('deposit_only')
         ->and(MasterDataProjection::DepositOnly->exposesBalances())->toBeFalse()
+        ->and(MasterDataProjection::DepositSlip->value)->toBe('deposit_slip')
+        ->and(MasterDataProjection::DepositSlip->exposesBalances())->toBeFalse()
         ->and(MasterDataProjection::Kiosk->value)->toBe('kiosk')
         ->and(MasterDataProjection::Kiosk->exposesBalances())->toBeTrue()
         ->and(MasterDataProjection::Staff->value)->toBe('staff')

@@ -6,6 +6,7 @@ enum MasterDataProjection: string
 {
     case PrePin = 'pre_pin';
     case DepositOnly = 'deposit_only';
+    case DepositSlip = 'deposit_slip';
     case Kiosk = 'kiosk';
     case Staff = 'staff';
 
@@ -16,7 +17,7 @@ enum MasterDataProjection: string
     {
         return match ($this) {
             self::Kiosk, self::Staff => true,
-            self::PrePin, self::DepositOnly => false,
+            self::PrePin, self::DepositOnly, self::DepositSlip => false,
         };
     }
 }

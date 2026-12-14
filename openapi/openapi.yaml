@@ -386,6 +386,10 @@ paths:
         post:
             operationId: kioskSelectTransaction
             summary: Select a transaction from the verified kiosk summary
+            description: >-
+                Persists the transaction type on the server session and returns the
+                step that opens the slip form. The deposit and withdrawal form is
+                submitted to the slip preview endpoint.
             tags: [Kiosk]
             security:
                 - sessionCookie: []
@@ -401,7 +405,7 @@ paths:
                             }
             responses:
                 '200':
-                    description: Transaction placeholder step selected
+                    description: Transaction selected and the slip form step is ready
                     content:
                         application/json:
                             schema:
@@ -418,6 +422,50 @@ paths:
                 '409': { $ref: '#/components/responses/KioskConflictError' }
                 '422': { $ref: '#/components/responses/KioskValidationError' }
                 '429': { $ref: '#/components/responses/RateLimitedError' }
+    /bff/kiosk/slips/preview:
+        post:
+            operationId: kioskSlipPreview
+            summary: Build a signed deposit or withdrawal slip preview for review
+            description: >-
+                Revalidates the account against the bank response, reads the
+                transaction type from server session state, computes the Indonesian
+                amount words, and returns a short lived signed preview token. A typed
+                account session can only produce a deposit slip and ignores any
+                client supplied account number. A preview writes no transaction log
+                and never contacts the printer.
+            tags: [Kiosk]
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/KioskSlipPreviewRequest'
+            responses:
+                '200':
+                    description: Server reviewed slip fields and a signed preview token
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      properties:
+                                          data:
+                                              {
+                                                  $ref: '#/components/schemas/KioskSlipReviewData',
+                                              }
+                '401': { $ref: '#/components/responses/UnauthenticatedError' }
+                '403': { $ref: '#/components/responses/ForbiddenError' }
+                '404': { $ref: '#/components/responses/NotFoundError' }
+                '409': { $ref: '#/components/responses/KioskConflictError' }
+                '422': { $ref: '#/components/responses/KioskValidationError' }
+                '429': { $ref: '#/components/responses/RateLimitedError' }
+                '502': { $ref: '#/components/responses/BadGatewayError' }
+                '504': { $ref: '#/components/responses/GatewayTimeoutError' }
     /bff/kiosk/reset:
         post:
             operationId: kioskReset
@@ -1107,6 +1155,85 @@ components:
                 step: { type: string, const: transaction_form }
                 transaction_type:
                     { $ref: '#/components/schemas/MasterDataTransactionType' }
+                last_activity_at: { type: integer }
+                idle_timeout_seconds: { type: integer }
+        KioskSlipPreviewRequest:
+            type: object
+            additionalProperties: false
+            required: [amount]
+            properties:
+                account_number:
+                    type: string
+                    maxLength: 50
+                    description: >-
+                        Selected account for a QR verified session. The server
+                        revalidates that it belongs to the session CIF. A typed
+                        account session ignores this value and uses its stored match.
+                amount:
+                    type: integer
+                    minimum: 1
+                    description: >-
+                        Whole rupiah amount. The server also enforces the configured
+                        minimum and optional maximum.
+                initiator_phone_number:
+                    type: string
+                    maxLength: 50
+                    pattern: '^(?:\+62|0)?[0-9]{8,15}$'
+                    description: >-
+                        Optional 8 to 15 digit phone number with an optional leading
+                        +62 or 0.
+                source_of_funds:
+                    type: string
+                    maxLength: 150
+                    description: Optional deposit source. Ignored for withdrawal slips.
+                remarks:
+                    type: string
+                    maxLength: 500
+        KioskSlipReviewData:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    step,
+                    owner_name,
+                    account_number,
+                    account_type,
+                    transaction_type,
+                    transaction_date,
+                    amount,
+                    terbilang,
+                    phone_number,
+                    source_of_funds,
+                    remarks,
+                    idempotency_key,
+                    preview_token,
+                    last_activity_at,
+                    idle_timeout_seconds,
+                ]
+            properties:
+                step: { type: string, const: slip_review }
+                owner_name: { type: string }
+                account_number: { type: string }
+                account_type: { type: string }
+                transaction_type:
+                    { $ref: '#/components/schemas/MasterDataTransactionType' }
+                transaction_date: { type: string, format: date }
+                amount: { type: integer, minimum: 1 }
+                terbilang: { type: string }
+                phone_number:
+                    oneOf:
+                        - type: string
+                        - type: 'null'
+                source_of_funds:
+                    oneOf:
+                        - type: string
+                        - type: 'null'
+                remarks:
+                    oneOf:
+                        - type: string
+                        - type: 'null'
+                idempotency_key: { type: string, format: uuid }
+                preview_token: { type: string, minLength: 1 }
                 last_activity_at: { type: integer }
                 idle_timeout_seconds: { type: integer }
         KioskResetData:

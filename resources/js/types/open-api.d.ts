@@ -149,8 +149,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Select a transaction from the verified kiosk summary */
+        /**
+         * Select a transaction from the verified kiosk summary
+         * @description Persists the transaction type on the server session and returns the step that opens the slip form. The deposit and withdrawal form is submitted to the slip preview endpoint.
+         */
         post: operations["kioskSelectTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/kiosk/slips/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Build a signed deposit or withdrawal slip preview for review
+         * @description Revalidates the account against the bank response, reads the transaction type from server session state, computes the Indonesian amount words, and returns a short lived signed preview token. A typed account session can only produce a deposit slip and ignores any client supplied account number. A preview writes no transaction log and never contacts the printer.
+         */
+        post: operations["kioskSlipPreview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -318,6 +341,37 @@ export interface components {
             /** @constant */
             step: "transaction_form";
             transaction_type: components["schemas"]["MasterDataTransactionType"];
+            last_activity_at: number;
+            idle_timeout_seconds: number;
+        };
+        KioskSlipPreviewRequest: {
+            /** @description Selected account for a QR verified session. The server revalidates that it belongs to the session CIF. A typed account session ignores this value and uses its stored match. */
+            account_number?: string;
+            /** @description Whole rupiah amount. The server also enforces the configured minimum and optional maximum. */
+            amount: number;
+            /** @description Optional 8 to 15 digit phone number with an optional leading +62 or 0. */
+            initiator_phone_number?: string;
+            /** @description Optional deposit source. Ignored for withdrawal slips. */
+            source_of_funds?: string;
+            remarks?: string;
+        };
+        KioskSlipReviewData: {
+            /** @constant */
+            step: "slip_review";
+            owner_name: string;
+            account_number: string;
+            account_type: string;
+            transaction_type: components["schemas"]["MasterDataTransactionType"];
+            /** Format: date */
+            transaction_date: string;
+            amount: number;
+            terbilang: string;
+            phone_number: string | null;
+            source_of_funds: string | null;
+            remarks: string | null;
+            /** Format: uuid */
+            idempotency_key: string;
+            preview_token: string;
             last_activity_at: number;
             idle_timeout_seconds: number;
         };
@@ -1144,7 +1198,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Transaction placeholder step selected */
+            /** @description Transaction selected and the slip form step is ready */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1160,6 +1214,43 @@ export interface operations {
             409: components["responses"]["KioskConflictError"];
             422: components["responses"]["KioskValidationError"];
             429: components["responses"]["RateLimitedError"];
+        };
+    };
+    kioskSlipPreview: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KioskSlipPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Server reviewed slip fields and a signed preview token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data?: components["schemas"]["KioskSlipReviewData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            409: components["responses"]["KioskConflictError"];
+            422: components["responses"]["KioskValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            502: components["responses"]["BadGatewayError"];
+            504: components["responses"]["GatewayTimeoutError"];
         };
     };
     kioskReset: {

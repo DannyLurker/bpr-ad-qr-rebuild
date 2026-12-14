@@ -153,7 +153,7 @@ test('lobby_device receives pre_pin on lookup-cif, deposit_only on lookup-accoun
             'allowed_transactions' => ['deposit'],
         ]);
 
-    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::DepositOnly, MasterDataProjection::Staff] as $forbiddenProjection) {
+    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::DepositOnly, MasterDataProjection::DepositSlip, MasterDataProjection::Staff] as $forbiddenProjection) {
         postJson(route('bff.master-data.lookup-cif'), [
             'cif' => '000655',
             'projection' => $forbiddenProjection->value,
@@ -162,7 +162,7 @@ test('lobby_device receives pre_pin on lookup-cif, deposit_only on lookup-accoun
             ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
     }
 
-    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::PrePin, MasterDataProjection::Staff] as $forbiddenProjection) {
+    foreach ([MasterDataProjection::Kiosk, MasterDataProjection::PrePin, MasterDataProjection::DepositSlip, MasterDataProjection::Staff] as $forbiddenProjection) {
         postJson(route('bff.master-data.lookup-account'), [
             'account_number' => '1000655002',
             'projection' => $forbiddenProjection->value,
@@ -402,7 +402,15 @@ test('openapi.yaml defines master data lookup endpoints, request schemas, projec
     ]);
 
     $yamlProjections = $schemas['MasterDataProjection']['enum'] ?? [];
-    $phpProjections = array_map(static fn (MasterDataProjection $case): string => $case->value, MasterDataProjection::cases());
+    $phpProjections = array_values(array_map(
+        static fn (MasterDataProjection $case): string => $case->value,
+        array_filter(
+            MasterDataProjection::cases(),
+            static fn (MasterDataProjection $case): bool => $case !== MasterDataProjection::DepositSlip,
+        ),
+    ));
+
+    // The deposit_slip projection is internal to the slip preview path and is not a public lookup mode.
     expect($yamlProjections)->toBe($phpProjections);
 
     expect($schemas['MasterDataLookupData']['oneOf'] ?? [])->toBe([
