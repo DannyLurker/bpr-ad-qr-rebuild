@@ -14,7 +14,7 @@ test('KioskEntryMode enum defines the two supported entry paths', function () {
 
 // covers: AC-4, AC-8
 test('KioskCustomerStage enum maps every stored stage to its wire step', function () {
-    expect(KioskCustomerStage::cases())->toHaveCount(5)
+    expect(KioskCustomerStage::cases())->toHaveCount(6)
         ->and(KioskCustomerStage::IdentifiedPin->value)->toBe('identified_pin')
         ->and(KioskCustomerStage::IdentifiedPin->step())->toBe('pin')
         ->and(KioskCustomerStage::PinChangeRequired->value)->toBe('pin_change_required')
@@ -24,7 +24,9 @@ test('KioskCustomerStage enum maps every stored stage to its wire step', functio
         ->and(KioskCustomerStage::TransactionSelected->value)->toBe('transaction_selected')
         ->and(KioskCustomerStage::TransactionSelected->step())->toBe('transaction_form')
         ->and(KioskCustomerStage::IdentifiedDeposit->value)->toBe('identified_deposit')
-        ->and(KioskCustomerStage::IdentifiedDeposit->step())->toBe('deposit_only');
+        ->and(KioskCustomerStage::IdentifiedDeposit->step())->toBe('deposit_only')
+        ->and(KioskCustomerStage::SlipPrinted->value)->toBe('slip_printed')
+        ->and(KioskCustomerStage::SlipPrinted->step())->toBe('slip_printed');
 });
 
 // covers: AC-4, AC-5

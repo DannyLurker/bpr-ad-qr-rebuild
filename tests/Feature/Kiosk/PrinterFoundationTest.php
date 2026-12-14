@@ -144,19 +144,26 @@ test('writes the complete slip payload and reports a socket acceptance', functio
         ->and($result->uncertain)->toBeFalse()
         ->and($result->bytesWritten)->toBeGreaterThan(0)
         ->and($connector->finalized)->toBeTrue()
-        ->and($connector->buffer)->toContain('BPR AGRA DHANA')
         ->and($connector->buffer)->toContain('SLIP SETORAN')
-        ->and($connector->buffer)->toContain('Tanggal: 14/12/2026')
-        ->and($connector->buffer)->toContain('Nama: Siti Aminah')
-        ->and($connector->buffer)->toContain('No. Rekening: 0012345678')
-        ->and($connector->buffer)->toContain('Jenis Rekening: Tabungan')
-        ->and($connector->buffer)->toContain('Jumlah: Rp 12.000.000')
-        ->and($connector->buffer)->toContain('Terbilang: Dua belas juta rupiah')
-        ->and($connector->buffer)->toContain('No. Telepon: 081234567890')
-        ->and($connector->buffer)->toContain('Sumber Dana: Gaji')
-        ->and($connector->buffer)->toContain('Keterangan: Setoran tunai')
-        ->and($connector->buffer)->toContain('Tanda tangan nasabah:')
-        ->and($connector->buffer)->toContain('Tanda tangan petugas:');
+        ->and($connector->buffer)->toContain('Tanggal')
+        ->and($connector->buffer)->toContain(': 14 Desember 2026')
+        ->and($connector->buffer)->toContain('Nama Pemilik Rekening')
+        ->and($connector->buffer)->toContain(': SITI AMINAH')
+        ->and($connector->buffer)->toContain('Nomor Rekening')
+        ->and($connector->buffer)->toContain(': 0012345678')
+        ->and($connector->buffer)->toContain(': Tabungan')
+        ->and($connector->buffer)->toContain('Jumlah Setoran')
+        ->and($connector->buffer)->toContain(': Rp 12.000.000')
+        ->and($connector->buffer)->toContain(': Dua Belas Juta Rupiah')
+        ->and($connector->buffer)->toContain('Nomor Telepon Penyetor')
+        ->and($connector->buffer)->toContain(': 081234567890')
+        ->and($connector->buffer)->toContain('Sumber Dana')
+        ->and($connector->buffer)->toContain(': Gaji')
+        ->and($connector->buffer)->toContain(': Setoran tunai')
+        ->and($connector->buffer)->toContain('+---------------+---------------+--------------+')
+        ->and($connector->buffer)->toContain('Penyetor')
+        ->and($connector->buffer)->toContain('Teller')
+        ->and($connector->buffer)->toContain('Supervisor');
 });
 
 // covers: AC-7
@@ -173,7 +180,12 @@ test('prints the withdrawal label for a withdrawal slip', function () {
     );
 
     expect($result->isAccepted())->toBeTrue()
-        ->and($connector->buffer)->toContain('SLIP PENARIKAN');
+        ->and($connector->buffer)->toContain('SLIP PENARIKAN')
+        ->and($connector->buffer)->toContain('Jumlah Penarikan')
+        ->and($connector->buffer)->toContain('Nomor Telepon')
+        ->and($connector->buffer)->not->toContain('Nomor Telepon Penyetor')
+        ->and($connector->buffer)->not->toContain('Sumber Dana')
+        ->and($connector->buffer)->toContain('Penarik');
 });
 
 // covers: AC-5, AC-7
@@ -193,9 +205,9 @@ test('omits optional slip fields when the customer left them empty', function ()
         ]),
     );
 
-    expect($connector->buffer)->not->toContain('No. Telepon')
+    expect($connector->buffer)->not->toContain('Nomor Telepon')
         ->and($connector->buffer)->not->toContain('Sumber Dana')
-        ->and($connector->buffer)->not->toContain('Keterangan:');
+        ->and($connector->buffer)->not->toContain('Keterangan');
 });
 
 // covers: AC-8

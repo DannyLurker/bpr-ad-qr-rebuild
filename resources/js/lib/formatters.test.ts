@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { formatDateId, formatRupiah, formatTimeWib } from '@/lib/formatters';
+import {
+    formatDateId,
+    formatLongDateId,
+    formatRupiah,
+    formatTimeWib,
+} from '@/lib/formatters';
 
 describe('formatRupiah', () => {
     it('formats whole rupiah amounts with regular spaces', () => {
@@ -68,6 +73,16 @@ describe('formatDateId', () => {
     it('accepts a real leap day', () => {
         expect(formatDateId('2000-02-29')).toBe('29 Feb 2000');
         expect(formatDateId('2028-02-29')).toBe('29 Feb 2028');
+    });
+});
+
+describe('formatLongDateId', () => {
+    it('formats the long slip date line in Asia/Jakarta', () => {
+        expect(formatLongDateId('2026-12-01')).toBe('1 Desember 2026');
+        expect(formatLongDateId('2026-12-03')).toBe('3 Desember 2026');
+        expect(formatLongDateId('2026-12-06T17:00:00Z')).toBe(
+            '7 Desember 2026',
+        );
     });
 });
 

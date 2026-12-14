@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
+import entryPanelSource from '@/components/kiosk/KioskEntryPanel.vue?raw';
 import scannerSource from '@/components/kiosk/KioskQrScanner.vue?raw';
 import receiptGeneratorSource from '@/pages/kiosk/ReceiptGenerator.vue?raw';
 
@@ -17,15 +18,16 @@ describe('kiosk QR camera contract', () => {
     });
 
     it('keeps the manual field and account tab beside the camera', () => {
-        expect(receiptGeneratorSource).toContain('<KioskQrScanner');
-        expect(receiptGeneratorSource).toContain('@detected="handleScannedQr"');
-        expect(receiptGeneratorSource).toContain('id="qr-value"');
-        expect(receiptGeneratorSource).toContain('id="entry-panel-account"');
+        expect(entryPanelSource).toContain('<KioskQrScanner');
+        expect(entryPanelSource).toContain(
+            '@detected="emit(\'scanned\', $event)"',
+        );
+        expect(entryPanelSource).toContain('id="qr-value"');
+        expect(entryPanelSource).toContain('id="entry-panel-account"');
     });
 
-    it('stops the camera whenever the QR tab or entry step is not active', () => {
-        expect(receiptGeneratorSource).toContain(
-            ":active=\"step === 'idle' && entryTab === 'qr'\"",
-        );
+    it('stops the camera whenever the QR tab is not active', () => {
+        expect(entryPanelSource).toContain(':active="entryTab === \'qr\'"');
+        expect(receiptGeneratorSource).toContain('v-if="step === \'idle\'"');
     });
 });

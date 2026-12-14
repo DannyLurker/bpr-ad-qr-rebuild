@@ -337,12 +337,17 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
 
     $receiptGeneratorVue = File::get(resource_path('js/pages/kiosk/ReceiptGenerator.vue'));
     $receiptGeneratorComposable = File::get(resource_path('js/composables/useKioskReceiptGenerator.ts'));
+    $kioskEntryPanelVue = File::get(resource_path('js/components/kiosk/KioskEntryPanel.vue'));
+    $kioskVerifiedSummaryVue = File::get(resource_path('js/components/kiosk/KioskVerifiedSummary.vue'));
 
     expect($receiptGeneratorVue)
         ->toContain('useKioskReceiptGenerator')
         ->toContain('Kios Layanan Slip Transaksi')
-        ->toContain('Pindai QR nasabah')
-        ->toContain('Ringkasan nasabah');
+        ->toContain('KioskEntryPanel')
+        ->toContain('KioskVerifiedSummary');
+
+    expect($kioskEntryPanelVue)->toContain('Pindai QR nasabah');
+    expect($kioskVerifiedSummaryVue)->toContain('Ringkasan nasabah');
 
     expect($receiptGeneratorComposable)->toContain('Verifikasi PIN');
     expect($receiptGeneratorVue)->not->toContain('AppLayout');
@@ -445,7 +450,7 @@ test('touch targets, password toggle, and focus overrides satisfy the accessibil
 
     expect($appCss)
         ->toContain('outline: 2px solid var(--color-brand-orange) !important')
-        ->toContain('outline-offset: 2px !important')
+        ->not->toContain('outline-offset')
         ->toContain('cursor: pointer')
         ->toContain('cursor: not-allowed');
 

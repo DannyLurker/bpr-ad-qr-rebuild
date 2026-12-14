@@ -45,6 +45,10 @@ final class SlipPreviewService
         $transactionType = $this->resolveTransactionType($state);
         $account = $this->resolveAccount($actor, $state, $validated);
         $amount = (int) $validated['amount'];
+
+        if ($transactionType === TransactionType::Withdrawal) {
+            $this->lookupService->assertKioskSlipWithdrawalWithinBalance($actor, $state->cif, $account['norek'], $amount);
+        }
         $transactionDate = now()->timezone('Asia/Jakarta')->toDateString();
         $phoneNumber = $this->nullableString($validated['initiator_phone_number'] ?? null);
         $sourceOfFunds = $transactionType === TransactionType::Deposit

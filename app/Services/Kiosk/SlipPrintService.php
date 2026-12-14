@@ -106,6 +106,10 @@ final class SlipPrintService
             return $this->existingResult($request, $state, $existing);
         }
 
+        if ($transactionType === TransactionType::Withdrawal) {
+            $this->lookupService->assertKioskSlipWithdrawalWithinBalance($actor, $state->cif, $account['norek'], $amount);
+        }
+
         $device = $actor->lobbyDevice;
 
         if (! $device instanceof LobbyDevice) {
@@ -184,6 +188,8 @@ final class SlipPrintService
                 'kiosk.slip_print_failed',
                 'not_configured',
             );
+
+            $this->customerSession->write($request, $state->touch(now()->getTimestamp()));
 
             return $this->printerFailure(503, 'not_configured', false);
         }
@@ -364,6 +370,8 @@ final class SlipPrintService
 
         $uncertain = in_array($resultCode, [PrinterResultCode::Timeout->value, PrinterResultCode::WriteFailed->value], true)
             && (bool) ($activity->metadata['uncertain'] ?? false);
+
+        $this->customerSession->write($request, $state->touch(now()->getTimestamp()));
 
         return $this->printerFailure($status, is_string($resultCode) ? $resultCode : 'write_failed', $uncertain);
     }

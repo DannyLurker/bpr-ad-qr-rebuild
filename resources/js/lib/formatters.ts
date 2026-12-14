@@ -158,6 +158,23 @@ export function formatDateId(input: Date | string): string {
 }
 
 /**
+ * Format a date as `7 Desember 2026` in Asia/Jakarta, matching the printed
+ * slip date line.
+ */
+export function formatLongDateId(input: Date | string): string {
+    const date = toDate(input);
+
+    return normalizeSpaces(
+        new Intl.DateTimeFormat('id-ID', {
+            timeZone: JAKARTA_TIME_ZONE,
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        }).format(date),
+    );
+}
+
+/**
  * Format a time as `15:41 WIB` in Asia/Jakarta with a 24 hour clock.
  */
 export function formatTimeWib(input: Date | string): string {

@@ -15,6 +15,7 @@ use App\Services\MasterData\Support\CustomerNameMasker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -211,6 +212,45 @@ final class MasterDataLookupService
         }
 
         return $this->projectDepositSlip($customer, $normalizedAccount);
+    }
+
+    /**
+     * Fail closed when a withdrawal amount exceeds the matched account balance.
+     *
+     * This is a server internal validation read for the slip flow only. The
+     * balance is never returned to the kiosk: callers learn only that the
+     * amount passes or that a field level validation error applies.
+     *
+     * @throws HttpException
+     * @throws MasterDataNotFoundException
+     * @throws ValidationException
+     */
+    public function assertKioskSlipWithdrawalWithinBalance(
+        ?User $actor,
+        string $cif,
+        string $accountNumber,
+        int $amount,
+    ): void {
+        $this->authorizeKioskSlipActor($actor);
+
+        $customer = $this->client->findByCif(trim($cif));
+        $account = $this->requireMatchedAccount($customer, trim($accountNumber));
+
+        if ($account->cif !== $customer->cif) {
+            throw new MasterDataNotFoundException;
+        }
+
+        if (! is_numeric($account->saldo)) {
+            throw ValidationException::withMessages([
+                'amount' => 'Saldo rekening belum dapat diperiksa. Silakan coba lagi.',
+            ]);
+        }
+
+        if (bccomp((string) $amount, $account->saldo, 2) > 0) {
+            throw ValidationException::withMessages([
+                'amount' => 'Jumlah penarikan melebihi saldo rekening.',
+            ]);
+        }
     }
 
     /**

@@ -138,6 +138,53 @@ test('a verified customer previews a withdrawal slip and the server ignores a de
         ->assertJsonPath('data.terbilang', 'tujuh ratus lima puluh ribu rupiah');
 });
 
+// covers: AC-3
+test('a withdrawal preview above the account balance fails with an amount validation error', function () {
+    actingAsLobbyDevice();
+    withSession(['kiosk.customer' => slipKioskSession([
+        'transaction_type' => 'withdrawal',
+    ])]);
+
+    postJson(route('bff.kiosk.slips.preview'), [
+        'account_number' => '1001000101',
+        'amount' => 5000001,
+    ])->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+        ->assertJsonPath('error.details.amount.0', 'Jumlah penarikan melebihi saldo rekening.')
+        ->assertJsonMissingPath('data.preview_token')
+        ->assertJsonMissingPath('data.saldo');
+
+    expect(TransactionLog::query()->count())->toBe(0)
+        ->and(session('kiosk.customer.stage'))->toBe('transaction_selected');
+});
+
+// covers: AC-3
+test('a withdrawal preview at exactly the account balance passes', function () {
+    actingAsLobbyDevice();
+    withSession(['kiosk.customer' => slipKioskSession([
+        'transaction_type' => 'withdrawal',
+    ])]);
+
+    postJson(route('bff.kiosk.slips.preview'), [
+        'account_number' => '1001000101',
+        'amount' => 5000000,
+    ])->assertOk()
+        ->assertJsonPath('data.amount', 5000000)
+        ->assertJsonMissingPath('data.saldo');
+});
+
+// covers: AC-3
+test('a deposit preview above the account balance still passes', function () {
+    actingAsLobbyDevice();
+    withSession(['kiosk.customer' => slipKioskSession()]);
+
+    postJson(route('bff.kiosk.slips.preview'), [
+        'account_number' => '1001000101',
+        'amount' => 9000000,
+    ])->assertOk()
+        ->assertJsonPath('data.amount', 9000000);
+});
+
 // covers: AC-1, AC-2, AC-4, AC-5
 test('a typed account session previews the stored matched account and ignores a client account number', function () {
     actingAsLobbyDevice();
@@ -393,8 +440,10 @@ test('the preview token binds the session and values and expires with the previe
         request: $request,
         state: $state,
         transactionType: TransactionType::Deposit,
+        idempotencyKey: '11111111-1111-4111-8111-111111111111',
         accountNumber: '1001000101',
         ownerName: 'Budi Santoso',
+        accountType: 'Tabungan',
         transactionDate: '2026-12-14',
         amount: 500000,
         phoneNumber: null,

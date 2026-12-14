@@ -1,4 +1,4 @@
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import {
     changePin as changePinRoute,
@@ -84,6 +84,8 @@ export interface UseKioskReceiptGeneratorReturn {
     sourceOfFundsInput: Ref<string>;
     remarksInput: Ref<string>;
     slipReview: Ref<KioskSlipReviewData | null>;
+    showDuplicateWarning: Ref<boolean>;
+    duplicateRiskAcknowledged: Ref<boolean>;
     pinValue: Ref<string>;
     pinStage: Ref<PinStage>;
     customerData: Ref<KioskCustomerProjection | null>;
@@ -117,6 +119,8 @@ export interface UseKioskReceiptGeneratorReturn {
 
 const EXPIRED_COPY = 'Sesi kios telah berakhir. Silakan mulai kembali.';
 const UNAVAILABLE_COPY = 'Data nasabah belum tersedia. Silakan coba lagi.';
+const UNCERTAIN_PRINT_COPY =
+    'Pengiriman slip terputus. Kertas mungkin sudah tercetak. Periksa hasil cetak sebelum membuat pratinjau baru.';
 
 /**
  * Owns the lobby kiosk entry, PIN, and transaction state for the receipt generator page.
@@ -152,6 +156,8 @@ export function useKioskReceiptGenerator(
     const sourceOfFundsInput = ref('');
     const remarksInput = ref('');
     const slipReview = ref<KioskSlipReviewData | null>(null);
+    const showDuplicateWarning = ref(false);
+    const duplicateRiskAcknowledged = ref(false);
 
     const isQrFlow = computed(() => entryMode.value === 'qr');
 
@@ -245,6 +251,10 @@ export function useKioskReceiptGenerator(
             return false;
         }
 
+        if (showDuplicateWarning.value && !duplicateRiskAcknowledged.value) {
+            return false;
+        }
+
         return entryMode.value === 'account_number'
             ? matchedAccountNumber.value !== ''
             : selectedAccountNumber.value !== '';
@@ -286,6 +296,22 @@ export function useKioskReceiptGenerator(
         return typeof value === 'number' ? value : null;
     }
 
+    function readBooleanDetail(
+        details: ApiErrorDetails,
+        field: string,
+    ): boolean {
+        if (details === null || Array.isArray(details)) {
+            return false;
+        }
+
+        return details[field] === true;
+    }
+
+    function clearDuplicateWarning(): void {
+        showDuplicateWarning.value = false;
+        duplicateRiskAcknowledged.value = false;
+    }
+
     function resetSlipForm(): void {
         selectedAccountNumber.value = '';
         amountInput.value = '';
@@ -296,6 +322,7 @@ export function useKioskReceiptGenerator(
     }
 
     function clearCustomerState(): void {
+        clearDuplicateWarning();
         maskedName.value = '';
         accountCount.value = 0;
         depositAccount.value = null;
@@ -816,6 +843,7 @@ export function useKioskReceiptGenerator(
             }
 
             syncTiming(result.data);
+            clearDuplicateWarning();
             slipReview.value = result.data;
             step.value = 'slip_review';
         } finally {
@@ -857,7 +885,30 @@ export function useKioskReceiptGenerator(
                 lastActivityAt.value = Math.floor(Date.now() / 1000);
                 slipReview.value = null;
                 step.value = 'slip_form';
-                errorMessage.value = result.message;
+
+                const uncertain = readBooleanDetail(
+                    result.error.details,
+                    'uncertain',
+                );
+                const retryRequiresNewPreview = readBooleanDetail(
+                    result.error.details,
+                    'retry_requires_new_preview',
+                );
+                const isNetworkFailure = result.error.code === 'NETWORK_ERROR';
+
+                const isUnresolvedDuplicate =
+                    result.status === 409 && retryRequiresNewPreview;
+
+                showDuplicateWarning.value =
+                    uncertain || isUnresolvedDuplicate || isNetworkFailure;
+                duplicateRiskAcknowledged.value = false;
+                errorMessage.value =
+                    isNetworkFailure && !uncertain
+                        ? UNCERTAIN_PRINT_COPY
+                        : (readFieldMessages(
+                              result.error.details,
+                              'amount',
+                          )[0] ?? result.message);
 
                 return;
             }
@@ -876,6 +927,7 @@ export function useKioskReceiptGenerator(
         }
 
         slipReview.value = null;
+        errorMessage.value = null;
         step.value = 'slip_form';
     }
 
@@ -887,10 +939,17 @@ export function useKioskReceiptGenerator(
         isLoading.value = true;
 
         try {
-            await apiRequest<KioskResetData>(resetRoute.post());
+            const result = await apiRequest<KioskResetData>(resetRoute.post());
+
+            if (!result.ok) {
+                errorMessage.value = result.message;
+
+                return;
+            }
+
+            resetToIdle();
         } finally {
             isLoading.value = false;
-            resetToIdle();
         }
     }
 
@@ -1003,10 +1062,6 @@ export function useKioskReceiptGenerator(
         }
     });
 
-    watch(step, () => {
-        errorMessage.value = null;
-    });
-
     return {
         step,
         entryTab,
@@ -1025,6 +1080,8 @@ export function useKioskReceiptGenerator(
         sourceOfFundsInput,
         remarksInput,
         slipReview,
+        showDuplicateWarning,
+        duplicateRiskAcknowledged,
         pinValue,
         pinStage,
         customerData,
