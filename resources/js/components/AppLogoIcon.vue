@@ -14,5 +14,10 @@ defineProps<Props>();
 </script>
 
 <template>
-    <Landmark aria-hidden="true" focusable="false" :class="['shrink-0', className]" v-bind="$attrs" />
+    <Landmark
+        aria-hidden="true"
+        focusable="false"
+        :class="['shrink-0', className]"
+        v-bind="$attrs"
+    />
 </template>

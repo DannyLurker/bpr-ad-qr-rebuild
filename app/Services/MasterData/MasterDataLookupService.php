@@ -133,6 +133,26 @@ final class MasterDataLookupService
     }
 
     /**
+     * Resolve the unmasked owner name of one strictly matched account.
+     *
+     * This backs only the typed deposit kiosk entry response, whose slip
+     * form strip shows the account owner name. The generic `deposit_only`
+     * lookup projection remains masked and unchanged.
+     *
+     * @throws MasterDataNotFoundException
+     */
+    public function resolveDepositOwnerName(MasterDataCustomer $customer, string $accountNumber): string
+    {
+        $account = $customer->findAccount(trim($accountNumber));
+
+        if (! $account instanceof MasterDataAccount) {
+            throw new MasterDataNotFoundException;
+        }
+
+        return $this->nameMasker->accountOwnerName($account);
+    }
+
+    /**
      * Build the post-PIN kiosk projection for a verified lobby customer and audit the balance view.
      *
      * This is the only path that applies the `kiosk` projection to a lobby device. It is

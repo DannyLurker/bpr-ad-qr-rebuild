@@ -233,7 +233,7 @@ test('a duplicate key whose first send is unresolved conflicts without another p
     $review = printSuitePreview();
 
     // Simulate the first send still being in flight for this key.
-    $lock = Cache::lock('kiosk-slip-print:'.$review['idempotency_key'], 30);
+    $lock = Cache::lock('kiosk-slip-print:'.$review['idempotency_key'], 300);
 
     expect($lock->get())->toBeTrue();
 

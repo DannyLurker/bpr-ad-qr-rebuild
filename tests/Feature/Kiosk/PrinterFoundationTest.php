@@ -12,6 +12,7 @@ use App\Services\Kiosk\Printing\PrinterAddressResolver;
 use App\Services\Kiosk\Printing\ReceiptPrinterInterface;
 use App\Services\Kiosk\Printing\SlipReceiptRenderer;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Printing\FakePrinterConnector;
 use Tests\Support\Printing\FakePrinterConnectorFactory;
@@ -212,7 +213,7 @@ test('prints the withdrawal label for a withdrawal slip', function () {
 });
 
 // covers: AC-5, AC-7
-test('omits optional slip fields when the customer left them empty', function () {
+test('omits optional slip fields when the customer left them empty but always prints the required phone', function () {
     $connector = new FakePrinterConnector;
     $printer = new Mike42ReceiptPrinter(
         new FakePrinterConnectorFactory($connector),
@@ -222,15 +223,63 @@ test('omits optional slip fields when the customer left them empty', function ()
     $printer->print(
         new PrinterAddress('192.168.10.234'),
         slipDocumentForPrinting([
-            'phoneNumber' => null,
             'sourceOfFunds' => null,
             'remarks' => null,
         ]),
     );
 
-    expect($connector->buffer)->not->toContain('Nomor Telepon')
+    expect($connector->buffer)->toContain('Nomor Telepon Penyetor')
+        ->and($connector->buffer)->toContain(': 081234567890')
         ->and($connector->buffer)->not->toContain('Sumber Dana')
         ->and($connector->buffer)->not->toContain('Keterangan');
+});
+
+// covers: AC-7
+test('uses the configured capability profile and fails the write when the profile does not exist', function () {
+    config()->set('bpr.kiosk.printer_capability_profile', 'profile-yang-tidak-ada');
+    $connector = new FakePrinterConnector;
+    $printer = new Mike42ReceiptPrinter(
+        new FakePrinterConnectorFactory($connector),
+        new SlipReceiptRenderer,
+    );
+
+    $result = $printer->print(new PrinterAddress('192.168.10.234'), slipDocumentForPrinting());
+
+    expect($result->code)->toBe(PrinterResultCode::WriteFailed)
+        ->and($result->uncertain)->toBeFalse()
+        ->and($result->bytesWritten)->toBe(0)
+        ->and($connector->buffer)->toBe('');
+});
+
+// covers: AC-3, AC-10
+test('the phone required migration removes null and empty phone rows on a populated nullable database', function () {
+    Schema::drop('transaction_logs');
+    Schema::create('transaction_logs', function ($table) {
+        $table->id();
+        $table->string('initiator_phone_number', 50)->nullable();
+    });
+
+    DB::table('transaction_logs')->insert([
+        ['id' => 1, 'initiator_phone_number' => null],
+        ['id' => 2, 'initiator_phone_number' => '081234567890'],
+        ['id' => 3, 'initiator_phone_number' => ''],
+    ]);
+    DB::table('activity_logs')->insert([
+        'action' => 'kiosk.slip_print_accepted',
+        'target_type' => 'transaction_log',
+        'target_id' => '1',
+    ]);
+
+    $migration = require database_path('migrations/2026_12_14_183830_make_initiator_phone_number_required_on_transaction_logs_table.php');
+    $migration->up();
+
+    $column = collect(Schema::getColumns('transaction_logs'))
+        ->firstWhere('name', 'initiator_phone_number');
+
+    expect($column['nullable'])->toBeFalse()
+        ->and(DB::table('transaction_logs')->pluck('id')->all())->toBe([2])
+        ->and(DB::table('transaction_logs')->value('initiator_phone_number'))->toBe('081234567890')
+        ->and(DB::table('activity_logs')->where('target_id', '1')->exists())->toBeFalse();
 });
 
 // covers: AC-8

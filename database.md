@@ -80,7 +80,7 @@ Table transaction_logs [headercolor: #8b5a2b] {
   lobby_device_id bigint [not null]
   lobby_session_id bigint
   account_owner_name varchar(150)
-  initiator_phone_number varchar(50)
+  initiator_phone_number varchar(50) [not null]
   cif varchar(50) [not null]
   transaction_type transaction_type [not null, note: 'Stored as varchar(30) with CHECK constraint']
   transaction_date date [not null]

@@ -23,7 +23,7 @@ final readonly class SlipPreviewClaims
         public string $accountTypeHash,
         public string $transactionDate,
         public int $amount,
-        public ?string $phoneNumberHash,
+        public string $phoneNumberHash,
         public ?string $sourceOfFundsHash,
         public ?string $remarksHash,
         public int $expiresAt,

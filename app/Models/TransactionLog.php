@@ -17,7 +17,7 @@ use LogicException;
  * @property int $lobby_device_id
  * @property int|null $lobby_session_id
  * @property string|null $account_owner_name
- * @property string|null $initiator_phone_number
+ * @property string $initiator_phone_number
  * @property string $cif
  * @property TransactionType $transaction_type
  * @property CarbonImmutable $transaction_date

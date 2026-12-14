@@ -36,6 +36,16 @@ use Throwable;
  */
 final class SlipPrintService
 {
+    /**
+     * The per key send lock outlives the worst case print duration: the
+     * connector allows five seconds per write and a stalling printer can
+     * stretch the payload across many slow writes, so 30 seconds was not
+     * enough. The lock is released as soon as the send finishes, and a
+     * deliberate retry always uses a fresh preview and key, so the longer
+     * ceiling only ever blocks a duplicate of the same in flight send.
+     */
+    private const PRINT_LOCK_SECONDS = 300;
+
     public function __construct(
         private readonly MasterDataLookupService $lookupService,
         private readonly SlipPreviewTokenService $tokens,
@@ -57,7 +67,7 @@ final class SlipPrintService
     ): SlipPrintResult {
         $transactionType = $this->resolveTransactionType($state);
         $amount = (int) $validated['amount'];
-        $phoneNumber = $this->nullableString($validated['initiator_phone_number'] ?? null);
+        $phoneNumber = $this->requiredString($validated['initiator_phone_number'] ?? null);
         $sourceOfFunds = $transactionType === TransactionType::Deposit
             ? $this->nullableString($validated['source_of_funds'] ?? null)
             : null;
@@ -79,7 +89,7 @@ final class SlipPrintService
             || $claims->transactionType !== $transactionType
             || ! hash_equals($claims->idempotencyKeyHash, $this->tokens->hash($idempotencyKey))
             || $claims->amount !== $amount
-            || ! $this->matchesNullableHash($claims->phoneNumberHash, $phoneNumber)
+            || ! hash_equals($claims->phoneNumberHash, $this->tokens->hash($phoneNumber))
             || ! $this->matchesNullableHash($claims->sourceOfFundsHash, $sourceOfFunds)
             || ! $this->matchesNullableHash($claims->remarksHash, $remarks)
         ) {
@@ -135,7 +145,7 @@ final class SlipPrintService
         // One in flight send per idempotency key. The transaction row is
         // written only after the printer accepts the payload, so the lock
         // is the duplicate guard while the send is unresolved.
-        $lock = Cache::lock('kiosk-slip-print:'.$idempotencyKey, 30);
+        $lock = Cache::lock('kiosk-slip-print:'.$idempotencyKey, self::PRINT_LOCK_SECONDS);
 
         try {
             $acquired = $lock->get();
@@ -353,10 +363,15 @@ final class SlipPrintService
 
     private function existingResult(Request $request, KioskCustomerState $state, TransactionLog $transaction): SlipPrintResult
     {
+        // Only an accepted activity can point at a transaction row: failure
+        // activities are recorded before any transaction exists and carry
+        // no target, so a failed lookup here would be unreachable. A row
+        // without its accepted activity is still in flight inside the
+        // database transaction and gets the unresolved conflict.
         $activity = ActivityLog::query()
             ->where('target_type', 'transaction_log')
             ->where('target_id', (string) $transaction->getKey())
-            ->whereIn('action', ['kiosk.slip_print_accepted', 'kiosk.slip_print_failed'])
+            ->where('action', 'kiosk.slip_print_accepted')
             ->latest('id')
             ->first();
 
@@ -369,33 +384,16 @@ final class SlipPrintService
             );
         }
 
-        $resultCode = $activity->metadata['printer_result'] ?? null;
+        $lastActivityAt = now()->getTimestamp();
+        $this->customerSession->write($request, $state->withStage(KioskCustomerStage::SlipPrinted, $lastActivityAt));
 
-        if ($activity->action === 'kiosk.slip_print_accepted') {
-            $lastActivityAt = now()->getTimestamp();
-            $this->customerSession->write($request, $state->withStage(KioskCustomerStage::SlipPrinted, $lastActivityAt));
-
-            return SlipPrintResult::success([
-                'step' => 'slip_printed',
-                'printer_status' => PrinterResultCode::WriteAccepted->value,
-                'transaction_log_id' => $transaction->getKey(),
-                'last_activity_at' => $lastActivityAt,
-                'idle_timeout_seconds' => $this->customerSession->idleTimeoutSeconds(),
-            ]);
-        }
-
-        $status = match ($resultCode) {
-            'not_configured' => 503,
-            PrinterResultCode::Timeout->value => 504,
-            default => 502,
-        };
-
-        $uncertain = in_array($resultCode, [PrinterResultCode::Timeout->value, PrinterResultCode::WriteFailed->value], true)
-            && (bool) ($activity->metadata['uncertain'] ?? false);
-
-        $this->customerSession->write($request, $state->touch(now()->getTimestamp()));
-
-        return $this->printerFailure($status, is_string($resultCode) ? $resultCode : 'write_failed', $uncertain);
+        return SlipPrintResult::success([
+            'step' => 'slip_printed',
+            'printer_status' => PrinterResultCode::WriteAccepted->value,
+            'transaction_log_id' => $transaction->getKey(),
+            'last_activity_at' => $lastActivityAt,
+            'idle_timeout_seconds' => $this->customerSession->idleTimeoutSeconds(),
+        ]);
     }
 
     private function recordActivity(
@@ -432,5 +430,16 @@ final class SlipPrintService
     private function nullableString(mixed $value): ?string
     {
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function requiredString(mixed $value): string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            throw ValidationException::withMessages([
+                'initiator_phone_number' => 'Nomor telepon inisiator wajib diisi.',
+            ]);
+        }
+
+        return trim($value);
     }
 }

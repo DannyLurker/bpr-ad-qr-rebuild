@@ -170,7 +170,7 @@ final class KioskController extends Controller
 
     public function selectTransaction(KioskTransactionRequest $request): JsonResponse
     {
-        $state = $this->activeState($request, [KioskCustomerStage::Verified, KioskCustomerStage::IdentifiedDeposit]);
+        $state = $this->activeState($request, [KioskCustomerStage::Verified, KioskCustomerStage::IdentifiedDeposit, KioskCustomerStage::TransactionSelected]);
 
         if ($state instanceof JsonResponse) {
             return $state;

@@ -603,8 +603,8 @@ test('InitialSuperAdminSeeder supports custom and blank config fallbacks, email 
 });
 
 // covers: AC-1
-test('all eleven domain migrations roll back and re-apply cleanly on SQLite', function () {
-    Artisan::call('migrate:rollback', ['--step' => 11, '--no-interaction' => true]);
+test('all twelve domain migrations roll back and re-apply cleanly on SQLite', function () {
+    Artisan::call('migrate:rollback', ['--step' => 12, '--no-interaction' => true]);
 
     foreach (
         [

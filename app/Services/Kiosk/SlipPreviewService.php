@@ -50,7 +50,7 @@ final class SlipPreviewService
             $this->lookupService->assertKioskSlipWithdrawalWithinBalance($actor, $state->cif, $account['norek'], $amount);
         }
         $transactionDate = now()->timezone('Asia/Jakarta')->toDateString();
-        $phoneNumber = $this->nullableString($validated['initiator_phone_number'] ?? null);
+        $phoneNumber = $this->requiredString($validated['initiator_phone_number'] ?? null);
         $sourceOfFunds = $transactionType === TransactionType::Deposit
             ? $this->nullableString($validated['source_of_funds'] ?? null)
             : null;
@@ -150,5 +150,16 @@ final class SlipPreviewService
     private function nullableString(mixed $value): ?string
     {
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function requiredString(mixed $value): string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            throw ValidationException::withMessages([
+                'initiator_phone_number' => 'Nomor telepon inisiator wajib diisi.',
+            ]);
+        }
+
+        return trim($value);
     }
 }

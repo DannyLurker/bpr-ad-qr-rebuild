@@ -22,7 +22,7 @@ final readonly class SlipDocument
         public CarbonImmutable $transactionDate,
         public int $amount,
         public string $terbilang,
-        public ?string $phoneNumber = null,
+        public string $phoneNumber,
         public ?string $sourceOfFunds = null,
         public ?string $remarks = null,
     ) {}

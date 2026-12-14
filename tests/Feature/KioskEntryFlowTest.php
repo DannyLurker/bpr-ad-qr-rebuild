@@ -204,6 +204,7 @@ test('an account number entry stays deposit only with no PIN gate and no balance
         ->assertJsonPath('data.step', 'deposit_only')
         ->assertJsonPath('data.matched_norek', '1001000101')
         ->assertJsonPath('data.masked_name', 'Bu* Sa*')
+        ->assertJsonPath('data.owner_name', 'Budi Santoso')
         ->assertJsonPath('data.allowed_transactions', ['deposit'])
         ->assertJsonMissingPath('data.cif')
         ->assertJsonMissingPath('data.nama_cif')
@@ -216,6 +217,7 @@ test('an account number entry stays deposit only with no PIN gate and no balance
         'kdunit',
         'produk',
         'produk_label',
+        'owner_name',
         'masked_name',
         'allowed_transactions',
         'last_activity_at',
@@ -269,6 +271,14 @@ test('a verified kiosk selects a transaction with the type payload', function ()
 
     expect(session('kiosk.customer.stage'))->toBe('transaction_selected')
         ->and(session('kiosk.customer.transaction_type'))->toBe('withdrawal');
+
+    // The slip form toggle switches type from the form itself, so a
+    // transaction_selected session must accept a fresh selection.
+    postJson(route('bff.kiosk.transaction'), ['type' => 'deposit'])
+        ->assertOk()
+        ->assertJsonPath('data.transaction_type', 'deposit');
+
+    expect(session('kiosk.customer.transaction_type'))->toBe('deposit');
 });
 
 // covers: AC-4, AC-8, AC-9

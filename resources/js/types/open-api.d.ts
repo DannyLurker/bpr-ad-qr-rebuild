@@ -336,6 +336,8 @@ export interface components {
             kdunit: string;
             produk: string;
             produk_label: string;
+            /** @description Unmasked matched account owner name shown on the typed deposit slip form customer strip. Only the kiosk entry response carries it; the generic deposit_only lookup projection remains masked. */
+            owner_name: string;
             masked_name: string;
             allowed_transactions: "deposit"[];
             last_activity_at: number;

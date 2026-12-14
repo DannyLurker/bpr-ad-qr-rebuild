@@ -44,6 +44,24 @@ final class CustomerNameMasker
     }
 
     /**
+     * Resolve the unmasked account holder name from a matched account.
+     *
+     * Used only for the typed deposit slip form strip, where the maintainer
+     * confirmed the account owner name is shown instead of the masked name.
+     * The generic `deposit_only` projection stays masked.
+     */
+    public function accountOwnerName(MasterDataAccount $account): string
+    {
+        foreach ([$account->namaRekening, $account->namaRek, $account->namaCif] as $candidate) {
+            if (trim($candidate) !== '') {
+                return trim($candidate);
+            }
+        }
+
+        return self::FALLBACK_NAME;
+    }
+
+    /**
      * Mask a raw name string word by word (`<=1 -> '*'`, `2..3 -> 1 + '*'`, `>=4 -> 2 + '*'`).
      */
     public function mask(string $name): string

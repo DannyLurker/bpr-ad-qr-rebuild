@@ -338,16 +338,16 @@ test('kiosk page renders its own content while KioskLayout owns the chrome', fun
     $receiptGeneratorVue = File::get(resource_path('js/pages/kiosk/ReceiptGenerator.vue'));
     $receiptGeneratorComposable = File::get(resource_path('js/composables/useKioskReceiptGenerator.ts'));
     $kioskEntryPanelVue = File::get(resource_path('js/components/kiosk/KioskEntryPanel.vue'));
-    $kioskVerifiedSummaryVue = File::get(resource_path('js/components/kiosk/KioskVerifiedSummary.vue'));
 
     expect($receiptGeneratorVue)
         ->toContain('useKioskReceiptGenerator')
         ->toContain('Kios Layanan Slip Transaksi')
         ->toContain('KioskEntryPanel')
-        ->toContain('KioskVerifiedSummary');
+        ->not->toContain('KioskVerifiedSummary')
+        ->not->toContain('Ringkasan nasabah');
 
     expect($kioskEntryPanelVue)->toContain('Pindai QR nasabah');
-    expect($kioskVerifiedSummaryVue)->toContain('Ringkasan nasabah');
+    expect($receiptGeneratorComposable)->toContain('isTransactionDialogOpen.value = true');
 
     expect($receiptGeneratorComposable)->toContain('Verifikasi PIN');
     expect($receiptGeneratorVue)->not->toContain('AppLayout');
@@ -387,7 +387,7 @@ test('brand identity, sidebar, and settings navigation match the Indonesian shel
     $appLogoIconVue = File::get(resource_path('js/components/AppLogoIcon.vue'));
 
     expect($appLogoIconVue)
-        ->toContain('stroke="currentColor"')
+        ->toContain('Landmark')
         ->toContain('aria-hidden="true"')
         ->toContain('focusable="false"');
 

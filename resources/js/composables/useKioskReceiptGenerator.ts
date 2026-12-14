@@ -110,6 +110,9 @@ export interface UseKioskReceiptGeneratorReturn {
     submitPin: () => Promise<void>;
     loadCustomer: () => Promise<void>;
     selectTransaction: (choice: TransactionChoice) => Promise<void>;
+    openTransactionDialog: () => void;
+    backFromSlipForm: () => Promise<void>;
+    addAmountToInput: (amount: number) => void;
     normalizeAmountInput: () => void;
     submitSlipPreview: () => Promise<void>;
     submitSlipPrint: () => Promise<void>;
@@ -153,7 +156,7 @@ export function useKioskReceiptGenerator(
     const selectedAccountNumber = ref('');
     const amountInput = ref('');
     const phoneNumberInput = ref('');
-    const sourceOfFundsInput = ref('');
+    const sourceOfFundsInput = ref('Tunai');
     const remarksInput = ref('');
     const slipReview = ref<KioskSlipReviewData | null>(null);
     const showDuplicateWarning = ref(false);
@@ -320,7 +323,7 @@ export function useKioskReceiptGenerator(
         selectedAccountNumber.value = '';
         amountInput.value = '';
         phoneNumberInput.value = '';
-        sourceOfFundsInput.value = '';
+        sourceOfFundsInput.value = 'Tunai';
         remarksInput.value = '';
         slipReview.value = null;
     }
@@ -379,7 +382,19 @@ export function useKioskReceiptGenerator(
         pinStage.value = 'new';
         pinValue.value = '';
         resetSlipForm();
+
+        const accountNumbers =
+            data.customer?.accounts.map((account) => account.norek) ?? [];
+
+        if (accountNumbers.length === 1) {
+            selectedAccountNumber.value = accountNumbers[0] ?? '';
+        }
+
+        // The early customer/account summary step was removed: PIN success
+        // goes straight to the transaction choice dialog. The transient
+        // verified step only backs that dialog (and reload resume).
         step.value = 'verified';
+        isTransactionDialogOpen.value = true;
     }
 
     function handleSessionFailure(result: ApiFailureResult): boolean {
@@ -783,6 +798,36 @@ export function useKioskReceiptGenerator(
         amountInput.value = amountInput.value.replace(/\D/g, '').slice(0, 15);
     }
 
+    function addAmountToInput(amount: number): void {
+        if (isLoading.value || !Number.isInteger(amount) || amount < 1) {
+            return;
+        }
+
+        const current = Number(amountInput.value.replace(/\D/g, '')) || 0;
+        amountInput.value = String(
+            Math.min(current + amount, 999_999_999_999_999),
+        );
+        normalizeAmountInput();
+    }
+
+    function openTransactionDialog(): void {
+        if (isLoading.value) {
+            return;
+        }
+
+        isTransactionDialogOpen.value = true;
+    }
+
+    async function backFromSlipForm(): Promise<void> {
+        if (entryMode.value === 'qr') {
+            openTransactionDialog();
+
+            return;
+        }
+
+        await finishCustomer();
+    }
+
     async function submitSlipPreview(): Promise<void> {
         if (!canPreview.value) {
             return;
@@ -800,8 +845,7 @@ export function useKioskReceiptGenerator(
                             ? { account_number: selectedAccountNumber.value }
                             : {}),
                         amount: Number(amountInput.value),
-                        initiator_phone_number:
-                            phoneNumberInput.value.trim() || null,
+                        initiator_phone_number: phoneNumberInput.value.trim(),
                         source_of_funds:
                             transactionType.value === 'deposit'
                                 ? sourceOfFundsInput.value.trim() || null
@@ -1030,8 +1074,14 @@ export function useKioskReceiptGenerator(
             }
         }, 1000);
 
-        if (step.value === 'verified' && customerData.value === null) {
-            void loadCustomer();
+        if (step.value === 'verified') {
+            // Reload/resume on the server verified stage: skip the removed
+            // summary screen and reopen the transaction choice directly.
+            isTransactionDialogOpen.value = true;
+
+            if (customerData.value === null) {
+                void loadCustomer();
+            }
         }
 
         if (
@@ -1110,6 +1160,9 @@ export function useKioskReceiptGenerator(
         submitPin,
         loadCustomer,
         selectTransaction,
+        openTransactionDialog,
+        backFromSlipForm,
+        addAmountToInput,
         normalizeAmountInput,
         submitSlipPreview,
         submitSlipPrint,

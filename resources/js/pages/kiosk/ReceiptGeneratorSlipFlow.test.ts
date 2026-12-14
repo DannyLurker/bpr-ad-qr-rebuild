@@ -19,6 +19,38 @@ describe('kiosk slip retry and success screen contract', () => {
         expect(slipFormSource).toContain('id="slip-duplicate-hint"');
     });
 
+    it('renders the slip form to the deposit and withdrawal form references', () => {
+        expect(slipFormSource).toContain('Validasi Transaksi');
+        expect(slipFormSource).toContain('Pilih Rekening');
+        expect(slipFormSource).toContain('Nominal (Rupiah)');
+        expect(slipFormSource).toContain('Hanya angka bulat');
+        expect(slipFormSource).toContain('Terbilang');
+        expect(slipFormSource).toContain('Masukkan nominal transaksi.');
+        expect(slipFormSource).toContain('Nomor Telepon Inisiator');
+        expect(slipFormSource).toContain('required');
+        expect(slipFormSource).toContain('Sumber Dana');
+        expect(slipFormSource).toContain('Tunai');
+        expect(slipFormSource).toContain('Non Tunai');
+        expect(slipFormSource).toContain('Keterangan (Opsional)');
+        expect(slipFormSource).toContain('Contoh: Setoran modal usaha');
+        expect(slipFormSource).toContain('Saldo Setelah Transaksi (Perkiraan)');
+        expect(slipFormSource).toContain('Petugas');
+        expect(slipFormSource).toContain(
+            'PIN terverifikasi untuk transaksi ini',
+        );
+        expect(slipFormSource).toContain('Validasi Penarikan');
+        expect(slipFormSource).toContain('Validasi Setoran');
+        expect(slipFormSource).toContain('Kembali');
+        expect(slipFormSource).toContain('switchTransaction');
+        expect(slipFormSource).toContain('addAmount');
+    });
+
+    it('has no early verified customer summary screen in the page flow', () => {
+        expect(receiptGeneratorSource).not.toContain('KioskVerifiedSummary');
+        expect(receiptGeneratorSource).not.toContain('Ringkasan nasabah');
+        expect(receiptGeneratorSource).toContain('openTransactionDialog');
+    });
+
     it('renders the slip preview as the printed slip sheet with working actions', () => {
         expect(slipPreviewSource).toContain('logo-ad-monochrome.png');
         expect(slipPreviewSource).toContain('SLIP SETORAN');

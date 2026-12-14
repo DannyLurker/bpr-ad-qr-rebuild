@@ -1151,6 +1151,7 @@ components:
                           kdunit,
                           produk,
                           produk_label,
+                          owner_name,
                           masked_name,
                           allowed_transactions,
                           last_activity_at,
@@ -1162,6 +1163,13 @@ components:
                       kdunit: { type: string }
                       produk: { type: string }
                       produk_label: { type: string }
+                      owner_name:
+                          type: string
+                          description: >-
+                              Unmasked matched account owner name shown on the
+                              typed deposit slip form customer strip. Only the
+                              kiosk entry response carries it; the generic
+                              deposit_only lookup projection remains masked.
                       masked_name: { type: string }
                       allowed_transactions:
                           type: array

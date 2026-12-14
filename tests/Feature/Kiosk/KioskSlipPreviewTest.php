@@ -477,7 +477,7 @@ test('the preview token binds the session and values and expires with the previe
         accountType: 'Tabungan',
         transactionDate: '2026-12-14',
         amount: 500000,
-        phoneNumber: null,
+        phoneNumber: '081234567890',
         sourceOfFunds: null,
         remarks: null,
         expiresAt: now()->getTimestamp() + 120,
@@ -498,8 +498,10 @@ test('the preview token binds the session and values and expires with the previe
     expect($payload)->toBeArray()
         ->and($payload['owner'] ?? null)->toMatch('/\A[0-9a-f]{64}\z/')
         ->and($payload['acct'] ?? null)->toMatch('/\A[0-9a-f]{64}\z/')
+        ->and($payload['phone'] ?? null)->toMatch('/\A[0-9a-f]{64}\z/')
         ->and($serializedPayload)->not->toContain('Budi Santoso')
-        ->and($serializedPayload)->not->toContain('1001000101');
+        ->and($serializedPayload)->not->toContain('1001000101')
+        ->and($serializedPayload)->not->toContain('081234567890');
 
     expect($service->verify($request, $state, $token.'x'))->toBeNull();
 

@@ -37,9 +37,27 @@ return [
         | override this with its own `printer_ip` column. The port stays fixed
         | at TCP 9100 and the connect timeout is capped at five seconds.
         |
+        | There is deliberately no hardcoded fallback address: when neither
+        | the device override nor this value is set, printing fails closed
+        | as not configured instead of silently targeting one LAN address.
+        |
         */
 
-        'printer_ip' => env('KIOSK_PRINTER_IP', '192.168.10.234'),
+        'printer_ip' => env('KIOSK_PRINTER_IP'),
+
+        /*
+        |----------------------------------------------------------------------
+        | Printer Capability Profile
+        |----------------------------------------------------------------------
+        |
+        | The `mike42/escpos-php` capability profile for the printer model
+        | in service (Epson TM-T82X). The tested TM-T82X runs on the library
+        | `default` profile; change this value only with a matching model
+        | change and a fresh manual print verification.
+        |
+        */
+
+        'printer_capability_profile' => env('KIOSK_PRINTER_CAPABILITY_PROFILE', 'default'),
 
         /*
         |----------------------------------------------------------------------

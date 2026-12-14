@@ -53,7 +53,7 @@ final class SlipReceiptRenderer
         $this->field($printer, 'Tanggal', $this->indonesianLongDate($slip));
         $this->field($printer, 'Nomor Rekening', $slip->accountNumber);
         $this->field($printer, 'Nama Pemilik Rekening', mb_strtoupper($slip->ownerName));
-        $this->optionalField($printer, $isDeposit ? 'Nomor Telepon Penyetor' : 'Nomor Telepon', $slip->phoneNumber);
+        $this->field($printer, $isDeposit ? 'Nomor Telepon Penyetor' : 'Nomor Telepon', $slip->phoneNumber);
         $this->field($printer, 'Jenis Rekening', $slip->accountType);
 
         if ($isDeposit) {

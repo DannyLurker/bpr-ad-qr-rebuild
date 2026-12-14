@@ -22,7 +22,7 @@ use Throwable;
  */
 final class Mike42ReceiptPrinter implements ReceiptPrinterInterface
 {
-    private const CAPABILITY_PROFILE = 'default';
+    private const DEFAULT_CAPABILITY_PROFILE = 'default';
 
     public function __construct(
         private readonly PrinterConnectorFactoryInterface $connectorFactory,
@@ -44,7 +44,7 @@ final class Mike42ReceiptPrinter implements ReceiptPrinterInterface
         $printer = null;
 
         try {
-            $printer = new Printer($connector, CapabilityProfile::load(self::CAPABILITY_PROFILE));
+            $printer = new Printer($connector, CapabilityProfile::load($this->capabilityProfile()));
             $this->renderer->render($printer, $document);
             $printer->close();
 
@@ -60,6 +60,15 @@ final class Mike42ReceiptPrinter implements ReceiptPrinterInterface
 
             return PrinterResult::writeFailed($connector->bytesWritten());
         }
+    }
+
+    private function capabilityProfile(): string
+    {
+        $configured = config('bpr.kiosk.printer_capability_profile');
+
+        return is_string($configured) && trim($configured) !== ''
+            ? trim($configured)
+            : self::DEFAULT_CAPABILITY_PROFILE;
     }
 
     private function closeQuietly(?Printer $printer, PrinterConnectorInterface $connector): void

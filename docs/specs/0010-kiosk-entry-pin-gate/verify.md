@@ -18,14 +18,14 @@ _Steps derived from the spec 0010 acceptance criteria and value sourcing rules. 
 - [ ] Move `locked_until` into the past for the CIF, then submit the correct PIN → the attempt succeeds and `failed_attempts` and `locked_until` are cleared, proving the expiry path → AC-4
 - [ ] Enter the temporary PIN `000101` → the change screen asks for the new PIN and then a confirmation as two stages, shows the three rules in Indonesian, and renders the same keypad pattern → AC-5, AC-12
 - [ ] Submit `111111`, `123456`, `987654`, the temporary PIN `000101`, and a mismatched confirmation → each renders the exact AC-5 message, keeps the change step, and does not increment `failed_attempts` → AC-5, AC-12
-- [ ] Submit a valid new PIN → the verified summary shows the full name, CIF, accounts, and balances, `temp_pin_hash` is empty, `pin_changed_at` is set, and the screen never renders the temporary PIN → AC-5, AC-12
+- [ ] Submit a valid new PIN → the transaction choice dialog opens directly (no verified summary screen since the spec 0011 amendment), `temp_pin_hash` is empty, `pin_changed_at` is set, and the screen never renders the temporary PIN → AC-5, AC-12
 - [ ] Press `Batal` on the change screen → the state clears and returns to entry, and the temporary PIN still works on the next attempt until the session expires → AC-12
-- [ ] Press `Lanjutkan` on the verified summary → a modal offers `Setor` and `Penarikan`; choose `Setor` → `Formulir Setor akan tersedia pada tahap berikutnya.` renders, `kiosk.transaction_selected` is written, and the chosen type is in the session → AC-7
+- [ ] After PIN success, a modal offers `Setor` and `Penarikan` directly; choose `Setor` → the deposit slip form renders, `kiosk.transaction_selected` is written, and the chosen type is in the session → AC-7
 - [ ] Press `Selesai`, then `Batal`, then reload and confirm entry → each clears `kiosk.customer` and returns to the entry screen → AC-7, AC-8
-- [ ] Reload while on the PIN gate, the change step, and the verified summary → each reload restores the same step without re-entering the PIN → AC-8
+- [ ] Reload while on the PIN gate, the change step, and the verified stage → each reload restores the same step without re-entering the PIN, and the verified stage reopens the transaction choice dialog → AC-8
 - [ ] Leave the kiosk idle for more than 120 seconds on the PIN gate and again on the summary, while the 30 second heartbeat keeps running → the customer state still expires, the Indonesian notice renders, and entry returns → AC-8
-- [ ] Force the bank lookup to fail after a correct PIN → the page shows `Data nasabah belum tersedia. Silakan coba lagi.` with `Coba Lagi`, then restore the bank and press it → the summary loads without a second PIN entry → AC-6
-- [ ] Press `Lanjutkan` while `customer` is null → the button is disabled → AC-7
+- [ ] Force the bank lookup to fail after a correct PIN → the dialog still opens, choosing a type lands on the slip form with `Data rekening belum dapat dimuat.` and `Coba lagi`, then restore the bank and press it → accounts load without a second PIN entry → AC-6
+- [ ] Choose a transaction while `customer` is null → the slip form account fallback blocks preview until `Coba lagi` loads the accounts → AC-7
 - [ ] Request `/q/CODE` for a printed code, then `/q/0123456789AB`, then `/q/not-a-code` → the first two return `302` to `/receipt-generator?qr=...` and the third returns `404`, with no database lookup and no existence disclosure → AC-9
 - [ ] Open the kiosk at `1024x768` → the entry, PIN gate, change, summary, and modal fit without scrolling and every control is at least 56 px, with the light only palette → AC-10
 - [ ] Inspect the Inertia props for the kiosk page → `kiosk_state`, `customer`, `availability`, `qr_code`, `pin_max_failed_attempts`, `idle_timeout_seconds`, `last_activity_at`, and `expired_notice` exist at the top level, and the shared `kiosk` prop is unchanged → AC-9

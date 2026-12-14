@@ -6,7 +6,6 @@ import KioskSlipPreview from '@/components/kiosk/KioskSlipPreview.vue';
 import KioskStepsAside from '@/components/kiosk/KioskStepsAside.vue';
 import KioskSuccessScreen from '@/components/kiosk/KioskSuccessScreen.vue';
 import KioskTransactionDialog from '@/components/kiosk/KioskTransactionDialog.vue';
-import KioskVerifiedSummary from '@/components/kiosk/KioskVerifiedSummary.vue';
 import { useKioskReceiptGenerator } from '@/composables/useKioskReceiptGenerator';
 import type { KioskReceiptGeneratorProps } from '@/composables/useKioskReceiptGenerator';
 
@@ -55,6 +54,9 @@ const {
     submitPin,
     loadCustomer,
     selectTransaction,
+    openTransactionDialog,
+    backFromSlipForm,
+    addAmountToInput,
     normalizeAmountInput,
     submitSlipPreview,
     submitSlipPrint,
@@ -115,14 +117,41 @@ const {
                     @cancel="finishCustomer"
                 />
 
-                <KioskVerifiedSummary
+                <div
                     v-else-if="step === 'verified'"
-                    :customer="customerData"
-                    :is-loading="isLoading"
-                    @retry="loadCustomer"
-                    @finish="finishCustomer"
-                    @choose-transaction="isTransactionDialogOpen = true"
-                />
+                    class="flex flex-col gap-4"
+                >
+                    <div>
+                        <p class="text-xs font-semibold text-success">
+                            PIN terverifikasi
+                        </p>
+                        <h2 class="text-xl font-bold text-foreground">
+                            Pilih jenis transaksi
+                        </h2>
+                        <p class="mt-1 text-sm text-muted-foreground">
+                            Silakan pilih setoran atau penarikan untuk
+                            melanjutkan.
+                        </p>
+                    </div>
+                    <div class="flex flex-col gap-3 sm:flex-row">
+                        <button
+                            type="button"
+                            class="min-h-14 flex-1 rounded-lg bg-primary px-5 font-bold text-primary-foreground transition hover:bg-brand-red-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+                            :disabled="isLoading"
+                            @click="openTransactionDialog"
+                        >
+                            Pilih jenis transaksi
+                        </button>
+                        <button
+                            type="button"
+                            class="min-h-14 rounded-lg border border-border px-5 font-semibold text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
+                            :disabled="isLoading"
+                            @click="finishCustomer"
+                        >
+                            Selesai
+                        </button>
+                    </div>
+                </div>
 
                 <KioskSlipForm
                     v-else-if="step === 'slip_form'"
@@ -147,6 +176,9 @@ const {
                     @submit="submitSlipPreview"
                     @cancel="finishCustomer"
                     @retry="loadCustomer"
+                    @switch-transaction="selectTransaction"
+                    @back="backFromSlipForm"
+                    @add-amount="addAmountToInput"
                     @normalize-amount="normalizeAmountInput"
                 />
 

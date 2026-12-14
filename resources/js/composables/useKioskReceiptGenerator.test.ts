@@ -158,6 +158,106 @@ describe('kiosk slip print retry flow', () => {
         expect(kiosk.canPreview.value).toBe(true);
     });
 
+    it('adds quick amount chips to the amount input and caps at fifteen digits', () => {
+        const kiosk = createKiosk();
+
+        kiosk.amountInput.value = '50000';
+        kiosk.addAmountToInput(500_000);
+        expect(kiosk.amountInput.value).toBe('550000');
+
+        kiosk.amountInput.value = '999999999999999';
+        kiosk.addAmountToInput(10_000_000);
+        expect(kiosk.amountInput.value).toBe('999999999999999');
+    });
+
+    it('defaults deposit source of funds to Tunai and sends the phone as a trimmed string', async () => {
+        let capturedBody: Record<string, unknown> | null = null;
+
+        mockedApiRequest.mockImplementation(((
+            route: { url: string },
+            options?: { body?: Record<string, unknown> },
+        ) => {
+            if (route.url.includes('/slips/preview')) {
+                capturedBody = options?.body ?? null;
+
+                return Promise.resolve(
+                    successResult(
+                        reviewData('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+                    ),
+                );
+            }
+
+            throw new Error(`Unexpected route ${route.url}`);
+        }) as never);
+
+        const kiosk = createKiosk();
+        kiosk.amountInput.value = '50000';
+
+        expect(kiosk.sourceOfFundsInput.value).toBe('Tunai');
+
+        await kiosk.submitSlipPreview();
+
+        expect(capturedBody).toEqual(
+            expect.objectContaining({
+                initiator_phone_number: '081234567890',
+                source_of_funds: 'Tunai',
+            }),
+        );
+    });
+
+    it('opens the transaction dialog directly after PIN success without a summary step', async () => {
+        mockedApiRequest.mockImplementation(((route: { url: string }) => {
+            if (route.url.includes('/pin')) {
+                return Promise.resolve(
+                    successResult({
+                        step: 'verified',
+                        customer: {
+                            cif: '000101',
+                            nama_cif: 'Budi Santoso',
+                            allowed_transactions: ['deposit', 'withdrawal'],
+                            accounts: [
+                                {
+                                    kdunit: '001',
+                                    produk: 'TAB',
+                                    produk_label: 'TABUNGAN',
+                                    norek: '1001000101',
+                                    cif: '000101',
+                                    nama_cif: 'Budi Santoso',
+                                    nama_rek: 'Budi Santoso',
+                                    nama_rekening: 'Budi Santoso',
+                                    tanggal_buka: '2020-01-01',
+                                    saldo: '5000000.00',
+                                },
+                            ],
+                        },
+                        availability: 'available',
+                        last_activity_at: NOW_SECONDS,
+                        idle_timeout_seconds: 120,
+                    }),
+                );
+            }
+
+            throw new Error(`Unexpected route ${route.url}`);
+        }) as never);
+
+        const kiosk = createKiosk({
+            ...depositOnlyProps(),
+            kiosk_state: {
+                step: 'pin',
+                entry_mode: 'qr',
+                masked_name: 'Bu* Sa*',
+                account_count: 1,
+            },
+        });
+        kiosk.pinValue.value = '123456';
+
+        await kiosk.submitPin();
+
+        expect(kiosk.isTransactionDialogOpen.value).toBe(true);
+        expect(kiosk.selectedAccountNumber.value).toBe('1001000101');
+        expect(kiosk.customerData.value?.nama_cif).toBe('Budi Santoso');
+    });
+
     it('keeps the printer error visible and blocks a new preview until the duplicate risk is acknowledged', async () => {
         mockRoutes({
             preview: () =>

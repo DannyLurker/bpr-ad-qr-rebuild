@@ -188,7 +188,8 @@ const accountNumber = defineModel<string>('accountNumber', {
                 class="mt-0.5 size-4 shrink-0 text-success"
                 aria-hidden="true"
             />
-            Saldo hanya ditampilkan setelah PIN terverifikasi.
+            Saldo hanya ditampilkan pada formulir slip setelah PIN
+            terverifikasi.
         </p>
     </div>
 </template>
