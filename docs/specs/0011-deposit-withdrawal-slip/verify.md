@@ -3,7 +3,7 @@
 ## Automated
 
 - [ ] `php artisan test --compact tests/Feature/Kiosk/KioskSlipPreviewTest.php` verifies preview eligibility, both entry modes, account ownership, full name projection boundaries, required and optional fields, and amount validation.
-- [ ] `php artisan test --compact tests/Feature/Kiosk/KioskSlipPrintTest.php` verifies token binding and expiry, unique idempotency behavior, write accepted and failure activity rows, and no second printer send on duplicate requests.
+- [ ] `php artisan test --compact tests/Feature/Kiosk/KioskSlipPrintTest.php` verifies token binding and expiry, unique idempotency behavior, write accepted rows, failure activity rows with no transaction row on failed sends, and no second printer send on duplicate requests.
 - [ ] `php artisan test --compact tests/Feature/Kiosk/KioskSlipAuditTest.php` verifies actor and device attribution and that activity metadata contains no owner name, phone, CIF, account number, amount, token, or idempotency key.
 - [ ] `pnpm test --run kiosk` verifies review fields, `terbilang` display, typed account deposit only flow, duplicate warning, printer errors, success screen, and reset behavior.
 - [ ] `pnpm run api:types` then `pnpm run api:check` verifies the two slip BFF paths and error responses are represented in generated API types.

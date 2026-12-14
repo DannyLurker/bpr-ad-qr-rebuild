@@ -94,9 +94,11 @@ function depositOnlyProps(): KioskReceiptGeneratorProps {
     };
 }
 
-function createKiosk(): UseKioskReceiptGeneratorReturn {
+function createKiosk(
+    props: KioskReceiptGeneratorProps = depositOnlyProps(),
+): UseKioskReceiptGeneratorReturn {
     const scope = effectScope();
-    const kiosk = scope.run(() => useKioskReceiptGenerator(depositOnlyProps()));
+    const kiosk = scope.run(() => useKioskReceiptGenerator(props));
 
     if (!kiosk) {
         throw new Error('Expected the kiosk composable to initialise.');
@@ -350,6 +352,49 @@ describe('kiosk slip print retry flow', () => {
         expect(kiosk.amountInput.value).toBe('');
         expect(kiosk.matchedAccountNumber.value).toBe('');
         expect(kiosk.showDuplicateWarning.value).toBe(false);
+    });
+
+    it('restores the minimal success screen from a reloaded slip_printed step for both entry modes', () => {
+        const printedFromQr = createKiosk({
+            ...depositOnlyProps(),
+            kiosk_state: {
+                step: 'slip_printed',
+                entry_mode: 'qr',
+                transaction_type: 'withdrawal',
+            },
+        });
+        const printedFromTypedAccount = createKiosk({
+            ...depositOnlyProps(),
+            kiosk_state: {
+                step: 'slip_printed',
+                entry_mode: 'account_number',
+                matched_account: '1001000101',
+                transaction_type: 'deposit',
+            },
+        });
+
+        expect(printedFromQr.step.value).toBe('slip_printed');
+        expect(printedFromQr.slipReview.value).toBeNull();
+        expect(printedFromTypedAccount.step.value).toBe('slip_printed');
+        expect(printedFromTypedAccount.slipReview.value).toBeNull();
+    });
+
+    it('restores a blank slip form from reloaded transaction and typed deposit steps', () => {
+        const fromTransactionForm = createKiosk({
+            ...depositOnlyProps(),
+            kiosk_state: {
+                step: 'transaction_form',
+                entry_mode: 'qr',
+                transaction_type: 'deposit',
+            },
+        });
+        const fromTypedDeposit = createKiosk();
+
+        expect(fromTransactionForm.step.value).toBe('slip_form');
+        expect(fromTransactionForm.amountInput.value).toBe('');
+        expect(fromTypedDeposit.step.value).toBe('slip_form');
+        expect(fromTypedDeposit.amountInput.value).toBe('');
+        expect(fromTypedDeposit.matchedAccountNumber.value).toBe('1001000101');
     });
 
     it('stays on the printed screen with an error when the reset request fails', async () => {

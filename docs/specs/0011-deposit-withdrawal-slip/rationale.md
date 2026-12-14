@@ -60,6 +60,18 @@ The review token and unique database key solve different problems. The token bin
 
 The full owner name on a typed deposit slip is a deliberate, narrow exception to the masked entry response. The normal `deposit_only` entry contract remains unchanged. A separate server enforced projection returns one matched account's owner name only when building a slip preview, and the response never includes balances, CIF, or sibling accounts. Transaction records keep the name and account details because they represent the paper request; activity metadata does not repeat them.
 
+## Amendment (2026-12-14): transaction rows only after an accepted print
+
+The bank asked for a stricter rule than the original build: a failed print must not create a transaction log. The print flow now holds a cache lock keyed by the idempotency key while the send is unresolved, sends the receipt, and writes the transaction row with its start and accepted audit rows only after the printer accepts the complete payload. A failed send writes only a failure audit row with no transaction target.
+
+Options weighed for keeping the duplicate guard without a pre written transaction row:
+
+- **Insert the row before the send, then delete it on failure.** Rejected. Transaction rows are append only by model rule, so the delete is not allowed, and a transient row could be seen by log viewers in between.
+- **A separate print attempt table with the unique key.** Workable, but it adds a table this feature deliberately avoided, and failed attempts would still leave records behind.
+- **Cache lock per key, insert only on an accepted write (chosen).** The lock exists only during the send, needs no schema change, and a second request with the same key gets the unresolved conflict instead of a second send. The cost is two honest tradeoffs. The lock lives in the cache, which fits the single server LAN kiosk today and would need a shared store if the server ever scales out. And a direct API retry with the same key after a failure is no longer blocked server side, since nothing is recorded. The kiosk screen still forces a fresh preview and warns about duplicate paper before any retry, which is the path customers use.
+
+With this change a transaction row means the printer accepted the slip. Failed sends are visible only in activity logs.
+
 ## References
 
 **Project sources** (verifiable, in this repo):

@@ -24,10 +24,12 @@ use App\Services\MasterData\MasterDataLookupService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * Revalidates and submits one reviewed slip to the configured thermal printer.
@@ -130,81 +132,113 @@ final class SlipPrintService
             );
         }
 
+        // One in flight send per idempotency key. The transaction row is
+        // written only after the printer accepts the payload, so the lock
+        // is the duplicate guard while the send is unresolved.
+        $lock = Cache::lock('kiosk-slip-print:'.$idempotencyKey, 30);
+
         try {
-            $transaction = DB::transaction(function () use ($request, $actor, $device, $lobbySession, $state, $account, $transactionType, $transactionDate, $amount, $phoneNumber, $sourceOfFunds, $remarks, $idempotencyKey): TransactionLog {
-                $transaction = TransactionLog::query()->create([
-                    'idempotency_key' => $idempotencyKey,
-                    'lobby_device_id' => $device->getKey(),
-                    'lobby_session_id' => $lobbySession->getKey(),
-                    'account_owner_name' => $account['owner_name'],
-                    'initiator_phone_number' => $phoneNumber,
-                    'cif' => $state->cif,
-                    'transaction_type' => $transactionType,
-                    'transaction_date' => $transactionDate,
-                    'account_number' => $account['norek'],
-                    'account_type' => $account['produk_label'],
-                    'source_of_funds' => $sourceOfFunds,
-                    'amount' => $amount,
-                    'remarks' => $remarks,
-                ]);
+            $acquired = $lock->get();
+        } catch (Throwable) {
+            $acquired = false;
+        }
 
-                $this->recordActivity($request, $actor, $device, $transaction, 'kiosk.slip_print_started', 'started');
+        if (! $acquired) {
+            return SlipPrintResult::failure(
+                ApiErrorCode::Conflict,
+                409,
+                'Permintaan cetak masih diproses. Periksa printer sebelum mencoba kembali.',
+                ['retry_requires_new_preview' => true],
+            );
+        }
 
-                return $transaction;
-            });
-        } catch (UniqueConstraintViolationException) {
-            $existing = TransactionLog::query()
-                ->where('idempotency_key', $idempotencyKey)
-                ->first();
+        try {
+            try {
+                $address = $this->addressResolver->resolve($device);
+            } catch (PrinterNotConfiguredException) {
+                $this->recordActivity(
+                    $request,
+                    $actor,
+                    $device,
+                    null,
+                    'kiosk.slip_print_failed',
+                    'not_configured',
+                );
 
-            if (! $existing instanceof TransactionLog) {
-                throw new \LogicException('The idempotency key conflicted without an existing slip submission.');
+                $this->customerSession->write($request, $state->touch(now()->getTimestamp()));
+
+                return $this->printerFailure(503, 'not_configured', false);
             }
 
-            return $this->existingResult($request, $state, $existing);
-        }
-
-        $document = new SlipDocument(
-            ownerName: $account['owner_name'],
-            accountNumber: $account['norek'],
-            accountType: $account['produk_label'],
-            transactionType: $transactionType,
-            transactionDate: $transactionDate,
-            amount: $amount,
-            terbilang: $this->terbilang->toRupiah($amount),
-            phoneNumber: $phoneNumber,
-            sourceOfFunds: $sourceOfFunds,
-            remarks: $remarks,
-        );
-
-        try {
-            $address = $this->addressResolver->resolve($device);
-        } catch (PrinterNotConfiguredException) {
-            $this->recordActivity(
-                $request,
-                $actor,
-                $device,
-                $transaction,
-                'kiosk.slip_print_failed',
-                'not_configured',
+            $document = new SlipDocument(
+                ownerName: $account['owner_name'],
+                accountNumber: $account['norek'],
+                accountType: $account['produk_label'],
+                transactionType: $transactionType,
+                transactionDate: $transactionDate,
+                amount: $amount,
+                terbilang: $this->terbilang->toRupiah($amount),
+                phoneNumber: $phoneNumber,
+                sourceOfFunds: $sourceOfFunds,
+                remarks: $remarks,
             );
 
-            $this->customerSession->write($request, $state->touch(now()->getTimestamp()));
+            $printerResult = $this->printer->print($address, $document);
 
-            return $this->printerFailure(503, 'not_configured', false);
-        }
+            if (! $printerResult->isAccepted()) {
+                $this->recordActivity(
+                    $request,
+                    $actor,
+                    $device,
+                    null,
+                    'kiosk.slip_print_failed',
+                    $printerResult->code->value,
+                    $printerResult->uncertain,
+                );
 
-        $printerResult = $this->printer->print($address, $document);
+                $this->customerSession->write($request, $state->touch(now()->getTimestamp()));
 
-        if ($printerResult->isAccepted()) {
-            $this->recordActivity(
-                $request,
-                $actor,
-                $device,
-                $transaction,
-                'kiosk.slip_print_accepted',
-                PrinterResultCode::WriteAccepted->value,
-            );
+                return $this->printerFailure(
+                    $this->statusFor($printerResult),
+                    $printerResult->code->value,
+                    $printerResult->uncertain,
+                );
+            }
+
+            try {
+                $transaction = DB::transaction(function () use ($request, $actor, $device, $lobbySession, $state, $account, $transactionType, $transactionDate, $amount, $phoneNumber, $sourceOfFunds, $remarks, $idempotencyKey): TransactionLog {
+                    $transaction = TransactionLog::query()->create([
+                        'idempotency_key' => $idempotencyKey,
+                        'lobby_device_id' => $device->getKey(),
+                        'lobby_session_id' => $lobbySession->getKey(),
+                        'account_owner_name' => $account['owner_name'],
+                        'initiator_phone_number' => $phoneNumber,
+                        'cif' => $state->cif,
+                        'transaction_type' => $transactionType,
+                        'transaction_date' => $transactionDate,
+                        'account_number' => $account['norek'],
+                        'account_type' => $account['produk_label'],
+                        'source_of_funds' => $sourceOfFunds,
+                        'amount' => $amount,
+                        'remarks' => $remarks,
+                    ]);
+
+                    $this->recordActivity($request, $actor, $device, $transaction, 'kiosk.slip_print_started', 'started');
+                    $this->recordActivity($request, $actor, $device, $transaction, 'kiosk.slip_print_accepted', PrinterResultCode::WriteAccepted->value);
+
+                    return $transaction;
+                });
+            } catch (UniqueConstraintViolationException) {
+                $existing = TransactionLog::query()
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+
+                if (! $existing instanceof TransactionLog) {
+                    throw new \LogicException('The idempotency key conflicted without an existing slip submission.');
+                }
+
+                return $this->existingResult($request, $state, $existing);
+            }
 
             $lastActivityAt = now()->getTimestamp();
             $this->customerSession->write($request, $state->withStage(KioskCustomerStage::SlipPrinted, $lastActivityAt));
@@ -216,25 +250,13 @@ final class SlipPrintService
                 'last_activity_at' => $lastActivityAt,
                 'idle_timeout_seconds' => $this->customerSession->idleTimeoutSeconds(),
             ]);
+        } finally {
+            try {
+                $lock->release();
+            } catch (Throwable) {
+                // The send already finished; a release failure must not mask its result.
+            }
         }
-
-        $this->recordActivity(
-            $request,
-            $actor,
-            $device,
-            $transaction,
-            'kiosk.slip_print_failed',
-            $printerResult->code->value,
-            $printerResult->uncertain,
-        );
-
-        $this->customerSession->write($request, $state->touch(now()->getTimestamp()));
-
-        return $this->printerFailure(
-            $this->statusFor($printerResult),
-            $printerResult->code->value,
-            $printerResult->uncertain,
-        );
     }
 
     private function resolveTransactionType(KioskCustomerState $state): TransactionType
@@ -380,7 +402,7 @@ final class SlipPrintService
         Request $request,
         User $actor,
         LobbyDevice $device,
-        TransactionLog $transaction,
+        ?TransactionLog $transaction,
         string $action,
         string $resultCode,
         bool $uncertain = false,
@@ -399,8 +421,8 @@ final class SlipPrintService
             'actor_role_id' => $actor->role_id,
             'lobby_device_id' => $device->getKey(),
             'action' => $action,
-            'target_type' => 'transaction_log',
-            'target_id' => (string) $transaction->getKey(),
+            'target_type' => $transaction instanceof TransactionLog ? 'transaction_log' : null,
+            'target_id' => $transaction instanceof TransactionLog ? (string) $transaction->getKey() : null,
             'ip_address' => $request->ip(),
             'user_agent' => Str::limit((string) ($request->userAgent() ?? ''), 512, ''),
             'metadata' => $metadata,

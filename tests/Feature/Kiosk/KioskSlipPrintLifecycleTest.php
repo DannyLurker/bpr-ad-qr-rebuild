@@ -95,7 +95,7 @@ test('a printer not configured failure keeps the customer stage and touches the 
 
     expect(session('kiosk.customer.stage'))->toBe('transaction_selected')
         ->and(session('kiosk.customer.last_activity_at'))->toBe(now()->getTimestamp())
-        ->and(TransactionLog::query()->count())->toBe(1)
+        ->and(TransactionLog::query()->count())->toBe(0)
         ->and(ActivityLog::query()->where('action', 'kiosk.slip_print_failed')->exists())->toBeTrue();
 });
 

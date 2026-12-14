@@ -71,7 +71,7 @@ describe('Vite development server configuration', () => {
 
         expect(config.server?.origin).toBeUndefined();
         expect(config.server?.allowedHosts).toBeUndefined();
-        expect(config.server?.hmr?.host).toBe('192.168.1.5');
+        expect(config.server?.hmr?.host).toBe('192.168.10.252');
         expect(config.server?.watch?.usePolling).toBeUndefined();
     });
 });
