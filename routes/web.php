@@ -24,6 +24,7 @@ Route::get('q/{code}', QrRedirectController::class)
 Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin'])->group(function (): void {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::inertia('qr-generator', 'qr/QrGenerator')->name('qr-generator');
+    Route::inertia('qr-generator/bulk', 'qr/BulkQrGenerator')->name('qr-generator.bulk');
 });
 
 Route::middleware(['auth', 'active', 'lobby.lock'])->group(function (): void {

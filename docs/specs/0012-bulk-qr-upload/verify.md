@@ -12,6 +12,9 @@ _Steps derived from spec 0012 acceptance criteria AC-2, AC-3, AC-4, AC-7, and AC
 - [ ] In the same feature test run, confirm a guest receives `401` with code `UNAUTHENTICATED` and a lobby device receives `403` with code `FORBIDDEN`, both with `Cache-Control: no-store, private` on the envelope → AC-7
 - [ ] `composer ci:check` → `vp check`, `api:check`, `vue-tsc`, Vitest, Pint, PHPStan, and the full Pest suite all pass → AC-7
 - [ ] `pnpm run api:types` followed by `pnpm run api:check` → generated definitions stay current, and the OpenAPI conformance tests find both bulk paths, the three bulk schemas, the multipart upload body, and the binary PDF response → AC-10
+- [ ] `php artisan test --compact tests/Feature/BulkQrValidationTest.php --filter="bulk QR page"` → the bulk page route sits in the staff group, guests redirect to login, lobby devices receive `403`, Admin and Super Admin render `qr/BulkQrGenerator`, both QR pages mount the mode switch, and the sidebar uses parent prefix matching → AC-1
+- [ ] `pnpm exec vp test run resources/js/pages/qr/BulkQrGenerator.test.ts resources/js/lib/apiClient.test.ts resources/js/lib/formatters.test.ts` → pinned Indonesian copy, client type and size pre checks, reset on select or clear, `role="status"` busy announcements, disabled download at zero valid CIFs, scrollable results table classes, and `apiBlobRequest()` sending JSON with `X-XSRF-TOKEN` all hold → AC-9
+- [ ] `pnpm run build` → the `BulkQrGenerator` chunk builds with no console errors, and both QR pages plus the sidebar render at desktop and mobile widths with no horizontal overflow → AC-1, AC-9
 
 ## Manual
 
@@ -26,3 +29,5 @@ _Steps derived from spec 0012 acceptance criteria AC-2, AC-3, AC-4, AC-7, and AC
 - AC-7 covered by the guest, lobby, validation, and audit failure cases plus the full gate.
 - AC-8 covered by the audit row shape assertions and the forced audit failure case.
 - AC-10 covered by the OpenAPI conformance tests for the validate and bulk pdf paths, the regenerated definitions, the handwritten `api.ts` exports, and the Wayfinder bulk validate helper. The bulk pdf Wayfinder helper arrives with its route in build plan step 4.
+- AC-1 covered by the bulk page route test, the mode switch presence on both QR pages, and the sidebar prefix matching assertion.
+- AC-9 covered by the page contract tests, the blob helper tests, the file size formatter tests, and the production build. The download button stays inert against the real server until the bulk pdf route lands in build plan step 4.

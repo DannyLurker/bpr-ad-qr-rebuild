@@ -9,10 +9,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
 use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
@@ -310,4 +312,50 @@ test('openapi, generated types, handwritten api.ts types, and Wayfinder document
     $wayfinderBulk = resource_path('js/routes/bff/qr-tokens/bulk/index.ts');
     expect(File::exists($wayfinderBulk))->toBeTrue()
         ->and(File::get($wayfinderBulk))->toContain('/bff/qr-tokens/bulk/validate');
+});
+
+// covers: AC-1, AC-9
+test('bulk QR page route carries staff guards, renders the Inertia page, and both QR pages carry the mode switch', function () {
+    $bulkRoute = Route::getRoutes()->getByName('qr-generator.bulk');
+
+    expect($bulkRoute?->methods())->toContain('GET')
+        ->and($bulkRoute?->uri())->toBe('qr-generator/bulk')
+        ->and($bulkRoute?->gatherMiddleware())
+        ->toContain('auth', 'active', 'password.changed', 'role:super_admin,admin');
+
+    get(route('qr-generator.bulk'))->assertRedirect(route('login'));
+
+    $admin = User::factory()->admin()->create();
+    $superAdmin = User::factory()->superAdmin()->create();
+    $kiosk = User::factory()->lobbyDevice()->create();
+
+    actingAs($admin)
+        ->get(route('qr-generator.bulk'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('qr/BulkQrGenerator'));
+
+    actingAs($superAdmin)
+        ->get(route('qr-generator.bulk'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('qr/BulkQrGenerator'));
+
+    actingAs($kiosk)
+        ->get(route('qr-generator.bulk'))
+        ->assertForbidden();
+
+    $singlePage = File::get(resource_path('js/pages/qr/QrGenerator.vue'));
+    $bulkPage = File::get(resource_path('js/pages/qr/BulkQrGenerator.vue'));
+    $switch = File::get(resource_path('js/components/QrModeSwitch.vue'));
+    $navMain = File::get(resource_path('js/components/NavMain.vue'));
+
+    expect($singlePage)
+        ->toContain('<QrModeSwitch current="single"')
+        ->toContain('Operasional')
+        ->and($bulkPage)
+        ->toContain('<QrModeSwitch current="bulk"')
+        ->and($switch)
+        ->toContain('Satuan')
+        ->toContain('Massal')
+        ->and($navMain)
+        ->toContain('isCurrentOrParentUrl(item.href)');
 });

@@ -1,4 +1,5 @@
 import type {
+    ApiBlobResult,
     ApiErrorCode,
     ApiErrorDetails,
     ApiFailureResult,
@@ -200,6 +201,161 @@ export async function apiRequest<T>(
     notifyIfUnauthorized(failure, options.onUnauthorized);
 
     return failure;
+}
+
+export async function apiBlobRequest(
+    route: WayfinderRoute,
+    options: ApiRequestOptions = {},
+): Promise<ApiBlobResult> {
+    const method = route.method.toUpperCase();
+    const allowsBody = method !== 'GET' && method !== 'HEAD';
+    const headers = new Headers(options.headers);
+    const isFormData =
+        allowsBody &&
+        typeof FormData !== 'undefined' &&
+        options.body instanceof FormData;
+
+    headers.set('Accept', 'application/pdf');
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+
+    if (isFormData) {
+        headers.delete('Content-Type');
+    } else if (
+        allowsBody &&
+        options.body !== undefined &&
+        options.body !== null
+    ) {
+        headers.set('Content-Type', 'application/json');
+    }
+
+    if (MUTATING_METHODS.has(method)) {
+        const xsrfToken = readXsrfToken();
+
+        if (xsrfToken !== null) {
+            headers.set('X-XSRF-TOKEN', xsrfToken);
+        }
+    }
+
+    let requestBody: BodyInit | undefined;
+
+    if (isFormData) {
+        requestBody = options.body as FormData;
+    } else if (
+        allowsBody &&
+        options.body !== undefined &&
+        options.body !== null
+    ) {
+        requestBody = JSON.stringify(options.body);
+    }
+
+    let response: Response;
+
+    try {
+        response = await fetch(route.url, {
+            method,
+            headers,
+            credentials: 'same-origin',
+            body: requestBody,
+            signal: options.signal,
+        });
+    } catch (error) {
+        const failure = buildNetworkError();
+
+        if (!options.signal?.aborted && !isAbortError(error)) {
+            notifyErrorToast(failure, options);
+        }
+
+        return failure;
+    }
+
+    const fallbackRequestId = response.headers.get('X-Request-Id');
+    const fallbackMeta: ApiMeta | null = fallbackRequestId
+        ? { request_id: fallbackRequestId }
+        : null;
+
+    if (response.status === 204) {
+        const failure = buildInvalidResponse(response.status, fallbackMeta);
+
+        notifyErrorToast(failure, options);
+
+        return failure;
+    }
+
+    if (response.ok) {
+        return {
+            ok: true,
+            status: response.status,
+            blob: await response.blob(),
+            fileName: parseContentDispositionFileName(
+                response.headers.get('Content-Disposition'),
+            ),
+        };
+    }
+
+    let payload: unknown;
+
+    try {
+        payload = await response.json();
+    } catch (error) {
+        if (options.signal?.aborted || isAbortError(error)) {
+            return buildNetworkError();
+        }
+
+        const failure = buildInvalidResponse(response.status, fallbackMeta);
+
+        notifyErrorToast(failure, options);
+        notifyIfUnauthorized(failure, options.onUnauthorized);
+
+        return failure;
+    }
+
+    if (isErrorEnvelope(payload)) {
+        const failure: ApiFailureResult = {
+            ok: false,
+            status: response.status,
+            message: payload.message,
+            error: {
+                code: payload.error.code,
+                details: payload.error.details,
+            },
+            meta: payload.meta,
+        };
+
+        notifyErrorToast(failure, options);
+        notifyIfUnauthorized(failure, options.onUnauthorized);
+
+        return failure;
+    }
+
+    const failure = buildInvalidResponse(response.status, fallbackMeta);
+
+    notifyErrorToast(failure, options);
+    notifyIfUnauthorized(failure, options.onUnauthorized);
+
+    return failure;
+}
+
+function parseContentDispositionFileName(header: string | null): string | null {
+    if (header === null) {
+        return null;
+    }
+
+    const extended = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header);
+
+    if (extended?.[1]) {
+        try {
+            const decoded = decodeURIComponent(extended[1].trim());
+
+            return decoded === '' ? null : decoded;
+        } catch {
+            return extended[1].trim();
+        }
+    }
+
+    const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(header);
+    const fileName = plain?.[1]?.trim();
+
+    return fileName ? fileName : null;
 }
 
 function notifyErrorToast(

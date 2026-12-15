@@ -177,6 +177,30 @@ export function formatLongDateId(input: Date | string): string {
 /**
  * Format a time as `15:41 WIB` in Asia/Jakarta with a 24 hour clock.
  */
+/**
+ * Format a byte count with Indonesian decimal commas, capped at megabytes.
+ */
+export function formatFileSizeId(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes < 0) {
+        return '0 B';
+    }
+
+    const units = ['B', 'KB', 'MB'] as const;
+    let value = bytes;
+    let unitIndex = 0;
+
+    while (value >= 1024 && unitIndex < units.length - 1) {
+        value /= 1024;
+        unitIndex += 1;
+    }
+
+    const formatted = new Intl.NumberFormat('id-ID', {
+        maximumFractionDigits: unitIndex === 0 ? 0 : 1,
+    }).format(value);
+
+    return `${formatted} ${units[unitIndex]}`;
+}
+
 export function formatTimeWib(input: Date | string): string {
     const date = toDate(input);
 

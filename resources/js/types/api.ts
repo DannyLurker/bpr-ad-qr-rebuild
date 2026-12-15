@@ -60,6 +60,15 @@ export interface ApiFailureResult {
 
 export type ApiResult<T> = ApiSuccessResult<T> | ApiFailureResult;
 
+export interface ApiBlobSuccess {
+    ok: true;
+    status: number;
+    blob: Blob;
+    fileName: string | null;
+}
+
+export type ApiBlobResult = ApiBlobSuccess | ApiFailureResult;
+
 export type HttpMethod =
     | 'get'
     | 'post'

@@ -3,6 +3,7 @@ import { Head } from '@inertiajs/vue3';
 import { Activity, ArrowRight, Download, QrCode } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import AlertError from '@/components/AlertError.vue';
+import QrModeSwitch from '@/components/QrModeSwitch.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -241,6 +242,8 @@ const downloadPdf = async (): Promise<void> => {
                 Masukkan CIF, periksa kode QR, lalu unduh lembar PDF.
             </p>
         </header>
+
+        <QrModeSwitch current="single" />
 
         <AlertError
             v-if="alertErrors.length > 0"

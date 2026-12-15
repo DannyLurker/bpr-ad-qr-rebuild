@@ -235,12 +235,12 @@ spec [0011](../specs/0011-deposit-withdrawal-slip/index.md) · code in `app/Serv
 
 Let Admin and Super Admin upload a new line separated `.txt` file of CIFs, sanitize and deduplicate entries, display valid versus missing CIFs, and download a combined DomPDF QR sheet securely.
 **Done when:** uploading a `.txt` batch validates file limits and each CIF against the BFF, clearly separates valid and failed entries, exports a clean multi QR PDF, and logs the batch action.
-spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/BulkQrLineParser.php`, `app/Http/Requests/Bff/ValidateBulkQrRequest.php`, `app/Http/Controllers/Bff/ValidateBulkQrController.php`
+spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/BulkQrLineParser.php`, `app/Http/Requests/Bff/ValidateBulkQrRequest.php`, `app/Http/Controllers/Bff/ValidateBulkQrController.php`, `resources/js/pages/qr/BulkQrGenerator.vue`, `resources/js/components/QrModeSwitch.vue`, `resources/js/lib/apiClient.ts`
 
 - [x] Design it (spec): `/architect bulk qr upload`
 - [ ] Build it: `/develop bulk qr upload`
     - [ ] Newline `.txt` parser, validation endpoint, OpenAPI contract, and Wayfinder helpers (`AC-2`, `AC-3`, `AC-4`, `AC-7`, `AC-10`)
-    - [ ] `BulkQrGenerator.vue`, `Satuan`/`Massal` switch, sidebar prefix match, and `apiBlobRequest()` (`AC-1`, `AC-9`)
+    - [x] `BulkQrGenerator.vue`, `Satuan`/`Massal` switch, sidebar prefix match, and `apiBlobRequest()` (`AC-1`, `AC-9`)
     - [ ] Batch token minting, `3` by `4` A4 DomPDF sheet (`5` by `5` cm QRs), and audit logs (`AC-5`, `AC-6`, `AC-7`, `AC-8`)
     - [ ] Pest and Vitest coverage plus `pnpm run build`, `pnpm run check`, and `composer ci:check` (`AC-1` through `AC-10`)
 - [ ] Verify it: `/check verify bulk qr upload`

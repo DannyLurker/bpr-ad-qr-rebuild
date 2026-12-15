@@ -7,6 +7,7 @@ import {
     vi,
 } from 'vite-plus/test';
 import {
+    apiBlobRequest,
     apiRequest,
     readXsrfToken,
     setUnauthorizedHandler,
@@ -446,5 +447,128 @@ describe('apiRequest', () => {
 
         await apiRequest({ url: '/bff/contract-ping', method: 'get' });
         expect(showErrorToast).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('apiBlobRequest', () => {
+    const originalDocument = globalThis.document;
+    const originalFetch = globalThis.fetch;
+
+    beforeEach(() => {
+        vi.mocked(showErrorToast).mockClear();
+        Object.defineProperty(globalThis, 'document', {
+            value: { cookie: 'XSRF-TOKEN=token%3D%3D' },
+            configurable: true,
+            writable: true,
+        });
+        setUnauthorizedHandler(undefined);
+    });
+
+    afterEach(() => {
+        setUnauthorizedHandler(undefined);
+        globalThis.fetch = originalFetch;
+
+        if (originalDocument === undefined) {
+            Reflect.deleteProperty(globalThis, 'document');
+        } else {
+            Object.defineProperty(globalThis, 'document', {
+                value: originalDocument,
+                configurable: true,
+                writable: true,
+            });
+        }
+    });
+
+    it('posts JSON with XSRF and returns the PDF blob plus the attachment file name', async () => {
+        const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+            new Response(new Uint8Array([37, 80, 68, 70]), {
+                status: 200,
+                headers: {
+                    'Content-Type': 'application/pdf',
+                    'Content-Disposition':
+                        'attachment; filename="lembar-qr-nasabah-massal-20261215-120000.pdf"',
+                },
+            }),
+        );
+        globalThis.fetch = fetchMock;
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: ['000001', '000002'] } },
+        );
+
+        expect(result.ok).toBe(true);
+
+        if (result.ok) {
+            expect(result.status).toBe(200);
+            expect(result.blob.size).toBe(4);
+            expect(result.fileName).toBe(
+                'lembar-qr-nasabah-massal-20261215-120000.pdf',
+            );
+        }
+
+        const [, init] = fetchMock.mock.calls[0];
+        const headers = new Headers(init?.headers);
+
+        expect(init?.method).toBe('POST');
+        expect(init?.body).toBe(JSON.stringify({ cifs: ['000001', '000002'] }));
+        expect(headers.get('Content-Type')).toBe('application/json');
+        expect(headers.get('Accept')).toBe('application/pdf');
+        expect(headers.get('X-XSRF-TOKEN')).toBe('token==');
+        expect(showErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('maps error envelopes to failures with the server message and request id', async () => {
+        globalThis.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+            new Response(
+                JSON.stringify({
+                    success: false,
+                    message: 'Data tidak valid.',
+                    error: {
+                        code: 'VALIDATION_ERROR',
+                        details: { cifs: ['Pilih minimal satu CIF.'] },
+                    },
+                    meta: { request_id: 'req-blob-422' },
+                }),
+                { status: 422 },
+            ),
+        );
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: [] } },
+        );
+
+        expect(result).toEqual({
+            ok: false,
+            status: 422,
+            message: 'Data tidak valid.',
+            error: {
+                code: 'VALIDATION_ERROR',
+                details: { cifs: ['Pilih minimal satu CIF.'] },
+            },
+            meta: { request_id: 'req-blob-422' },
+        });
+        expect(showErrorToast).toHaveBeenCalledTimes(1);
+    });
+
+    it('maps network failures to NETWORK_ERROR', async () => {
+        globalThis.fetch = vi
+            .fn<typeof fetch>()
+            .mockRejectedValue(new TypeError('network down'));
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: ['000001'] } },
+        );
+
+        expect(result.ok).toBe(false);
+
+        if (!result.ok) {
+            expect(result.error.code).toBe('NETWORK_ERROR');
+            expect(result.message).toBe(
+                'Tidak dapat terhubung ke server. Periksa koneksi jaringan Anda.',
+            );
+        }
     });
 });
