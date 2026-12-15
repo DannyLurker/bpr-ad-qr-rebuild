@@ -7,8 +7,10 @@ use App\Models\User;
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Mockery\MockInterface;
+use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
@@ -56,12 +58,12 @@ test('bulk validate returns deduplicated valid CIFs, ordered results, and one au
     actingAs($admin);
 
     $content = "\xEF\xBB\xBF"
-        . "\r\n"
-        . "000001\r\n"
-        . "\u{00A0}000002\u{200B}\n"
-        . "12345\r"
-        . "000001\n"
-        . "000003,000004\n";
+        ."\r\n"
+        ."000001\r\n"
+        ."\u{00A0}000002\u{200B}\n"
+        ."12345\r"
+        ."000001\n"
+        ."000003,000004\n";
 
     $file = UploadedFile::fake()->createWithContent('daftar-cif.txt', $content, 'text/plain');
 
@@ -198,7 +200,7 @@ test('bulk validate sanitizes the returned file name to a capped plain basename'
     $admin = User::factory()->admin()->create();
     actingAs($admin);
 
-    $longName = '..\\..\\' . str_repeat('a', 130) . '.txt';
+    $longName = '..\\..\\'.str_repeat('a', 130).'.txt';
     $file = UploadedFile::fake()->createWithContent($longName, "000001\n", 'text/plain');
 
     post(route('bff.qr-tokens.bulk.validate'), ['file' => $file])
@@ -227,4 +229,85 @@ test('bulk validate audit failure returns a 500 envelope without validation data
     }
 
     expect(TokenCif::query()->count())->toBe(0);
+});
+
+// covers: AC-10
+test('openapi, generated types, handwritten api.ts types, and Wayfinder document both bulk QR paths', function () {
+    /** @var array<string, mixed> $spec */
+    $spec = Yaml::parseFile(base_path('openapi/openapi.yaml'));
+
+    /** @var array<string, array<string, mixed>> $paths */
+    $paths = $spec['paths'] ?? [];
+    expect($paths)->toHaveKeys(['/bff/qr-tokens/bulk/validate', '/bff/qr-tokens/bulk/pdf']);
+
+    $validatePost = $paths['/bff/qr-tokens/bulk/validate']['post'] ?? [];
+    $validateResponses = $validatePost['responses'] ?? [];
+    expect($validateResponses)->toHaveKeys(['200', '401', '403', '422', '429', '500']);
+
+    $multipart = $validatePost['requestBody']['content']['multipart/form-data']['schema'] ?? [];
+    expect($multipart['required'] ?? [])->toBe(['file'])
+        ->and($multipart['properties']['file']['format'] ?? null)->toBe('binary');
+
+    $validateDataRef = $validateResponses['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']['$ref'] ?? null;
+    expect($validateDataRef)->toBe('#/components/schemas/BulkQrValidateData');
+
+    $pdfPost = $paths['/bff/qr-tokens/bulk/pdf']['post'] ?? [];
+    $pdfResponses = $pdfPost['responses'] ?? [];
+    expect($pdfResponses)->toHaveKeys(['200', '401', '403', '422', '429', '500'])
+        ->and($pdfResponses['200']['content']['application/pdf']['schema'] ?? [])->toBe([
+            'type' => 'string',
+            'format' => 'binary',
+        ])
+        ->and($pdfPost['requestBody']['content']['application/json']['schema']['$ref'] ?? null)
+        ->toBe('#/components/schemas/BulkQrPdfRequest');
+
+    /** @var array<string, array<string, mixed>> $schemas */
+    $schemas = $spec['components']['schemas'] ?? [];
+
+    $row = $schemas['BulkQrValidationRow'] ?? [];
+    expect($row['required'] ?? [])->toBe(['line_number', 'value', 'status', 'reason'])
+        ->and($row['properties']['value']['maxLength'] ?? null)->toBe(32)
+        ->and($row['properties']['status']['enum'] ?? [])->toBe(['invalid', 'valid'])
+        ->and($row['properties']['reason']['type'] ?? [])->toBe(['string', 'null']);
+
+    $validateData = $schemas['BulkQrValidateData'] ?? [];
+    expect($validateData['required'] ?? [])->toBe([
+        'file_name',
+        'total_lines',
+        'valid_count',
+        'invalid_count',
+        'duplicate_count',
+        'valid_cifs',
+        'results',
+    ])
+        ->and($validateData['properties']['file_name']['maxLength'] ?? null)->toBe(120)
+        ->and($validateData['properties']['valid_cifs']['items']['pattern'] ?? null)->toBe('^\d{6}$')
+        ->and($validateData['properties']['valid_cifs']['items']['maxLength'] ?? null)->toBe(6)
+        ->and($validateData['properties']['results']['items']['$ref'] ?? null)
+        ->toBe('#/components/schemas/BulkQrValidationRow');
+
+    $pdfRequest = $schemas['BulkQrPdfRequest'] ?? [];
+    $cifs = $pdfRequest['properties']['cifs'] ?? [];
+    expect($pdfRequest['required'] ?? [])->toBe(['cifs'])
+        ->and($cifs['minItems'] ?? null)->toBe(1)
+        ->and($cifs['maxItems'] ?? null)->toBe(200)
+        ->and($cifs['uniqueItems'] ?? null)->toBeTrue()
+        ->and($cifs['items']['pattern'] ?? null)->toBe('^\d{6}$')
+        ->and($cifs['items']['maxLength'] ?? null)->toBe(6);
+
+    $apiTypes = File::get(resource_path('js/types/api.ts'));
+    expect($apiTypes)
+        ->toContain('BulkQrValidateData')
+        ->toContain('BulkQrValidationRow')
+        ->toContain('BulkQrPdfRequest');
+
+    $generatedTypes = File::get(resource_path('js/types/open-api.d.ts'));
+    expect($generatedTypes)
+        ->toContain('BulkQrValidateData')
+        ->toContain('BulkQrValidationRow')
+        ->toContain('BulkQrPdfRequest');
+
+    $wayfinderBulk = resource_path('js/routes/bff/qr-tokens/bulk/index.ts');
+    expect(File::exists($wayfinderBulk))->toBeTrue()
+        ->and(File::get($wayfinderBulk))->toContain('/bff/qr-tokens/bulk/validate');
 });

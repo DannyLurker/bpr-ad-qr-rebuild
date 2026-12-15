@@ -104,6 +104,9 @@ export type KioskResetData =
 
 export type QrTokenRequest = components['schemas']['QrTokenRequest'];
 export type QrTokenData = components['schemas']['QrTokenData'];
+export type BulkQrValidateData = components['schemas']['BulkQrValidateData'];
+export type BulkQrValidationRow = components['schemas']['BulkQrValidationRow'];
+export type BulkQrPdfRequest = components['schemas']['BulkQrPdfRequest'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

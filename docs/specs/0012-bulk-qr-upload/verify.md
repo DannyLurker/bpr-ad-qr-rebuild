@@ -11,6 +11,7 @@ _Steps derived from spec 0012 acceptance criteria AC-2, AC-3, AC-4, AC-7, and AC
 - [ ] In the same feature test run, confirm a forced audit failure returns `500` with no validation data, and every `422` case writes no audit row → AC-7, AC-8
 - [ ] In the same feature test run, confirm a guest receives `401` with code `UNAUTHENTICATED` and a lobby device receives `403` with code `FORBIDDEN`, both with `Cache-Control: no-store, private` on the envelope → AC-7
 - [ ] `composer ci:check` → `vp check`, `api:check`, `vue-tsc`, Vitest, Pint, PHPStan, and the full Pest suite all pass → AC-7
+- [ ] `pnpm run api:types` followed by `pnpm run api:check` → generated definitions stay current, and the OpenAPI conformance tests find both bulk paths, the three bulk schemas, the multipart upload body, and the binary PDF response → AC-10
 
 ## Manual
 
@@ -24,3 +25,4 @@ _Steps derived from spec 0012 acceptance criteria AC-2, AC-3, AC-4, AC-7, and AC
 - AC-4 covered by the happy path, zero valid case, file name case, and no write plus no master call assertions.
 - AC-7 covered by the guest, lobby, validation, and audit failure cases plus the full gate.
 - AC-8 covered by the audit row shape assertions and the forced audit failure case.
+- AC-10 covered by the OpenAPI conformance tests for the validate and bulk pdf paths, the regenerated definitions, the handwritten `api.ts` exports, and the Wayfinder bulk validate helper. The bulk pdf Wayfinder helper arrives with its route in build plan step 4.

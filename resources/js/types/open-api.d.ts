@@ -237,6 +237,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/qr-tokens/bulk/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate a plain text CIF list without minting tokens
+         * @description Parses one CIF per line from a .txt upload, checks the six digit format locally, and returns deduplicated valid CIFs plus per line results. Validation writes no token rows and never calls the bank master data API, so staff can prepare sheets while it is offline. Invalid rows are listed before valid rows.
+         */
+        post: operations["validateBulkQrTokens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/qr-tokens/bulk/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download one combined A4 sheet of QR codes for validated CIFs
+         * @description Mints missing tokens, reuses stored tokens, and renders every QR into one in memory A4 PDF attachment with 12 cards per page. The document never contains a CIF, a customer name, token code text, or the upload file name.
+         */
+        post: operations["downloadBulkQrTokenPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/qr-tokens/{code}/pdf": {
         parameters: {
             query?: never;
@@ -499,6 +539,75 @@ export interface components {
              * @example 2026-12-09T10:42:00+07:00
              */
             created_at: string;
+        };
+        BulkQrValidationRow: {
+            /**
+             * @description One based physical line number in the uploaded file, counting blank lines.
+             * @example 4
+             */
+            line_number: number;
+            /**
+             * @description Trimmed line text. Valid rows carry the full six digit CIF with leading zeros preserved; invalid values are truncated to a display width of 32.
+             * @example 12345
+             */
+            value: string;
+            /**
+             * @description Whether the trimmed line is an exact six digit CIF.
+             * @enum {string}
+             */
+            status: "invalid" | "valid";
+            /**
+             * @description Indonesian rejection reason for invalid rows; null for valid rows.
+             * @example Harus tepat 6 digit angka.
+             */
+            reason: string | null;
+        };
+        BulkQrValidateData: {
+            /**
+             * @description Sanitized plain basename of the uploaded file with backslashes normalized and control characters removed.
+             * @example daftar-cif.txt
+             */
+            file_name: string;
+            /**
+             * @description Non blank line count; equals valid_count plus invalid_count plus duplicate_count.
+             * @example 5
+             */
+            total_lines: number;
+            /**
+             * @description Count of unique valid CIFs; equals the valid_cifs count.
+             * @example 2
+             */
+            valid_count: number;
+            /**
+             * @description Count of non blank lines that are not exact six digit CIFs.
+             * @example 2
+             */
+            invalid_count: number;
+            /**
+             * @description Count of repeated occurrences of already seen valid CIFs.
+             * @example 1
+             */
+            duplicate_count: number;
+            /**
+             * @description Ordered unique valid CIFs in first appearance order.
+             * @example [
+             *       "000001",
+             *       "000002"
+             *     ]
+             */
+            valid_cifs: string[];
+            /** @description All invalid rows ordered by line number, followed by unique valid rows in first appearance order. */
+            results: components["schemas"]["BulkQrValidationRow"][];
+        };
+        BulkQrPdfRequest: {
+            /**
+             * @description Distinct six digit CIFs to print. String items are trimmed before validation and leading zeros are preserved. Non string items are rejected with 422 rather than coerced.
+             * @example [
+             *       "000001",
+             *       "000002"
+             *     ]
+             */
+            cifs: string[];
         };
         /**
          * @description Projection mode controlling balance, PII, and transaction visibility.
@@ -1456,6 +1565,123 @@ export interface operations {
                     "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
                         data: components["schemas"]["QrTokenData"];
                     };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    validateBulkQrTokens: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Plain text .txt file with one CIF per line, at most 5120 KB, 1000 non blank lines, and 200 unique valid CIFs.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The CIF list passed the line limits and was validated without side effects */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Daftar CIF berhasil divalidasi.",
+                     *       "data": {
+                     *         "file_name": "daftar-cif.txt",
+                     *         "total_lines": 5,
+                     *         "valid_count": 2,
+                     *         "invalid_count": 2,
+                     *         "duplicate_count": 1,
+                     *         "valid_cifs": [
+                     *           "000001",
+                     *           "000002"
+                     *         ],
+                     *         "results": [
+                     *           {
+                     *             "line_number": 4,
+                     *             "value": "12345",
+                     *             "status": "invalid",
+                     *             "reason": "Harus tepat 6 digit angka."
+                     *           },
+                     *           {
+                     *             "line_number": 2,
+                     *             "value": "000001",
+                     *             "status": "valid",
+                     *             "reason": null
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["BulkQrValidateData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    downloadBulkQrTokenPdf: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "cifs": [
+                 *         "000001",
+                 *         "000002"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["BulkQrPdfRequest"];
+            };
+        };
+        responses: {
+            /** @description The combined QR sheet PDF, rendered fully in memory and streamed as an attachment */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             401: components["responses"]["UnauthenticatedError"];

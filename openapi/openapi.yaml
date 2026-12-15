@@ -629,6 +629,140 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/qr-tokens/bulk/validate:
+        post:
+            operationId: validateBulkQrTokens
+            summary: Validate a plain text CIF list without minting tokens
+            description: >-
+                Parses one CIF per line from a .txt upload, checks the six digit
+                format locally, and returns deduplicated valid CIFs plus per line
+                results. Validation writes no token rows and never calls the bank
+                master data API, so staff can prepare sheets while it is offline.
+                Invalid rows are listed before valid rows.
+            tags:
+                - QR Tokens
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    multipart/form-data:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            required:
+                                - file
+                            properties:
+                                file:
+                                    type: string
+                                    format: binary
+                                    description: >-
+                                        Plain text .txt file with one CIF per line, at most
+                                        5120 KB, 1000 non blank lines, and 200 unique
+                                        valid CIFs.
+                        encoding:
+                            file:
+                                contentType: text/plain
+            responses:
+                '200':
+                    description: The CIF list passed the line limits and was validated without side effects
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/BulkQrValidateData'
+                            example:
+                                success: true
+                                message: Daftar CIF berhasil divalidasi.
+                                data:
+                                    file_name: daftar-cif.txt
+                                    total_lines: 5
+                                    valid_count: 2
+                                    invalid_count: 2
+                                    duplicate_count: 1
+                                    valid_cifs:
+                                        - '000001'
+                                        - '000002'
+                                    results:
+                                        - line_number: 4
+                                          value: '12345'
+                                          status: invalid
+                                          reason: Harus tepat 6 digit angka.
+                                        - line_number: 2
+                                          value: '000001'
+                                          status: valid
+                                          reason: null
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/qr-tokens/bulk/pdf:
+        post:
+            operationId: downloadBulkQrTokenPdf
+            summary: Download one combined A4 sheet of QR codes for validated CIFs
+            description: >-
+                Mints missing tokens, reuses stored tokens, and renders every QR
+                into one in memory A4 PDF attachment with 12 cards per page. The
+                document never contains a CIF, a customer name, token code text,
+                or the upload file name.
+            tags:
+                - QR Tokens
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BulkQrPdfRequest'
+                        example:
+                            cifs:
+                                - '000001'
+                                - '000002'
+            responses:
+                '200':
+                    description: The combined QR sheet PDF, rendered fully in memory and streamed as an attachment
+                    headers:
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/pdf:
+                            schema:
+                                type: string
+                                format: binary
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /bff/qr-tokens/{code}/pdf:
         get:
             operationId: downloadQrTokenPdf
@@ -1502,6 +1636,125 @@ components:
                         YYYY-MM-DDTHH:MM:SS+07:00 on both the 201 mint and the 200 reuse
                         response.
                     example: '2026-12-09T10:42:00+07:00'
+        BulkQrValidationRow:
+            type: object
+            additionalProperties: false
+            required:
+                - line_number
+                - value
+                - status
+                - reason
+            properties:
+                line_number:
+                    type: integer
+                    minimum: 1
+                    description: >-
+                        One based physical line number in the uploaded file,
+                        counting blank lines.
+                    example: 4
+                value:
+                    type: string
+                    maxLength: 32
+                    description: >-
+                        Trimmed line text. Valid rows carry the full six digit
+                        CIF with leading zeros preserved; invalid values are
+                        truncated to a display width of 32.
+                    example: '12345'
+                status:
+                    type: string
+                    enum:
+                        - invalid
+                        - valid
+                    description: Whether the trimmed line is an exact six digit CIF.
+                reason:
+                    type:
+                        - string
+                        - 'null'
+                    description: >-
+                        Indonesian rejection reason for invalid rows; null for
+                        valid rows.
+                    example: 'Harus tepat 6 digit angka.'
+        BulkQrValidateData:
+            type: object
+            additionalProperties: false
+            required:
+                - file_name
+                - total_lines
+                - valid_count
+                - invalid_count
+                - duplicate_count
+                - valid_cifs
+                - results
+            properties:
+                file_name:
+                    type: string
+                    maxLength: 120
+                    description: >-
+                        Sanitized plain basename of the uploaded file with
+                        backslashes normalized and control characters removed.
+                    example: daftar-cif.txt
+                total_lines:
+                    type: integer
+                    minimum: 0
+                    description: Non blank line count; equals valid_count plus invalid_count plus duplicate_count.
+                    example: 5
+                valid_count:
+                    type: integer
+                    minimum: 0
+                    description: Count of unique valid CIFs; equals the valid_cifs count.
+                    example: 2
+                invalid_count:
+                    type: integer
+                    minimum: 0
+                    description: Count of non blank lines that are not exact six digit CIFs.
+                    example: 2
+                duplicate_count:
+                    type: integer
+                    minimum: 0
+                    description: Count of repeated occurrences of already seen valid CIFs.
+                    example: 1
+                valid_cifs:
+                    type: array
+                    items:
+                        type: string
+                        minLength: 6
+                        maxLength: 6
+                        pattern: '^\d{6}$'
+                    description: Ordered unique valid CIFs in first appearance order.
+                    example:
+                        - '000001'
+                        - '000002'
+                results:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/BulkQrValidationRow'
+                    description: >-
+                        All invalid rows ordered by line number, followed by
+                        unique valid rows in first appearance order.
+        BulkQrPdfRequest:
+            type: object
+            additionalProperties: false
+            required:
+                - cifs
+            properties:
+                cifs:
+                    type: array
+                    minItems: 1
+                    maxItems: 200
+                    uniqueItems: true
+                    items:
+                        type: string
+                        minLength: 6
+                        maxLength: 6
+                        pattern: '^\d{6}$'
+                    description: >-
+                        Distinct six digit CIFs to print. String items are
+                        trimmed before validation and leading zeros are
+                        preserved. Non string items are rejected with 422
+                        rather than coerced.
+                    example:
+                        - '000001'
+                        - '000002'
         MasterDataProjection:
             type: string
             description: Projection mode controlling balance, PII, and transaction visibility.

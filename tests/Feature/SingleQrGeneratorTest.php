@@ -552,7 +552,7 @@ test('openapi, generated types, and Wayfinder helpers document both QR token pat
 
     /** @var array<string, array<string, mixed>> $paths */
     $paths = $spec['paths'] ?? [];
-    expect($paths)->toHaveKeys(['/bff/qr-tokens', '/bff/qr-tokens/{code}/pdf']);
+    expect($paths)->toHaveKeys(['/bff/qr-tokens', '/bff/qr-tokens/bulk/validate', '/bff/qr-tokens/bulk/pdf', '/bff/qr-tokens/{code}/pdf']);
 
     $storeResponses = $paths['/bff/qr-tokens']['post']['responses'] ?? [];
     expect($storeResponses)->toHaveKeys(['201', '200', '401', '403', '422', '429', '500'])
