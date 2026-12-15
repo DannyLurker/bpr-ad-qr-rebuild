@@ -46,7 +46,7 @@ class LookupCifRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'cif' => ['required', 'string', 'min:1', 'max:32', 'regex:/\A[A-Za-z0-9.-]+\z/'],
+            'cif' => ['required', 'string', 'digits:6'],
             'projection' => ['nullable', 'string', Rule::enum(MasterDataProjection::class)],
         ];
     }

@@ -92,6 +92,8 @@ test('LookupCifRequest and LookupAccountRequest trim inputs and return 422 befor
         [
             ['cif' => '   '],
             ['cif' => '000101!'],
+            ['cif' => '00101'],
+            ['cif' => '0001011'],
             ['cif' => str_repeat('1', 33)],
         ] as $invalidCifPayload
     ) {

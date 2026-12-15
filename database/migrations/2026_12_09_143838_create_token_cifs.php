@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('token_cifs', function (Blueprint $table): void {
             $table->id();
             $table->string('code', 12)->unique();
-            $table->string('customer_cif', 50)->unique();
+            $table->string('customer_cif', 6)->unique();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('created_at')->useCurrent();
         });

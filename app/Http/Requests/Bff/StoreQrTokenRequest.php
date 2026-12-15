@@ -33,7 +33,7 @@ class StoreQrTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'cif' => ['required', 'string', 'regex:/^\d{1,32}$/'],
+            'cif' => ['required', 'string', 'digits:6'],
         ];
     }
 }

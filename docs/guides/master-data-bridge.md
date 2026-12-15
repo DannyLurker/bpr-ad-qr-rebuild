@@ -75,7 +75,7 @@ Both endpoints are `POST` routes under the `web` middleware group with `['auth',
 
 | Endpoint         | Field            | Rules                                                               |
 | ---------------- | ---------------- | ------------------------------------------------------------------- |
-| `lookup-cif`     | `cif`            | Required string, 1..32 characters, `[A-Za-z0-9.-]`                  |
+| `lookup-cif`     | `cif`            | Required string, exactly six digits                                 |
 | `lookup-cif`     | `projection`     | Optional nullable enum: `pre_pin`, `deposit_only`, `kiosk`, `staff` |
 | `lookup-account` | `account_number` | Required string, 4..32 characters, `[A-Za-z0-9.-]`                  |
 | `lookup-account` | `projection`     | Optional nullable enum: `pre_pin`, `deposit_only`, `kiosk`, `staff` |

@@ -47,12 +47,12 @@ function kioskPinContext(): array
 }
 
 // covers: AC-3
-test('provisioning creates one temporary PIN row derived from the last six CIF digits', function () {
+test('provisioning creates one temporary PIN row derived from the six digit CIF', function () {
     $context = kioskPinContext();
 
-    $pin = $context['service']->provision('CUST-77');
+    $pin = $context['service']->provision('000077');
 
-    expect($pin->cif)->toBe('CUST-77')
+    expect($pin->cif)->toBe('000077')
         ->and($pin->pin_hash)->toBeNull()
         ->and($pin->temp_pin_hash)->toBeString()
         ->and(Hash::check('000077', (string) $pin->temp_pin_hash))->toBeTrue()
@@ -64,7 +64,7 @@ test('provisioning creates one temporary PIN row derived from the last six CIF d
         ->and($pin->last_reset_at)->toBeNull()
         ->and(CustomerPin::query()->count())->toBe(1);
 
-    $again = $context['service']->provision('CUST-77');
+    $again = $context['service']->provision('000077');
 
     expect($again->is($pin))->toBeTrue()
         ->and(CustomerPin::query()->count())->toBe(1);
@@ -571,15 +571,15 @@ test('PIN audit rows never store a plaintext PIN or a hash', function () {
     $context = kioskPinContext();
 
     CustomerPin::factory()->temporary()->create([
-        'cif' => 'CUST-77',
-        'temp_pin_hash' => Hash::make('000077'),
+        'cif' => '482916',
+        'temp_pin_hash' => Hash::make('482916'),
     ]);
 
     $context['service']->verify(
         request: $context['request'],
         actor: $context['actor'],
         device: $context['device'],
-        cif: 'CUST-77',
+        cif: '482916',
         pin: '999999',
     );
 
@@ -587,15 +587,15 @@ test('PIN audit rows never store a plaintext PIN or a hash', function () {
         request: $context['request'],
         actor: $context['actor'],
         device: $context['device'],
-        cif: 'CUST-77',
-        pin: '000077',
+        cif: '482916',
+        pin: '482916',
     );
 
     $context['service']->change(
         request: $context['request'],
         actor: $context['actor'],
         device: $context['device'],
-        cif: 'CUST-77',
+        cif: '482916',
         pin: '246810',
         pinConfirmation: '246810',
     );
@@ -614,10 +614,17 @@ test('PIN audit rows never store a plaintext PIN or a hash', function () {
         JSON_THROW_ON_ERROR,
     );
 
-    expect($payload)->not->toContain('000077')
-        ->not->toContain('999999')
+    // The temp PIN is the CIF itself, so it legitimately appears as target_id;
+    // it must never appear in metadata.
+    $metadataPayload = json_encode(
+        $logs->pluck('metadata')->all(),
+        JSON_THROW_ON_ERROR,
+    );
+
+    expect($payload)->not->toContain('999999')
         ->not->toContain('246810')
-        ->not->toContain('$2y$');
+        ->not->toContain('$2y$')
+        ->and($metadataPayload)->not->toContain('482916');
 
     foreach ($logs as $log) {
         expect($log->metadata)->not->toHaveKeys(['pin', 'pin_hash', 'temp_pin_hash']);

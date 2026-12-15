@@ -315,6 +315,8 @@ test('CIF validation trims strings and rejects non string, empty, non numeric, a
             ['cif' => true],
             ['cif' => '   '],
             ['cif' => '000655!'],
+            ['cif' => '00655'],
+            ['cif' => '0006551'],
             ['cif' => str_repeat('1', 33)],
             [],
         ] as $invalidPayload
@@ -570,7 +572,9 @@ test('openapi, generated types, and Wayfinder helpers document both QR token pat
     expect($codeSchema['minLength'] ?? null)->toBe(12)
         ->and($codeSchema['maxLength'] ?? null)->toBe(12)
         ->and($codeSchema['pattern'] ?? null)->toBe('^[0-9A-HJKMNP-TV-Z]{12}$')
-        ->and($cifSchema['pattern'] ?? null)->toBe('^\d{1,32}$')
+        ->and($cifSchema['minLength'] ?? null)->toBe(6)
+        ->and($cifSchema['maxLength'] ?? null)->toBe(6)
+        ->and($cifSchema['pattern'] ?? null)->toBe('^\d{6}$')
         ->and($pathSchema['pattern'] ?? null)->toBe('^[0-9A-HJKMNP-TV-Z]{12}$')
         ->and($schemas['QrTokenData']['required'] ?? [])->toBe([
             'code',

@@ -1443,12 +1443,12 @@ components:
             properties:
                 cif:
                     type: string
-                    minLength: 1
-                    maxLength: 32
-                    pattern: '^\d{1,32}$'
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^\d{6}$'
                     description: >-
-                        Customer Information File (CIF) identifier made of 1 to 32
-                        digits. The submitted string is trimmed before validation and
+                        Customer Information File (CIF) identifier made of exactly
+                        six digits. The submitted string is trimmed before validation and
                         leading zeros are preserved. Non string JSON values are rejected
                         with 422 rather than coerced.
         QrTokenData:
@@ -1473,9 +1473,9 @@ components:
                     example: 7GX2M9K4PQAZ
                 cif:
                     type: string
-                    minLength: 1
-                    maxLength: 32
-                    pattern: '^\d{1,32}$'
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^\d{6}$'
                     description: CIF exactly as stored after trimming, with leading zeros preserved.
                     example: '000655'
                 qr_payload:
@@ -1524,10 +1524,10 @@ components:
             properties:
                 cif:
                     type: string
-                    minLength: 1
-                    maxLength: 32
-                    pattern: '^[A-Za-z0-9.-]+$'
-                    description: Customer Information File (CIF) identifier preserving leading zeros.
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^\d{6}$'
+                    description: Customer Information File (CIF) identifier made of exactly six digits, preserving leading zeros.
                 projection:
                     type:
                         - string
@@ -1574,6 +1574,9 @@ components:
             properties:
                 cif:
                     type: string
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^\d{6}$'
                 exists:
                     type: boolean
                     const: true
@@ -1640,6 +1643,9 @@ components:
                     type: string
                 cif:
                     type: string
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^\d{6}$'
                 nama_cif:
                     type: string
                 nama_rek:
@@ -1660,6 +1666,9 @@ components:
             properties:
                 cif:
                     type: string
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^\d{6}$'
                 nama_cif:
                     type: string
                 accounts:

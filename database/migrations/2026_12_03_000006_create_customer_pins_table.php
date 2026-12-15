@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('customer_pins', function (Blueprint $table) {
             $table->id();
-            $table->string('cif', 50)->unique();
+            $table->string('cif', 6)->unique();
             $table->string('pin_hash', 255)->nullable();
             $table->string('temp_pin_hash', 255)->nullable();
             $table->boolean('must_change_pin')->default(true);

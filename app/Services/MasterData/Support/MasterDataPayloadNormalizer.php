@@ -163,13 +163,36 @@ final class MasterDataPayloadNormalizer
             produk: $produk,
             produkLabel: MasterDataAccount::resolveProdukLabel($produk),
             norek: $this->requiredTrimmedString($row, 'norek', $operation),
-            cif: $this->requiredTrimmedString($row, 'cif', $operation),
+            cif: $this->requiredCif($row, $operation),
             namaCif: $this->rawNullableString($row, 'nama_cif', $operation),
             namaRek: $this->rawNullableString($row, 'nama_rek', $operation),
             namaRekening: $this->rawNullableString($row, 'nama_rekening', $operation),
             tanggalBuka: trim($this->rawNullableString($row, 'tanggal_buka', $operation)),
             saldo: $this->numericSaldo($row, $operation),
         );
+    }
+
+    /**
+     * A CIF is exactly six digits; anything else is an invalid upstream payload.
+     *
+     * @param  array<mixed, mixed>  $row
+     *
+     * @throws MasterDataUpstreamException
+     */
+    private function requiredCif(array $row, string $operation): string
+    {
+        $cif = $this->requiredTrimmedString($row, 'cif', $operation);
+
+        if (preg_match('/^\d{6}$/', $cif) !== 1) {
+            Log::error('Master data balasan item has invalid cif.', [
+                'operation' => $operation,
+                'field' => 'cif',
+            ]);
+
+            throw new MasterDataUpstreamException;
+        }
+
+        return $cif;
     }
 
     /**

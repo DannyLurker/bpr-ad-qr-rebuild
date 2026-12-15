@@ -30,7 +30,7 @@ return new class extends Migration
                     "lobby_session_id" integer NULL,
                     "account_owner_name" varchar NULL,
                     "initiator_phone_number" varchar NOT NULL,
-                    "cif" varchar NOT NULL,
+                    "cif" varchar(6) NOT NULL,
                     "transaction_type" varchar NOT NULL,
                     "transaction_date" date NOT NULL,
                     "account_number" varchar NOT NULL,
@@ -59,7 +59,7 @@ return new class extends Migration
             $table->unsignedBigInteger('lobby_session_id')->nullable();
             $table->string('account_owner_name', 150)->nullable();
             $table->string('initiator_phone_number', 50);
-            $table->string('cif', 50);
+            $table->string('cif', 6);
             $table->string('transaction_type', 30);
             $table->date('transaction_date');
             $table->string('account_number', 50);

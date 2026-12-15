@@ -17,9 +17,9 @@ Admins type a CIF, get a QR code, and download it as an A4 sheet for the lobby. 
 
 **Acceptance criteria**:
 
-- **AC-1**: A new migration creates `token_cifs` with `id` (`bigint unsigned` primary key, auto increment), `code` (`varchar(12)`, required, unique), `customer_cif` (`varchar(50)`, required, unique), `created_by` (`bigint unsigned`, nullable, FK `users.id` `SET NULL`), and `created_at` (`timestamp`, required, `useCurrent`), with no `updated_at` column and no foreign key on `customer_cif`; the migration runs on both MySQL 8.4 and SQLite; `App\Models\TokenCif` uses `#[Fillable(['code', 'customer_cif', 'created_by'])]`, `const UPDATED_AT = null`, a `datetime` cast on `created_at`, and a `belongsTo(User::class, 'created_by')` relation; `Database\Factories\TokenCifFactory` produces a valid unique `code` and a numeric `customer_cif`.
+- **AC-1**: A new migration creates `token_cifs` with `id` (`bigint unsigned` primary key, auto increment), `code` (`varchar(12)`, required, unique), `customer_cif` (`varchar(6)`, required, unique, exactly six digits), `created_by` (`bigint unsigned`, nullable, FK `users.id` `SET NULL`), and `created_at` (`timestamp`, required, `useCurrent`), with no `updated_at` column and no foreign key on `customer_cif`; the migration runs on both MySQL 8.4 and SQLite; `App\Models\TokenCif` uses `#[Fillable(['code', 'customer_cif', 'created_by'])]`, `const UPDATED_AT = null`, a `datetime` cast on `created_at`, and a `belongsTo(User::class, 'created_by')` relation; `Database\Factories\TokenCifFactory` produces a valid unique `code` and a numeric `customer_cif`.
 - **AC-2**: `GET /qr-generator` (`qr-generator`) sits inside the existing `['auth', 'active', 'password.changed', 'role:super_admin,admin']` group and renders the Inertia page `QrGenerator`; a guest is redirected to `/login`, a `lobby_device` receives `403`, and the sidebar shows `QR Nasabah` between `Beranda` and `Pengaturan` for both staff roles.
-- **AC-3**: `POST /bff/qr-tokens` (`bff.qr-tokens.store`) is registered inside the existing `bff` prefix and name group plus an added `role:super_admin,admin` guard, validates `cif` (required string, `prepareForValidation()` trims strings only and leaves other types untouched so numbers, arrays, and booleans fall through to `422`, `/^\d{1,32}$/`), and never calls `MasterDataClientInterface`, `MasterDataLookupService`, or any HTTP client; it returns `201` with `message: 'Kode QR berhasil dibuat.'` and `200` with `message: 'Kode QR sudah tersedia.'`, both wrapping `data: { code, cif, qr_payload, qr_png_data_url, created_at }` in the standard envelope with `Cache-Control: no-store, private`; when `config('app.url')` is empty or not an absolute `http` or `https` URL, the request fails with a logged `500 INTERNAL_ERROR` and no token is minted.
+- **AC-3**: `POST /bff/qr-tokens` (`bff.qr-tokens.store`) is registered inside the existing `bff` prefix and name group plus an added `role:super_admin,admin` guard, validates `cif` (required string, `prepareForValidation()` trims strings only and leaves other types untouched so numbers, arrays, and booleans fall through to `422`, exactly six digits `digits:6`), and never calls `MasterDataClientInterface`, `MasterDataLookupService`, or any HTTP client; it returns `201` with `message: 'Kode QR berhasil dibuat.'` and `200` with `message: 'Kode QR sudah tersedia.'`, both wrapping `data: { code, cif, qr_payload, qr_png_data_url, created_at }` in the standard envelope with `Cache-Control: no-store, private`; when `config('app.url')` is empty or not an absolute `http` or `https` URL, the request fails with a logged `500 INTERNAL_ERROR` and no token is minted.
 - **AC-4**: `code` is exactly 12 uppercase characters from the Crockford base32 alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (no `I`, `L`, `O`, or `U`); `qr_payload` is exactly `rtrim(config('app.url'), '/').'/q/'.$code` and contains no CIF, name, account number, balance, or other customer value; `qr_png_data_url` starts with `data:image/png;base64,`, decodes to a 512 by 512 pixel PNG of the same payload with a 4 module quiet zone, error correction level M, and black modules on white.
 - **AC-5**: The first generate for a CIF returns `201` and inserts one row; any later generate for the same CIF returns `200` with the same `code`, `qr_payload`, and `created_at`, inserts no row, and writes no `qr_token.created` audit row; `created_at` is serialized identically on both paths as `YYYY-MM-DDTHH:MM:SS+07:00` from the stored row, so a `201` followed by a `200` yields byte identical strings; two concurrent submits for one CIF end with exactly one row, the unique index on `customer_cif` is the final guard, and the losing request reads the row again and returns `200`; `code` generation is attempted at most 5 times, a `code` collision retries, a `customer_cif` conflict resolves to the reuse path, and exhaustion returns a logged `500` with no partial row.
 - **AC-6**: `GET /bff/qr-tokens/{code}/pdf` (`bff.qr-tokens.pdf`) binds `code` through `TokenCif::getRouteKeyName()` and constrains the path segment to `[0-9A-HJKMNP-TV-Z]{12}`, so any other form returns `404`; it returns `application/pdf` as a streamed attachment named `lembar-qr-nasabah-{code}.pdf` with `Cache-Control: no-store, private`; the sheet is one A4 portrait page with 15 mm margins, the bank header (monochrome logo at 12 mm plus `BPR Agra Dhana`), the QR image in a 60 by 60 mm box, the instruction `Pindai kode QR ini pada mesin slip transaksi di lobi.`, and the footer `BPR Agra Dhana · Terminal layanan nasabah`, set in DejaVu Sans; it contains no CIF, no customer name, and no token in text, and writes no customer value into PDF metadata; the document renders fully in memory before any response is sent; when `public/images/logo-ad-monochrome.png` is missing or unreadable the request fails with a logged `500` and no PDF is sent; nothing is written to `public/` or `storage/`.
@@ -46,13 +46,13 @@ Reasoning and options: see [rationale.md](rationale.md).
 
 `token_cifs` (`App\Models\TokenCif`):
 
-| Column         | Type                       | Rules                                                                                     |
-| -------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
-| `id`           | `bigint unsigned` PK       | Auto increment. Internal only, never returned to the browser, encoded, printed, or logged |
-| `code`         | `varchar(12)`              | Required, unique. Holds 12 Crockford base32 characters today. The public token            |
-| `customer_cif` | `varchar(50)`              | Required, unique. Plain string so leading zeros survive. One token per CIF                |
-| `created_by`   | `bigint unsigned` nullable | FK `users.id` on delete `SET NULL`                                                        |
-| `created_at`   | `timestamp`                | Required, `useCurrent`. No `updated_at`, rows are written once                            |
+| Column         | Type                       | Rules                                                                                          |
+| -------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`           | `bigint unsigned` PK       | Auto increment. Internal only, never returned to the browser, encoded, printed, or logged      |
+| `code`         | `varchar(12)`              | Required, unique. Holds 12 Crockford base32 characters today. The public token                 |
+| `customer_cif` | `varchar(6)`               | Required, unique, exactly six digits. Plain string so leading zeros survive. One token per CIF |
+| `created_by`   | `bigint unsigned` nullable | FK `users.id` on delete `SET NULL`                                                             |
+| `created_at`   | `timestamp`                | Required, `useCurrent`. No `updated_at`, rows are written once                                 |
 
 Relationships:
 
@@ -65,11 +65,11 @@ None. A row is inserted once and never updated or deleted by this slice.
 
 **API surface**:
 
-| Endpoint                    | Method | Key inputs                              | Key outputs                                                                                 | Auth                                       | Key errors                        |
-| --------------------------- | ------ | --------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------- |
-| `/qr-generator`             | `GET`  | none                                    | Inertia `QrGenerator` page                                                                  | `auth`, `active`, `password.changed`, role | `302` login, `403`                |
-| `/bff/qr-tokens`            | `POST` | `cif: string` (required, 1..32 digits)  | `code`, `cif`, `qr_payload`, `qr_png_data_url`, `created_at`; `201` on mint, `200` on reuse | `auth`, `active`, `password.changed`, role | `401`, `403`, `422`, `429`, `500` |
-| `/bff/qr-tokens/{code}/pdf` | `GET`  | `code` (path, `[0-9A-HJKMNP-TV-Z]{12}`) | `application/pdf` attachment                                                                | `auth`, `active`, `password.changed`, role | `401`, `403`, `404`, `429`, `500` |
+| Endpoint                    | Method | Key inputs                                   | Key outputs                                                                                 | Auth                                       | Key errors                        |
+| --------------------------- | ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------- |
+| `/qr-generator`             | `GET`  | none                                         | Inertia `QrGenerator` page                                                                  | `auth`, `active`, `password.changed`, role | `302` login, `403`                |
+| `/bff/qr-tokens`            | `POST` | `cif: string` (required, exactly six digits) | `code`, `cif`, `qr_payload`, `qr_png_data_url`, `created_at`; `201` on mint, `200` on reuse | `auth`, `active`, `password.changed`, role | `401`, `403`, `422`, `429`, `500` |
+| `/bff/qr-tokens/{code}/pdf` | `GET`  | `code` (path, `[0-9A-HJKMNP-TV-Z]{12}`)      | `application/pdf` attachment                                                                | `auth`, `active`, `password.changed`, role | `401`, `403`, `404`, `429`, `500` |
 
 **Value sourcing**:
 
@@ -94,7 +94,7 @@ None. A row is inserted once and never updated or deleted by this slice.
 
 - At most one `token_cifs` row per `customer_cif` and at most one row per `code`, enforced by unique indexes.
 - The token row and its `qr_token.created` row commit in one transaction, or neither does. The PDF audit row is written after a successful render and before the first byte of the PDF leaves.
-- CIFs match exactly as strings. `000655` and `655` are different customers, and no zero stripping or normalization runs anywhere in this feature.
+- CIFs are exactly six digits and match exactly as strings, with no zero stripping or padding anywhere in this feature; any other length is rejected with `422` before storage.
 - `token_cifs.id` never appears in a response body, QR payload, PDF, or log metadata. `code` is the only public identifier.
 - The CIF never appears in the QR payload, the PNG, the PDF, or the preview card. Staff see it only in their own input field.
 - A `code` is a bearer value. It appears in the QR and in the PDF download URL, so it is expected in access logs, and it is never treated as a secret from an authenticated operator.
@@ -112,7 +112,7 @@ None. A row is inserted once and never updated or deleted by this slice.
 - **Audit**: every mint and every successful issuance leaves an append only `activity_logs` row with the CIF as `target_id`, the actor, and the client IP, written before the response is sent or not sent at all. Metadata never holds the `code`, a name, a balance, or the payload. A row proves issuance, not receipt.
 - **Transport and abuse**: the BFF routes inherit the session, CSRF, `active`, and `throttle:60,1` protections from the existing group.
 - **Log exposure**: the `code` is part of the PDF download path, so Nginx access logs contain it. Operators with log access already have database access, and the same value is printed on the paper, so this is accepted and not redacted.
-- **Exact identifiers**: CIFs are compared as exact strings with no zero stripping, matching spec 0002. `000655` and `655` are different customers, and feature 10 must use the same rule.
+- **Exact identifiers**: CIFs are exactly six digits and compared as exact strings with no zero stripping or padding, matching spec 0002, and feature 10 must use the same rule.
 - **No revocation**: a leaked token stays valid until an operator deletes the row. This is an accepted tradeoff for stable reprints, recorded in Consequences.
 - **At rest**: `customer_cif` is plaintext in a LAN only database, matching `customer_pins.cif` in spec 0002.
 
@@ -125,7 +125,7 @@ None. A row is inserted once and never updated or deleted by this slice.
 - Happy path create and download: `POST /bff/qr-tokens` with `000655` returns `201`, a 12 character code, `qr_payload` equal to `APP_URL /q/ CODE`, and a 512 by 512 PNG data URL with a 4 module quiet zone that decodes to the payload and contains no CIF; `GET /bff/qr-tokens/{code}/pdf` returns `application/pdf`, the attachment filename, and a one page body built from the same payload with no CIF, verifies **AC-3**, **AC-4**, **AC-6**.
 - Repeat, timestamps, and concurrency: a second create for `000655` returns `200` with the same `code` and a byte identical `created_at` and inserts nothing; two parallel creates for one CIF leave exactly one row; a forced `code` collision retries, an exhausted retry returns `500` with no row, and a lowercase or excluded letter in the code path returns `404`, verifies **AC-5**, **AC-7**.
 - Audit trail: one `qr_token.created` row commits with the token on the first create and none on the repeat; one `qr_token.pdf_downloaded` row is written before a successful stream; no metadata field contains the code, a name, a balance, or the token id; a forced audit failure rolls back the insert and sends no PDF; a `404` download writes nothing, verifies **AC-8**.
-- Failure and authorization: a non numeric, non string, empty, or 33 digit CIF returns `422`; a broken `APP_URL` and a missing logo return `500` with no payload or PDF; a `lobby_device` gets `403` on the page and both routes; a guest gets a redirect on the page and `401` on BFF; a simulated renderer failure returns `500` without internal text, verifies **AC-2**, **AC-7**.
+- Failure and authorization: a non numeric, non string, empty, or not exactly six digit CIF returns `422`; a broken `APP_URL` and a missing logo return `500` with no payload or PDF; a `lobby_device` gets `403` on the page and both routes; a guest gets a redirect on the page and `401` on BFF; a simulated renderer failure returns `500` without internal text, verifies **AC-2**, **AC-7**.
 - UI and contract: the page renders the empty preview, disables download, shows a busy state, renders a `422` under the field and a generic error in an alert, keeps the preview after a later failure, and clears it when the CIF changes; the blob download shows the alert on a `404` and never leaves the page; `pnpm run api:check`, `pnpm run types:check`, `pnpm build`, `composer ci:check`, and the Docker MySQL smoke pass, verifies **AC-1**, **AC-9**, **AC-10**.
 
 ## Build plan
@@ -163,7 +163,7 @@ Following **Tracer Bullet**, stand up one thin thread first (migration, model, c
 **Neutral**:
 
 - `APP_URL` becomes load bearing for printed paper. It must hold the LAN host and scheme in every deployment. A wrong value fails closed at the endpoint, and an external camera would open the wrong address.
-- CIFs are matched as exact strings. `000655` and `655` produce different tokens, and feature 10 must not normalize them either.
+- CIFs are exactly six digits and matched as exact strings, and feature 10 must not normalize them either.
 - The QR carries a URL that does not resolve to a route in this slice. Feature 10 owns parsing and any `/q/{code}` redirect.
 - The `lobby_device_sessions.id` change to `uuid` currently sitting in `database.md` is unrelated to this spec and is not covered here.
 

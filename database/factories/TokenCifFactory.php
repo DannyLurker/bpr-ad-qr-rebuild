@@ -28,7 +28,7 @@ class TokenCifFactory extends Factory
     {
         return [
             'code' => fn (): string => (new QrTokenCodeGenerator)->generate(),
-            'customer_cif' => fake()->unique()->numerify('########'),
+            'customer_cif' => fake()->unique()->numerify('######'),
             'created_by' => User::factory(),
             'created_at' => now(),
         ];

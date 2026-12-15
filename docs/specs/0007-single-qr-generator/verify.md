@@ -26,7 +26,7 @@ _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `
 - [ ] `POST /bff/qr-tokens` as Admin with `{"cif":"000655"}` → `201`, `message: 'Kode QR berhasil dibuat.'`, and `data` holding `code`, `cif`, `qr_payload`, `qr_png_data_url`, and `created_at` → AC-3
 - [ ] Repeat the same request → `200` with the message `Kode QR sudah tersedia.`, the same `code`, `qr_payload`, and a byte identical `created_at`, with no new row → AC-5
 - [ ] Send two create requests for one new CIF at the same time → exactly one `token_cifs` row exists afterwards and both responses carry the same code → AC-5
-- [ ] `POST /bff/qr-tokens` with a missing CIF, `abc`, 33 digits, a JSON number, a JSON array, and a JSON boolean → every case returns `422 VALIDATION_ERROR` with a field error and never a `500` → AC-3, AC-7
+- [ ] `POST /bff/qr-tokens` with a missing CIF, `abc`, a CIF that is not exactly six digits, a JSON number, a JSON array, and a JSON boolean → every case returns `422 VALIDATION_ERROR` with a field error and never a `500` → AC-3, AC-7
 - [ ] `POST /bff/qr-tokens` as a Lobby Device, then unauthenticated → `403 FORBIDDEN` then `401 UNAUTHENTICATED` → AC-7
 - [ ] `GET /bff/qr-tokens/UNKNOWNCODE/pdf`, `/bff/qr-tokens/abcdefghij/pdf`, and `/bff/qr-tokens/IIIIIIIIII/pdf` → each returns `404 NOT_FOUND` without touching the database → AC-6, AC-7
 - [ ] Inspect the `token_cifs` schema → `code` and `customer_cif` are unique, `created_by` deletes to `null`, there is no `updated_at`, and no foreign key on `customer_cif` → AC-1

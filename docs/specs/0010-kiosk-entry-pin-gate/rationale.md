@@ -6,7 +6,7 @@ Spec `0002` created `customer_pins` with `cif`, `pin_hash`, `temp_pin_hash`, `mu
 
 Spec `0007` mints a random 12 character Crockford token per CIF and prints `APP_URL/q/CODE` as the QR. It deliberately did not resolve that URL, and its follow up handed the resolution to this feature. The kiosk page still renders the spec `0006` placeholder, and no customer entry, PIN check, or customer state exists yet.
 
-A lobby customer walks up with a printed QR sheet or with only an account number. Balances and withdrawals are the sensitive outcome, so the bank wants possession (the sheet) plus knowledge (the PIN) before either is shown. First time customers have no PIN, the fallback is a temporary PIN made from the last six CIF digits, and a wrong PIN repeated a few times must stop guessing. The kiosk runs on a private LAN, so the threat model is a shared terminal, a curious customer, and a CIF that is known to bank staff and printed documents.
+A lobby customer walks up with a printed QR sheet or with only an account number. Balances and withdrawals are the sensitive outcome, so the bank wants possession (the sheet) plus knowledge (the PIN) before either is shown. First time customers have no PIN, the fallback is a temporary PIN made from the six digit CIF, and a wrong PIN repeated a few times must stop guessing. The kiosk runs on a private LAN, so the threat model is a shared terminal, a curious customer, and a CIF that is known to bank staff and printed documents.
 
 ## Options considered
 
@@ -50,9 +50,9 @@ Keep the state in `sessionStorage` or a Pinia store and send the CIF back on eac
 
 **Cons**: It puts the CIF, and possibly balances, in the browser, and it lets the client choose which customer to act on. It defeats the "client never sends a CIF" invariant. Rejected.
 
-### Temporary PIN: last six CIF digits (chosen)
+### Temporary PIN: the six digit CIF (chosen)
 
-On the first valid entry for a CIF, provision one `customer_pins` row whose `temp_pin_hash` hashes the last six numeric CIF digits, left padded with zeros, with `must_change_pin = true`.
+On the first valid entry for a CIF, provision one `customer_pins` row whose `temp_pin_hash` hashes the CIF itself, which is exactly six digits, with `must_change_pin = true`.
 
 **Pros**: No staff step, no extra screen, and the value is deterministic, so a customer can be told it at the counter. It works for both entry paths and matches the scope wording. The forced change removes it after first use, and the lockout limits guessing.
 

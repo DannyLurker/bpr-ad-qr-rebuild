@@ -44,7 +44,7 @@ Reasoning and options: see [rationale.md](rationale.md).
 This feature introduces **zero new database tables or migrations** (persistent local storage of live bank balances or customer identities is prohibited). Instead it defines immutable in memory data transfer objects (DTOs), backed enums, and reuses the existing `activity_logs` table from spec `0002`:
 
 1. **`MasterDataCustomer`** (`App\Services\MasterData\Data\MasterDataCustomer`, `final readonly class`):
-    - `cif`: `string` (whitespace trimmed string identifier from `balasan[0].cif`, preserving leading zeros)
+    - `cif`: `string` (whitespace trimmed identifier from `balasan[0].cif`, exactly six digits, preserving leading zeros; any other upstream CIF shape is an invalid payload)
     - `namaCif`: `string` (from `balasan[0].nama_cif`)
     - `accounts`: `non-empty-list<MasterDataAccount>`
 2. **`MasterDataAccount`** (`App\Services\MasterData\Data\MasterDataAccount`, `final readonly class`):
@@ -78,7 +78,7 @@ This feature introduces **zero new database tables or migrations** (persistent l
 
 | Endpoint                          | Method | Key inputs                                                                   | Key outputs                                                                                  | Auth                              | Key errors                                                                                    |
 | --------------------------------- | ------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------- |
-| `/bff/master-data/lookup-cif`     | `POST` | `cif: string` (req, 1..32 `[A-Za-z0-9.-]`), `projection?: string` (opt enum) | `ApiSuccessEnvelope` wrapping `pre_pin` (kiosk before PIN) or `staff` / requested projection | Session (`auth`, `throttle:60,1`) | `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`, `502`, `504` |
+| `/bff/master-data/lookup-cif`     | `POST` | `cif: string` (req, exactly six digits), `projection?: string` (opt enum)    | `ApiSuccessEnvelope` wrapping `pre_pin` (kiosk before PIN) or `staff` / requested projection | Session (`auth`, `throttle:60,1`) | `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`, `502`, `504` |
 | `/bff/master-data/lookup-account` | `POST` | `account_number: string` (req, 4..32 `[A-Za-z0-9.-]`), `projection?: string` | `ApiSuccessEnvelope` wrapping `deposit_only` (kiosk no PIN) or `staff` / requested view      | Session (`auth`, `throttle:60,1`) | `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `422 VALIDATION_ERROR`, `502`, `504` |
 
 **Value sourcing**:

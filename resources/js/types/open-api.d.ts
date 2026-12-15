@@ -468,7 +468,7 @@ export interface components {
             last_activity_at: string;
         };
         QrTokenRequest: {
-            /** @description Customer Information File (CIF) identifier made of 1 to 32 digits. The submitted string is trimmed before validation and leading zeros are preserved. Non string JSON values are rejected with 422 rather than coerced. */
+            /** @description Customer Information File (CIF) identifier made of exactly six digits. The submitted string is trimmed before validation and leading zeros are preserved. Non string JSON values are rejected with 422 rather than coerced. */
             cif: string;
         };
         QrTokenData: {
@@ -511,7 +511,7 @@ export interface components {
          */
         MasterDataTransactionType: "deposit" | "withdrawal";
         LookupCifRequest: {
-            /** @description Customer Information File (CIF) identifier preserving leading zeros. */
+            /** @description Customer Information File (CIF) identifier made of exactly six digits, preserving leading zeros. */
             cif: string;
             /**
              * @description Optional projection override; lobby devices are locked server-side to pre_pin.

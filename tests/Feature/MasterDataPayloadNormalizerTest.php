@@ -103,6 +103,20 @@ test('MasterDataPayloadNormalizer validates HTTP -> JSON -> status.code -> balas
                 'saldo' => '1e5',
             ]],
         ], 200),
+        'https://bank.internal/bad-cif' => Http::response([
+            'status' => ['code' => '000'],
+            'balasan' => [[
+                'kdunit' => '100',
+                'produk' => 'T',
+                'norek' => '1001000101',
+                'cif' => '0001011',
+                'nama_cif' => 'Budi',
+                'nama_rek' => 'Budi',
+                'nama_rekening' => 'Budi',
+                'tanggal_buka' => '2020-01-01',
+                'saldo' => '5000000.00',
+            ]],
+        ], 200),
     ]);
 
     $normalizer = new MasterDataPayloadNormalizer;
@@ -135,5 +149,8 @@ test('MasterDataPayloadNormalizer validates HTTP -> JSON -> status.code -> balas
         ->toThrow(MasterDataUpstreamException::class);
 
     expect(fn () => $normalizer->normalizeResponse(Http::post('https://bank.internal/bad-saldo')))
+        ->toThrow(MasterDataUpstreamException::class);
+
+    expect(fn () => $normalizer->normalizeResponse(Http::post('https://bank.internal/bad-cif')))
         ->toThrow(MasterDataUpstreamException::class);
 });

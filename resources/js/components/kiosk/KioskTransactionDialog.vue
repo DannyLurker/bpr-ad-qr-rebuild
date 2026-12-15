@@ -31,10 +31,15 @@ const open = defineModel<boolean>({ required: true });
             </DialogHeader>
 
             <div class="grid gap-3 pt-2">
-                <button type="button"
+                <button
+                    type="button"
                     class="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition hover:border-primary hover:bg-[rgba(249,250,251,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-                    :disabled="isLoading" @click="emit('select', 'deposit')">
-                    <div class="flex size-10 shrink-0 items-center justify-center rounded-lg border-2 text-success">
+                    :disabled="isLoading"
+                    @click="emit('select', 'deposit')"
+                >
+                    <div
+                        class="flex size-10 shrink-0 items-center justify-center rounded-lg border-2 text-success"
+                    >
                         <ArrowDownLeft class="size-5" aria-hidden="true" />
                     </div>
                     <div>
@@ -45,10 +50,15 @@ const open = defineModel<boolean>({ required: true });
                     </div>
                 </button>
 
-                <button type="button"
+                <button
+                    type="button"
                     class="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition hover:border-primary hover:bg-[rgba(249,250,251,0.5)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-                    :disabled="isLoading" @click="emit('select', 'withdrawal')">
-                    <div class="flex size-10 shrink-0 items-center justify-center rounded-lg border-2 text-primary">
+                    :disabled="isLoading"
+                    @click="emit('select', 'withdrawal')"
+                >
+                    <div
+                        class="flex size-10 shrink-0 items-center justify-center rounded-lg border-2 text-primary"
+                    >
                         <ArrowUpRight class="size-5" aria-hidden="true" />
                     </div>
                     <div>
