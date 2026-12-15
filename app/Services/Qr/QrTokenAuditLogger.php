@@ -18,10 +18,13 @@ final class QrTokenAuditLogger
             actorRoleId: $input->actorRoleId,
             ipAddress: $input->ipAddress,
             userAgent: $input->userAgent,
-            requestId: $input->requestId,
             action: 'qr_token.created',
-            cif: $input->cif,
-            description: 'Membuat kode QR nasabah.',
+            targetType: 'customer',
+            targetId: $input->cif,
+            metadata: [
+                'request_id' => $input->requestId,
+                'description' => 'Membuat kode QR nasabah.',
+            ],
         );
     }
 
@@ -35,36 +38,72 @@ final class QrTokenAuditLogger
             actorRoleId: $input->actorRoleId,
             ipAddress: $input->ipAddress,
             userAgent: $input->userAgent,
-            requestId: $input->requestId,
             action: 'qr_token.pdf_downloaded',
-            cif: $cif,
-            description: 'Mengunduh lembar QR nasabah.',
+            targetType: 'customer',
+            targetId: $cif,
+            metadata: [
+                'request_id' => $input->requestId,
+                'description' => 'Mengunduh lembar QR nasabah.',
+            ],
         );
     }
 
-    private function record(
+    /**
+     * Record a bulk CIF list validation without file names or raw CIF lists.
+     */
+    public function bulkValidated(
         int $actorUserId,
         ?int $actorRoleId,
         ?string $ipAddress,
         ?string $userAgent,
         string $requestId,
+        int $totalLines,
+        int $validCount,
+        int $invalidCount,
+        int $duplicateCount,
+    ): void {
+        $this->record(
+            actorUserId: $actorUserId,
+            actorRoleId: $actorRoleId,
+            ipAddress: $ipAddress,
+            userAgent: $userAgent,
+            action: 'qr_token.bulk_validated',
+            targetType: 'qr_batch',
+            targetId: null,
+            metadata: [
+                'request_id' => $requestId,
+                'total_lines' => $totalLines,
+                'valid_count' => $validCount,
+                'invalid_count' => $invalidCount,
+                'duplicate_count' => $duplicateCount,
+                'description' => 'Memvalidasi daftar CIF massal.',
+            ],
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function record(
+        int $actorUserId,
+        ?int $actorRoleId,
+        ?string $ipAddress,
+        ?string $userAgent,
         string $action,
-        string $cif,
-        string $description,
+        string $targetType,
+        ?string $targetId,
+        array $metadata,
     ): void {
         ActivityLog::query()->create([
             'actor_user_id' => $actorUserId,
             'actor_role_id' => $actorRoleId,
             'lobby_device_id' => null,
             'action' => $action,
-            'target_type' => 'customer',
-            'target_id' => $cif,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
             'ip_address' => $ipAddress,
             'user_agent' => Str::limit((string) $userAgent, 512, ''),
-            'metadata' => [
-                'request_id' => $requestId,
-                'description' => $description,
-            ],
+            'metadata' => $metadata,
         ]);
     }
 }

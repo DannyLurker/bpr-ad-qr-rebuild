@@ -1,0 +1,26 @@
+# Verify: Bulk QR upload validation slice · spec 0012 · updated 2026-12-15
+
+_Steps derived from spec 0012 acceptance criteria AC-2, AC-3, AC-4, AC-7, and AC-8 for build plan step 1. `/check verify` runs these steps; `/test` can lock the durable ones. Build plan steps 2 to 6 add their own steps later._
+
+## Commands
+
+- [ ] `php artisan route:list --path=bff/qr-tokens --except-vendor` → shows `POST bff/qr-tokens/bulk/validate` named `bff.qr-tokens.bulk.validate` next to the single QR routes → AC-2
+- [ ] `php artisan test --compact tests/Unit/BulkQrLineParserTest.php` → all parser tests pass, including BOM handling, mixed line breaks, blank lines, invisible space trimming, duplicates, exact 1000 line and 200 CIF boundaries, and invalid rows listed before valid rows → AC-3, AC-4
+- [ ] `php artisan test --compact tests/Feature/BulkQrValidationTest.php` → all endpoint tests pass: staff success with sanitized `file_name` and counts, `0` valid CIFs still returns `200`, and each rejection returns `422` with the pinned Indonesian `file` message for missing file, wrong extension, oversized file, null bytes, invalid UTF-8, empty file, blank only file, over 1000 non blank lines, and over 200 unique valid CIFs → AC-2, AC-3, AC-4, AC-7
+- [ ] In the same feature test run, confirm the happy path writes zero `token_cifs` rows, calls no master data method, and writes exactly one `qr_token.bulk_validated` row with `target_type` `qr_batch`, null `target_id`, and only counts plus `request_id` and description in metadata → AC-4, AC-8
+- [ ] In the same feature test run, confirm a forced audit failure returns `500` with no validation data, and every `422` case writes no audit row → AC-7, AC-8
+- [ ] In the same feature test run, confirm a guest receives `401` with code `UNAUTHENTICATED` and a lobby device receives `403` with code `FORBIDDEN`, both with `Cache-Control: no-store, private` on the envelope → AC-7
+- [ ] `composer ci:check` → `vp check`, `api:check`, `vue-tsc`, Vitest, Pint, PHPStan, and the full Pest suite all pass → AC-7
+
+## Manual
+
+- [ ] Sign in as Admin, open a scratch `.txt` file with one valid CIF, one repeated CIF, one blank line, and one short line, then submit it from a scratch client to `POST /bff/qr-tokens/bulk/validate` with the session cookie → expect `200`, message `Daftar CIF berhasil divalidasi.`, invalid row first with reason `Harus tepat 6 digit angka.`, then the unique valid row → AC-3, AC-4
+- [ ] Query `activity_logs` for the latest `qr_token.bulk_validated` row → expect counts only, with no file name, no CIF list, and no token code anywhere in metadata → AC-8
+
+## Acceptance criteria coverage
+
+- AC-2 covered by the route check and the rejection cases in the feature tests.
+- AC-3 covered by the parser unit tests and the over limit endpoint cases.
+- AC-4 covered by the happy path, zero valid case, file name case, and no write plus no master call assertions.
+- AC-7 covered by the guest, lobby, validation, and audit failure cases plus the full gate.
+- AC-8 covered by the audit row shape assertions and the forced audit failure case.

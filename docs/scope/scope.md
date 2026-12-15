@@ -235,7 +235,7 @@ spec [0011](../specs/0011-deposit-withdrawal-slip/index.md) · code in `app/Serv
 
 Let Admin and Super Admin upload a new line separated `.txt` file of CIFs, sanitize and deduplicate entries, display valid versus missing CIFs, and download a combined DomPDF QR sheet securely.
 **Done when:** uploading a `.txt` batch validates file limits and each CIF against the BFF, clearly separates valid and failed entries, exports a clean multi QR PDF, and logs the batch action.
-spec [0012](../specs/0012-bulk-qr-upload/index.md)
+spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/BulkQrLineParser.php`, `app/Http/Requests/Bff/ValidateBulkQrRequest.php`, `app/Http/Controllers/Bff/ValidateBulkQrController.php`
 
 - [x] Design it (spec): `/architect bulk qr upload`
 - [ ] Build it: `/develop bulk qr upload`

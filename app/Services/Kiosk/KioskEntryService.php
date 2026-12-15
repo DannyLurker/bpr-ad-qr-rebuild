@@ -108,7 +108,7 @@ final class KioskEntryService
             $this->logRejectedQrEntry($request, $actor, $device, 'customer_not_found', $canonicalCif);
 
             throw new MasterDataNotFoundException;
-        } catch (MasterDataTimeoutException | MasterDataUpstreamException $exception) {
+        } catch (MasterDataTimeoutException|MasterDataUpstreamException $exception) {
             $this->logRejectedQrEntry($request, $actor, $device, 'upstream_error', $canonicalCif);
 
             throw $exception;
@@ -193,7 +193,7 @@ final class KioskEntryService
             $this->logRejectedAccountEntry($request, $actor, $device, 'customer_not_found');
 
             throw new MasterDataNotFoundException;
-        } catch (MasterDataTimeoutException | MasterDataUpstreamException $exception) {
+        } catch (MasterDataTimeoutException|MasterDataUpstreamException $exception) {
             $this->logRejectedAccountEntry($request, $actor, $device, 'upstream_error');
 
             throw $exception;

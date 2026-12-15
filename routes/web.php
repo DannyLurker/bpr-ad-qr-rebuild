@@ -8,6 +8,7 @@ use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
+use App\Http\Controllers\Bff\ValidateBulkQrController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Kiosk\KioskExitController;
 use App\Http\Controllers\Kiosk\QrRedirectController;
@@ -73,6 +74,10 @@ Route::prefix('bff')
         Route::post('qr-tokens', StoreQrTokenController::class)
             ->middleware('role:super_admin,admin')
             ->name('qr-tokens.store');
+
+        Route::post('qr-tokens/bulk/validate', ValidateBulkQrController::class)
+            ->middleware('role:super_admin,admin')
+            ->name('qr-tokens.bulk.validate');
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')

@@ -17,10 +17,12 @@ Both `docs/scope/scope.md` and `public/images/Bulk QR Upload.png` describe this 
 Keep validation completely free of `token_cifs` writes and server cache state, return the deduplicated `valid_cifs` list to the browser, prefetch existing `TokenCif` rows during `POST /bff/qr-tokens/bulk/pdf`, and mint only missing CIFs via independent short `QrTokenService::generate()` calls outside any outer transaction (after verifying `APP_URL` and logo readability).
 
 **Pros**:
+
 - Zero new database tables, zero cache expiration failures, and zero orphaned `token_cifs` rows if staff upload a file just to test or fix errors.
 - Avoids MySQL 8.4 `REPEATABLE READ` stale snapshot failures under concurrent bulk exports and works identically across multi instance PHP FPM workers with no shared file storage.
 
 **Cons**:
+
 - The browser holds the validated `valid_cifs` array in memory until download, so refreshing the page requires reuploading the `.txt` file.
 - Revalidates `cifs` on the download request (`max:200`, `distinct`, `/^\d{6}$/`) to keep the endpoint safe against direct API callers.
 
@@ -29,9 +31,11 @@ Keep validation completely free of `token_cifs` writes and server cache state, r
 Store the parsed CIF array in Laravel cache under a short lived UUID on validate and stream the PDF from a `GET` endpoint.
 
 **Pros**:
+
 - Download uses a plain `GET` request rather than posting a JSON list.
 
 **Cons**:
+
 - Adds cache TTL failure modes if staff pause between uploading and printing, while saving only ~1.8 KB of JSON payload.
 
 ### Batch persistence: database `qr_batches` and async queue worker
@@ -39,9 +43,11 @@ Store the parsed CIF array in Laravel cache under a short lived UUID on validate
 Persist uploaded batches to new MySQL tables and render large PDFs asynchronously in a queue worker.
 
 **Pros**:
+
 - Scales beyond `200` CIFs per file and keeps historical upload manifests.
 
 **Cons**:
+
 - Requires new migrations, a queue worker container, and file cleanup jobs for temporary PDFs, which adds operational weight absent any need for `> 200` cards per print run.
 
 ### Grid density on A4 portrait: 3 by 4 grid of 5 by 5 cm QRs (chosen)
@@ -49,9 +55,11 @@ Persist uploaded batches to new MySQL tables and render large PDFs asynchronousl
 Render `12` QR cards per A4 page (`3` columns by `4` rows) inside `@page { size: A4 portrait; margin: 18mm 15mm 16mm 15mm; }`, using a `174` mm wide HTML `<table>` (`54` mm cells holding `50` by `50` mm QRs with `2` mm dashed cut guide padding, separated by `6` mm horizontal and vertical spacer cells for `10` mm / `1` cm spacing between QR images) plus fixed monochrome bank header and footer inside the page margins.
 
 **Pros**:
+
 - Fits `200` QR codes onto `17` A4 pages instead of `200` single card pages, matching the staff cut size (`5` by `5` cm with `1` cm spacing) cleanly inside `180` mm printable width (`174` mm table) and `263` mm printable height (`234` mm table, leaving `29` mm buffer).
 
 **Cons**:
+
 - Slightly smaller QR physical size (`50` mm) than single QR sheets (`60` mm), so physical scan distance testing at the kiosk is listed as a post build follow up.
 
 ## Rationale
