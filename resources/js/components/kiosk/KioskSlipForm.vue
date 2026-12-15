@@ -505,7 +505,7 @@ const sourceOfFundsOptions = [
                             :class="
                                 sourceOfFundsInput === option.value
                                     ? 'border-brand-orange bg-accent'
-                                    : 'border-border bg-card hover:bg-[rgba(249,250,251,0.5)]'
+                                    : 'border-border bg-card hover:bg-muted/50'
                             "
                         >
                             <input

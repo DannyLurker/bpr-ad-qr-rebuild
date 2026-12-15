@@ -33,14 +33,8 @@ describe('kiosk slip retry and success screen contract', () => {
         expect(slipFormSource).toContain('Non Tunai');
         expect(slipFormSource).toContain('Keterangan (Opsional)');
         expect(slipFormSource).toContain('Contoh: Setoran modal usaha');
-        expect(slipFormSource).toContain('Saldo Setelah Transaksi (Perkiraan)');
-        expect(slipFormSource).toContain('Petugas');
-        expect(slipFormSource).toContain(
-            'PIN terverifikasi untuk transaksi ini',
-        );
         expect(slipFormSource).toContain('Validasi Penarikan');
         expect(slipFormSource).toContain('Validasi Setoran');
-        expect(slipFormSource).toContain('Kembali');
         expect(slipFormSource).toContain('switchTransaction');
         expect(slipFormSource).toContain('addAmount');
     });

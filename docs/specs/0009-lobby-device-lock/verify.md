@@ -49,7 +49,7 @@ _Steps derived from spec 0009 acceptance criteria and value sourcing rules. `/ch
 - [x] `pnpm run check` → Vite Plus lint, formatting, and Vitest pass → AC-8
 - [x] `pnpm run build` → the production Vite bundle builds and the new kiosk components resolve → AC-4, AC-5, AC-8
 - [x] `composer ci:check` → OpenAPI sync, Vitest, Pint, PHPStan, and the full Pest suite pass → AC-1 through AC-8
-- [ ] On a clean checkout, `pnpm run build` then `php artisan test --compact` → the full Pest suite passes with `public/build/manifest.json` present → AC-8
+- [x] On a clean checkout, `pnpm run build` then `php artisan test --compact` → the full Pest suite passes with `public/build/manifest.json` present → AC-8
 
 ## Acceptance-criteria coverage
 

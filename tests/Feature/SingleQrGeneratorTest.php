@@ -479,7 +479,6 @@ test('the PDF download renders a one page A4 sheet with only the pinned public c
         ->and(preg_match('/\/Count\s+1\b/', $pdf))->toBe(1)
         ->and($pdf)->toContain('/MediaBox [0.000 0.000 595.280 841.890]')
         ->and($text)->toContain('BPR Agra Dhana')
-        ->and($text)->toContain('Pindai kode QR ini pada mesin slip transaksi di lobi.')
         ->and($text)->toContain('Terminal layanan nasabah')
         ->and($text)->not->toContain('000655')
         ->and($text)->not->toContain($token->code);

@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] - 2026-12-15
+
+### Added
+
+- Deposit and withdrawal slip printing at the lobby kiosk (see spec 0011). A PIN verified customer chooses Setor or Penarikan, selects an account on the slip form, and fills amount, required initiator phone, deposit source, and optional remarks. The server validates the account and fields, computes the amount in Indonesian words, and returns a review with a short lived preview token before anything prints. A typed account number session can print a deposit slip only, with no PIN gate, no balance, and no withdrawal.
+- Slip print endpoint with duplicate protection. A cache lock keyed by the server generated idempotency key guards the send, a repeated key after a success returns the prior result and never prints again, and a failed send creates no transaction record so a deliberate retry with a new preview stays possible. The kiosk warns that duplicate paper may result from a retry.
+- Thermal printer support through `ReceiptPrinterInterface` and `mike42/escpos-php` over TCP port `9100`, with a per device `printer_ip` column, the `KIOSK_PRINTER_IP` shared fallback, and `KIOSK_PRINTER_CAPABILITY_PROFILE` for the printer model profile. Amount limits come from `KIOSK_TRANSACTION_MIN_AMOUNT` (default `1`) and the optional `KIOSK_TRANSACTION_MAX_AMOUNT` (no maximum until the bank sets one).
+- Immutable slip records and print audit events. A `transaction_logs` row is written only after the printer accepts the complete payload, together with `kiosk.slip_print_started` and `kiosk.slip_print_accepted` activity rows. Failed sends write `kiosk.slip_print_failed` with a minimal result code and no transaction target. Activity metadata never holds a name, phone number, CIF, account number, amount, preview token, or idempotency key.
+- Matched owner name on the typed account deposit entry reply (`owner_name`) for the slip form customer strip, under the spec 0011 amendment. The generic deposit only lookup projection stays masked, and no CIF, balance, sibling account, or withdrawal option is exposed.
+- A stop button on the kiosk camera scanner, so staff can end camera scanning and use the manual code field.
+- A global error toast for failures across the app, mounted in the back office, auth, and kiosk layouts. The toast stays silent for expired sessions, aborted requests, and background polls.
+- Draft spec 0012 for bulk QR upload and batch PDF export (proposed only, no built behaviour yet).
+
+### Changed
+
+- PIN success now opens the transaction choice dialog directly. The earlier verified summary screen was removed because it duplicated the account choice on the slip form. The server verified stage and API wrapper did not change.
+- The CIF is now exactly six digits everywhere (see specs 0002, 0004, 0007, and 0010). Both BFF entry points validate with `digits:6`, fresh databases create the CIF columns as `varchar(6)`, bank payload CIF values must be six digits, and the first use temporary PIN is the CIF itself. Leading zeros are preserved, and any other length returns `422`. The QR generator CIF input now enforces the same limit in the browser.
+- The printed QR sheet is simplified in the current working tree. The sheet now shows the QR code and the footer line only, without the bank header, logo, cut guide, or instruction line, and the PDF test matches the new sheet.
+- Input error messages render directly below their fields on the QR generator page and across the kiosk entry, PIN, and slip forms. Other errors keep the page alert and the previous preview where the flow already kept it.
+- Colour classes that used opacity modifiers now use exact `rgba` values across the app, so the tablet browser renders the same colours as the development browser. One slip form hover state moved back to a muted background token in the current working tree.
+
+### Security
+
+- The initiator phone number is required at every layer, from the print request through the preview token and slip document to the NOT NULL `transaction_logs` column added by migration. Phone values stay out of activity metadata.
+- Withdrawal amounts are rechecked against a fresh bank balance at preview and again at print, and the selected account is rechecked against the session CIF, or against the typed account match, before printing. The recheck balance value never appears in preview or print responses, the session, or activity logs.
+- The preview token binds the normalised slip fields, the customer session, the transaction type, the matched account, and the current server date. Print revalidates the token and reloads bank details, and a cache error while taking the print lock fails closed.
+
+### Upgrade notes
+
+- Run the new migrations for the per device printer address (`2026_12_14_105633_add_printer_ip_to_lobby_devices_table`) and the required initiator phone column (`2026_12_14_183830_make_initiator_phone_number_required_on_transaction_logs_table`).
+- Set `KIOSK_PRINTER_IP` or provision `printer_ip` per lobby device before printing. Printing fails closed when no printer address resolves. The optional `KIOSK_TRANSACTION_MAX_AMOUNT` stays unset until the bank sets a maximum.
+- Existing databases keep their wider CIF columns, because the six digit change edited the original create migrations. Fresh installs get `varchar(6)` columns. Server validation enforces six digits on every path either way, and a follow up alter migration can narrow existing columns later.
+- Rebuild frontend assets with `pnpm run build` after pulling these changes.
+
 ## [0.8.0] - 2026-12-13
 
 ### Added
