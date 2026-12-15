@@ -71,7 +71,8 @@ describe('BulkQrGenerator page contract', () => {
     it('sends validation as FormData and the PDF download through apiBlobRequest', () => {
         expect(page).toContain('body.append');
         expect(page).toContain('apiBlobRequest');
-        expect(page).toContain('/bff/qr-tokens/bulk/pdf');
+        expect(page).toContain('@/routes/bff/qr-tokens/bulk');
+        expect(page).toContain('bulkQrPdfRoute()');
         expect(page).toContain('valid_cifs');
     });
 

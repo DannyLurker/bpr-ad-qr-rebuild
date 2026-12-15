@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Bff\ContractPingController;
+use App\Http\Controllers\Bff\DownloadBulkQrPdfController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
 use App\Http\Controllers\Bff\KioskController;
 use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
@@ -79,6 +80,10 @@ Route::prefix('bff')
         Route::post('qr-tokens/bulk/validate', ValidateBulkQrController::class)
             ->middleware('role:super_admin,admin')
             ->name('qr-tokens.bulk.validate');
+
+        Route::post('qr-tokens/bulk/pdf', DownloadBulkQrPdfController::class)
+            ->middleware('role:super_admin,admin')
+            ->name('qr-tokens.bulk.pdf');
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')

@@ -82,6 +82,37 @@ final class QrTokenAuditLogger
     }
 
     /**
+     * Record a bulk PDF download without token codes, payloads, or CIF lists.
+     */
+    public function bulkPdfDownloaded(
+        int $actorUserId,
+        ?int $actorRoleId,
+        ?string $ipAddress,
+        ?string $userAgent,
+        string $requestId,
+        int $totalCount,
+        int $createdCount,
+        int $reusedCount,
+    ): void {
+        $this->record(
+            actorUserId: $actorUserId,
+            actorRoleId: $actorRoleId,
+            ipAddress: $ipAddress,
+            userAgent: $userAgent,
+            action: 'qr_token.bulk_pdf_downloaded',
+            targetType: 'qr_batch',
+            targetId: null,
+            metadata: [
+                'request_id' => $requestId,
+                'total_count' => $totalCount,
+                'created_count' => $createdCount,
+                'reused_count' => $reusedCount,
+                'description' => 'Mengunduh lembar QR nasabah massal.',
+            ],
+        );
+    }
+
+    /**
      * @param  array<string, mixed>  $metadata
      */
     private function record(

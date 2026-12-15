@@ -11,6 +11,16 @@ class QrPayloadBuilder
      */
     public function build(string $code): string
     {
+        $this->assertValidBaseUrl();
+
+        return rtrim((string) config('app.url'), '/').'/q/'.$code;
+    }
+
+    /**
+     * Fail fast when the configured application URL cannot build payloads.
+     */
+    public function assertValidBaseUrl(): void
+    {
         $baseUrl = config('app.url');
 
         if (! is_string($baseUrl) || ! $this->isAbsoluteHttpUrl($baseUrl)) {
@@ -18,8 +28,6 @@ class QrPayloadBuilder
                 'APP_URL must be a non empty absolute HTTP or HTTPS URL.'
             );
         }
-
-        return rtrim($baseUrl, '/').'/q/'.$code;
     }
 
     private function isAbsoluteHttpUrl(string $url): bool

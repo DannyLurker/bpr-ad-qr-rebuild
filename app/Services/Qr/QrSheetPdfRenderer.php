@@ -29,15 +29,7 @@ final class QrSheetPdfRenderer
             'qrPngDataUrl' => $qrPngDataUrl,
         ])->render();
 
-        $options = new Options;
-        $options->set('defaultFont', 'DejaVu Sans');
-        $options->set('isHtml5ParserEnabled', true);
-        $options->set('isRemoteEnabled', false);
-
-        $dompdf = new Dompdf($options);
-        $dompdf->loadHtml($html, 'UTF-8');
-        $dompdf->setPaper('A4', 'portrait');
-        $dompdf->render();
+        $dompdf = $this->renderHtml($html);
 
         if ($dompdf->getCanvas()->get_page_count() !== 1) {
             throw new RuntimeException('QR sheet PDF must fit on one A4 page.');
@@ -46,7 +38,31 @@ final class QrSheetPdfRenderer
         return $dompdf->output();
     }
 
-    private function logoDataUri(): string
+    /**
+     * Render a combined multi page QR sheet grid and return the PDF binary.
+     *
+     * @param  list<array{cif: string, qrPngDataUrl: string}>  $qrPngData
+     */
+    public function renderBulk(array $qrPngData, string $logoDataUri): string
+    {
+        $html = view('pdf.qr-sheet-bulk', [
+            'bankName' => (string) config('app.name'),
+            'footerText' => self::FOOTER_TEXT,
+            'logoDataUri' => $logoDataUri,
+            'chunks' => array_chunk($qrPngData, 12),
+        ])->render();
+
+        $dompdf = $this->renderHtml($html);
+        $expectedPages = (int) ceil(count($qrPngData) / 12);
+
+        if ($dompdf->getCanvas()->get_page_count() !== $expectedPages) {
+            throw new RuntimeException('Bulk QR sheet PDF page count does not match the expected page count.');
+        }
+
+        return $dompdf->output();
+    }
+
+    public function logoDataUri(): string
     {
         $path = public_path(self::LOGO_PATH);
 
@@ -78,6 +94,21 @@ final class QrSheetPdfRenderer
             throw new RuntimeException('QR sheet logo file is empty.');
         }
 
-        return 'data:image/png;base64,'.base64_encode($contents);
+        return 'data:image/png;base64,' . base64_encode($contents);
+    }
+
+    private function renderHtml(string $html): Dompdf
+    {
+        $options = new Options;
+        $options->set('defaultFont', 'DejaVu Sans');
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('isRemoteEnabled', false);
+
+        $dompdf = new Dompdf($options);
+        $dompdf->loadHtml($html, 'UTF-8');
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        return $dompdf;
     }
 }

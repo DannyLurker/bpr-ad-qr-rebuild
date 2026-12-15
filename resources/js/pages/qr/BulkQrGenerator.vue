@@ -20,6 +20,7 @@ import { apiBlobRequest, apiRequest } from '@/lib/apiClient';
 import { formatFileSizeId } from '@/lib/formatters';
 import { qrGenerator } from '@/routes';
 import { bulk as qrGeneratorBulk } from '@/routes/qr-generator';
+import { pdf as bulkQrPdfRoute } from '@/routes/bff/qr-tokens/bulk';
 import type {
     ApiErrorDetails,
     BulkQrPdfRequest,
@@ -236,11 +237,9 @@ const downloadPdf = async (): Promise<void> => {
     isDownloading.value = true;
 
     try {
-        // The Wayfinder helper for this route arrives with the route in build plan 4.
-        const result = await apiBlobRequest(
-            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
-            { body: payload },
-        );
+        const result = await apiBlobRequest(bulkQrPdfRoute(), {
+            body: payload,
+        });
 
         if (!result.ok) {
             alertErrors.value = [result.message];
