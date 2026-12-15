@@ -238,11 +238,11 @@ Let Admin and Super Admin upload a new line separated `.txt` file of CIFs, sanit
 spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/BulkQrLineParser.php`, `app/Http/Requests/Bff/ValidateBulkQrRequest.php`, `app/Http/Controllers/Bff/ValidateBulkQrController.php`, `app/Services/Qr/BulkQrPdfService.php`, `app/Http/Controllers/Bff/DownloadBulkQrPdfController.php`, `resources/views/pdf/qr-sheet-bulk.blade.php`, `resources/js/pages/qr/BulkQrGenerator.vue`, `resources/js/components/QrModeSwitch.vue`, `resources/js/lib/apiClient.ts`
 
 - [x] Design it (spec): `/architect bulk qr upload`
-- [ ] Build it: `/develop bulk qr upload`
+- [x] Build it: `/develop bulk qr upload`
     - [x] Newline `.txt` parser, validation endpoint, OpenAPI contract, and Wayfinder helpers (`AC-2`, `AC-3`, `AC-4`, `AC-7`, `AC-10`)
     - [x] `BulkQrGenerator.vue`, `Satuan`/`Massal` switch, sidebar prefix match, and `apiBlobRequest()` (`AC-1`, `AC-9`)
     - [x] Batch token minting, `3` by `4` A4 DomPDF sheet (`5` by `5` cm QRs), and audit logs (`AC-5`, `AC-6`, `AC-7`, `AC-8`)
-    - [ ] Pest and Vitest coverage plus `pnpm run build`, `pnpm run check`, and `composer ci:check` (`AC-1` through `AC-10`)
+    - [x] Pest and Vitest coverage plus `pnpm run build`, `pnpm run check`, and `composer ci:check` (`AC-1` through `AC-10`)
 - [ ] Verify it: `/check verify bulk qr upload`
 - [ ] Test it: `/test bulk qr upload`
 - [ ] Review it (fresh model): `/check review bulk qr upload`
@@ -251,7 +251,7 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
 ### 13. Customer balance lookup & PIN reset · needs a decision
 
 Let Admin and Super Admin look up read only customer balances via the BFF (logging every view) and reset forgotten or locked customer PINs to a random temporary PIN without staff ever viewing or picking custom PINs.
-**Done when:** balance lookups show read only account details and log each view in `activity_logs`, and PIN resets clear lockouts into a forced `temp_pin` state resolved safely on the next kiosk scan.
+**Done when:** balance lookups show read only account details and log each view in `activity_logs`, and PIN resets clear lockouts into a forced `temp_pin` state resolved safely on the next kiosk scan. `temp_pin` is CIF value
 
 - [ ] Design it (spec): `/architect balance lookup & pin reset`
 

@@ -94,7 +94,7 @@ final class QrSheetPdfRenderer
             throw new RuntimeException('QR sheet logo file is empty.');
         }
 
-        return 'data:image/png;base64,' . base64_encode($contents);
+        return 'data:image/png;base64,'.base64_encode($contents);
     }
 
     private function renderHtml(string $html): Dompdf

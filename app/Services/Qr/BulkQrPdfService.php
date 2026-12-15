@@ -53,8 +53,8 @@ final class BulkQrPdfService
             if ($existing instanceof TokenCif) {
                 $payload = $this->payloadBuilder->build($existing->code);
                 $qrPngData[] = [
-                    "cif" => $cif,
-                    "qrPngDataUrl" => $this->pngRenderer->renderDataUrl($payload),
+                    'cif' => $cif,
+                    'qrPngDataUrl' => $this->pngRenderer->renderDataUrl($payload),
                 ];
 
                 continue;
@@ -74,8 +74,8 @@ final class BulkQrPdfService
             }
 
             $qrPngData[] = [
-                "cif" => $cif,
-                "qrPngDataUrl" => $result->qrPngDataUrl,
+                'cif' => $cif,
+                'qrPngDataUrl' => $result->qrPngDataUrl,
             ];
         }
 

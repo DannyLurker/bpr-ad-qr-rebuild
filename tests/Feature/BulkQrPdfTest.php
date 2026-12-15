@@ -4,12 +4,14 @@ use App\Enums\ApiErrorCode;
 use App\Models\ActivityLog;
 use App\Models\TokenCif;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 function bulkPdfText(string $pdf): string
@@ -96,10 +98,8 @@ test('bulk pdf mints missing tokens, reuses stored tokens, and writes ordered au
     expect($pdf)->toStartWith('%PDF-')
         ->and(bulkPdfPageCount($pdf))->toBe(1)
         ->and($pdf)->toContain('/MediaBox [0.000 0.000 595.280 841.890]')
-        ->and($text)->toContain('BPR Agra Dhana')
-        ->and($text)->toContain('Terminal layanan nasabah')
-        ->and($text)->not->toContain('000001')
-        ->and($text)->not->toContain('000002')
+        ->and($text)->toContain('000001')
+        ->and($text)->toContain('000002')
         ->and($text)->not->toContain($existing->code);
 
     expect(TokenCif::query()->count())->toBe(2)
@@ -130,15 +130,35 @@ test('bulk pdf mints missing tokens, reuses stored tokens, and writes ordered au
         ->and($downloadLog->metadata['description'])->toBe('Mengunduh lembar QR nasabah massal.');
 
     $minted = TokenCif::query()->where('customer_cif', '000001')->sole();
-    expect($downloadLog->metadata)->not->toContain($minted->code);
+    expect($downloadLog->metadata)->not->toContain($minted->code)
+        ->and($createdLogs->sole()->id)->toBeLessThan($downloadLog->id);
 });
 
 // covers: AC-6
-test('bulk pdf paginates at exactly twelve cards per page for 13 and 200 CIFs', function () {
+test('bulk pdf paginates at exactly twelve cards per page for 1, 12, 13, and 200 CIFs', function () {
     config(['app.url' => 'https://bpr-ad.local']);
 
     $admin = User::factory()->admin()->create();
     actingAs($admin);
+
+    $singlePdf = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000300']])
+        ->assertOk()
+        ->streamedContent();
+
+    expect(bulkPdfPageCount($singlePdf))->toBe(1)
+        ->and(bulkPdfText($singlePdf))->toContain('000300');
+
+    $twelve = [];
+
+    for ($i = 300; $i < 312; $i++) {
+        $twelve[] = sprintf('%06d', $i);
+    }
+
+    $twelvePdf = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => $twelve])
+        ->assertOk()
+        ->streamedContent();
+
+    expect(bulkPdfPageCount($twelvePdf))->toBe(1);
 
     $thirteen = [];
 
@@ -151,7 +171,7 @@ test('bulk pdf paginates at exactly twelve cards per page for 13 and 200 CIFs', 
         ->streamedContent();
 
     expect(bulkPdfPageCount($thirteenPdf))->toBe(2)
-        ->and(bulkPdfText($thirteenPdf))->not->toContain('000100');
+        ->and(bulkPdfText($thirteenPdf))->toContain('000100');
 
     $twoHundred = [];
 
@@ -286,4 +306,30 @@ test('bulk pdf audit failures return 500 without a PDF body', function () {
 
     expect(TokenCif::query()->where('customer_cif', '000001')->exists())->toBeTrue()
         ->and(ActivityLog::query()->where('action', 'qr_token.bulk_pdf_downloaded')->count())->toBe(0);
+});
+
+// covers: AC-8
+test('validate then bulk pdf writes audits in the fixed order', function () {
+    config(['app.url' => 'https://bpr-ad.local']);
+
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    post(route('bff.qr-tokens.bulk.validate'), [
+        'file' => UploadedFile::fake()->createWithContent('urutan.txt', "000401\n000402\n", 'text/plain'),
+    ])->assertOk()
+        ->assertJsonPath('data.valid_cifs', ['000401', '000402']);
+
+    postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000401', '000402']])
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    $actions = ActivityLog::query()->orderBy('id')->pluck('action')->all();
+
+    expect($actions)->toBe([
+        'qr_token.bulk_validated',
+        'qr_token.created',
+        'qr_token.created',
+        'qr_token.bulk_pdf_downloaded',
+    ]);
 });

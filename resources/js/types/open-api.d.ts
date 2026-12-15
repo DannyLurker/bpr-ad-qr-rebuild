@@ -268,7 +268,7 @@ export interface paths {
         put?: never;
         /**
          * Download one combined A4 sheet of QR codes for validated CIFs
-         * @description Mints missing tokens, reuses stored tokens, and renders every QR into one in memory A4 PDF attachment with 12 cards per page. The document never contains a CIF, a customer name, token code text, or the upload file name.
+         * @description Mints missing tokens, reuses stored tokens, and renders every QR into one in memory A4 PDF attachment with 12 cards per page. The document prints the CIF number above each QR and never contains a customer name, token code text, or the upload file name.
          */
         post: operations["downloadBulkQrTokenPdf"];
         delete?: never;

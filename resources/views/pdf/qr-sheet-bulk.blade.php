@@ -95,17 +95,6 @@
             margin: 0;
         }
 
-        .footer {
-            position: fixed;
-            right: 0;
-            bottom: 0;
-            left: 0;
-            border-top: 0.5pt solid #e5e7eb;
-            padding-top: 3mm;
-            color: #4b5563;
-            font-size: 7.5pt;
-            text-align: center;
-        }
     </style>
 </head>
 
