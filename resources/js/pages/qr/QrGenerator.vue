@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { apiRequest } from '@/lib/apiClient';
+import { showErrorToast } from '@/lib/errorToast';
 import { formatDateId, formatTimeWib } from '@/lib/formatters';
 import { qrGenerator } from '@/routes';
 import { pdf as qrTokenPdfRoute } from '@/routes/bff/qr-tokens';
@@ -145,15 +146,15 @@ const readErrorMessage = async (
 
             const meta =
                 'meta' in payload &&
-                    typeof payload.meta === 'object' &&
-                    payload.meta !== null
+                typeof payload.meta === 'object' &&
+                payload.meta !== null
                     ? payload.meta
                     : null;
 
             const requestId =
                 meta !== null &&
-                    'request_id' in meta &&
-                    typeof meta.request_id === 'string'
+                'request_id' in meta &&
+                typeof meta.request_id === 'string'
                     ? meta.request_id
                     : headerRequestId;
 
@@ -195,6 +196,7 @@ const downloadPdf = async (): Promise<void> => {
         if (!response.ok) {
             const failure = await readErrorMessage(response);
 
+            showErrorToast();
             alertErrors.value = [failure.message];
             alertRequestId.value = failure.requestId;
 
@@ -212,6 +214,7 @@ const downloadPdf = async (): Promise<void> => {
         link.remove();
         URL.revokeObjectURL(objectUrl);
     } catch {
+        showErrorToast();
         alertErrors.value = [
             'Tidak dapat terhubung ke server. Periksa koneksi jaringan Anda.',
         ];
@@ -222,12 +225,13 @@ const downloadPdf = async (): Promise<void> => {
 </script>
 
 <template>
-
     <Head title="Buat QR Nasabah" />
 
     <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <header class="space-y-2">
-            <p class="font-label text-xs font-bold tracking-[0.15em] text-brand-red uppercase">
+            <p
+                class="font-label text-xs font-bold tracking-[0.15em] text-brand-red uppercase"
+            >
                 Operasional
             </p>
             <h1 class="text-3xl font-bold tracking-tight text-foreground">
@@ -238,7 +242,11 @@ const downloadPdf = async (): Promise<void> => {
             </p>
         </header>
 
-        <AlertError v-if="alertErrors.length > 0" :errors="alertErrors" :request-id="alertRequestId" />
+        <AlertError
+            v-if="alertErrors.length > 0"
+            :errors="alertErrors"
+            :request-id="alertRequestId"
+        />
 
         <div class="grid gap-6 lg:grid-cols-2">
             <Card class="border-border bg-card">
@@ -248,33 +256,62 @@ const downloadPdf = async (): Promise<void> => {
                 </CardHeader>
 
                 <CardContent>
-                    <form class="space-y-4" :aria-busy="isSubmitting" @submit.prevent="submit">
+                    <form
+                        class="space-y-4"
+                        :aria-busy="isSubmitting"
+                        @submit.prevent="submit"
+                    >
                         <div class="grid gap-2">
-                            <Label for="cif"
-                                class="font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase">
+                            <Label
+                                for="cif"
+                                class="font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase"
+                            >
                                 NOMOR CIF
                             </Label>
                             <div class="relative">
                                 <QrCode
                                     class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                                    aria-hidden="true" />
-                                <Input id="cif" v-model="cif" name="cif" class="pl-10" inputmode="numeric"
-                                    autocomplete="off" placeholder="00128476" :disabled="isSubmitting"
-                                    :aria-invalid="fieldError !== null" aria-describedby="cif-help cif-error"
-                                    length="6" />
+                                    aria-hidden="true"
+                                />
+                                <Input
+                                    id="cif"
+                                    v-model="cif"
+                                    name="cif"
+                                    class="pl-10"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    placeholder="00128476"
+                                    :disabled="isSubmitting"
+                                    :aria-invalid="fieldError !== null"
+                                    aria-describedby="cif-help cif-error"
+                                    length="6"
+                                />
                             </div>
-                            <p id="cif-help" class="text-sm text-muted-foreground">
+                            <InputError
+                                id="cif-error"
+                                :message="fieldError ?? ''"
+                            />
+                            <p
+                                id="cif-help"
+                                class="text-sm text-muted-foreground"
+                            >
                                 Kode QR tidak memuat CIF dalam bentuk teks
                                 terbuka.
                             </p>
-                            <InputError id="cif-error" :message="fieldError ?? ''" />
                         </div>
 
-                        <Button type="submit" class="min-h-11 w-full" :disabled="isSubmitting"
-                            :aria-busy="isSubmitting">
+                        <Button
+                            type="submit"
+                            class="min-h-11 w-full"
+                            :disabled="isSubmitting"
+                            :aria-busy="isSubmitting"
+                        >
                             <Spinner v-if="isSubmitting" aria-hidden="true" />
                             Buat QR
-                            <ArrowRight v-if="!isSubmitting" aria-hidden="true" />
+                            <ArrowRight
+                                v-if="!isSubmitting"
+                                aria-hidden="true"
+                            />
                         </Button>
                         <p class="sr-only" role="status">
                             {{ isSubmitting ? 'Sedang membuat kode QR.' : '' }}
@@ -290,32 +327,55 @@ const downloadPdf = async (): Promise<void> => {
                         Token acak · tanpa data pribadi
                     </CardDescription>
                     <CardAction v-if="mintedToken !== null">
-                        <Badge variant="outline" class="border-success/20 bg-success/10 text-success">
+                        <Badge
+                            variant="outline"
+                            class="border-[rgba(21,128,61,0.2)] bg-[rgba(21,128,61,0.1)] text-success"
+                        >
                             Siap diunduh
                         </Badge>
                     </CardAction>
                 </CardHeader>
 
                 <CardContent class="flex flex-1 flex-col">
-                    <div v-if="mintedToken === null"
-                        class="flex min-h-60 flex-1 flex-col items-center justify-center gap-3 rounded-lg bg-muted/40 p-6 text-center">
-                        <QrCode class="size-10 text-muted-foreground" aria-hidden="true" />
+                    <div
+                        v-if="mintedToken === null"
+                        class="flex min-h-60 flex-1 flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center"
+                    >
+                        <QrCode
+                            class="size-10 text-muted-foreground"
+                            aria-hidden="true"
+                        />
                         <p class="max-w-xs text-sm text-muted-foreground">
                             Pratinjau QR muncul setelah kode dibuat.
                         </p>
                     </div>
-                    <div v-else class="flex min-h-60 flex-1 items-center justify-center rounded-lg bg-muted/40 p-6">
-                        <img :src="mintedToken.qr_png_data_url" alt="Pratinjau kode QR nasabah"
-                            class="size-60 max-w-full rounded-sm bg-white" width="240" height="240" />
+                    <div
+                        v-else
+                        class="flex min-h-60 flex-1 items-center justify-center rounded-lg bg-[rgba(249,250,251,0.4)] p-6"
+                    >
+                        <img
+                            :src="mintedToken.qr_png_data_url"
+                            alt="Pratinjau kode QR nasabah"
+                            class="size-60 max-w-full rounded-sm bg-white"
+                            width="240"
+                            height="240"
+                        />
                     </div>
                 </CardContent>
 
-                <CardFooter class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+                <CardFooter
+                    class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
+                >
                     <p class="text-sm text-muted-foreground">
                         {{ createdLine ?? 'Belum ada kode QR.' }}
                     </p>
-                    <Button type="button" class="min-h-11" :disabled="!canDownload" :aria-busy="isDownloading"
-                        @click="downloadPdf">
+                    <Button
+                        type="button"
+                        class="min-h-11"
+                        :disabled="!canDownload"
+                        :aria-busy="isDownloading"
+                        @click="downloadPdf"
+                    >
                         <Spinner v-if="isDownloading" aria-hidden="true" />
                         <Download v-else aria-hidden="true" />
                         Unduh PDF
@@ -324,8 +384,13 @@ const downloadPdf = async (): Promise<void> => {
             </Card>
         </div>
 
-        <div class="flex items-start gap-3 rounded-lg border-l-4 border-brand-orange bg-muted/40 p-4">
-            <Activity class="mt-0.5 size-5 shrink-0 text-brand-red" aria-hidden="true" />
+        <div
+            class="flex items-start gap-3 rounded-lg border-l-4 border-brand-orange bg-[rgba(249,250,251,0.4)] p-4"
+        >
+            <Activity
+                class="mt-0.5 size-5 shrink-0 text-brand-red"
+                aria-hidden="true"
+            />
             <p class="text-sm text-muted-foreground">
                 Pembuatan dan unduhan QR dicatat di log aktivitas. Berkas PDF
                 hanya tersedia melalui unduhan terautentikasi.

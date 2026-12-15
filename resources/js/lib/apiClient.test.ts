@@ -11,6 +11,11 @@ import {
     readXsrfToken,
     setUnauthorizedHandler,
 } from '@/lib/apiClient';
+import { showErrorToast } from '@/lib/errorToast';
+
+vi.mock('@/lib/errorToast', () => ({
+    showErrorToast: vi.fn(),
+}));
 
 describe('readXsrfToken', () => {
     const originalDocument = globalThis.document;
@@ -69,6 +74,7 @@ describe('apiRequest', () => {
     const originalFetch = globalThis.fetch;
 
     beforeEach(() => {
+        vi.mocked(showErrorToast).mockClear();
         Object.defineProperty(globalThis, 'document', {
             value: { cookie: 'XSRF-TOKEN=token%3D%3D' },
             configurable: true,
@@ -367,5 +373,78 @@ describe('apiRequest', () => {
             meta: null,
         });
         expect(unauthorizedHook).not.toHaveBeenCalled();
+    });
+
+    it('shows the generic error toast on failure but not on success, when suppressed, or on 401', async () => {
+        globalThis.fetch = vi
+            .fn<typeof fetch>()
+            .mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        message: 'Data belum valid.',
+                        error: {
+                            code: 'VALIDATION_ERROR',
+                            details: { amount: ['Nominal tidak valid.'] },
+                        },
+                        meta: { request_id: 'req-422-001' },
+                    }),
+                    { status: 422 },
+                ),
+            )
+            .mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        message: 'Data belum valid.',
+                        error: {
+                            code: 'VALIDATION_ERROR',
+                            details: { amount: ['Nominal tidak valid.'] },
+                        },
+                        meta: { request_id: 'req-422-002' },
+                    }),
+                    { status: 422 },
+                ),
+            )
+            .mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        message: 'Sesi Anda telah berakhir.',
+                        error: {
+                            code: 'UNAUTHENTICATED',
+                            details: null,
+                        },
+                        meta: { request_id: 'req-401-002' },
+                    }),
+                    { status: 401 },
+                ),
+            )
+            .mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        success: true,
+                        message: null,
+                        data: { status: 'ok' },
+                        meta: { request_id: 'req-200-001' },
+                    }),
+                    { status: 200 },
+                ),
+            );
+
+        await apiRequest({ url: '/bff/items', method: 'post' });
+        expect(showErrorToast).toHaveBeenCalledTimes(1);
+
+        await apiRequest(
+            { url: '/bff/items', method: 'post' },
+            { suppressErrorToast: true },
+        );
+        expect(showErrorToast).toHaveBeenCalledTimes(1);
+
+        await apiRequest({ url: '/bff/items', method: 'get' });
+        expect(showErrorToast).toHaveBeenCalledTimes(1);
+
+        await apiRequest({ url: '/bff/contract-ping', method: 'get' });
+        expect(showErrorToast).toHaveBeenCalledTimes(1);
     });
 });

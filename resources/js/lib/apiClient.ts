@@ -8,6 +8,7 @@ import type {
     UnauthorizedHandler,
     WayfinderRoute,
 } from '@/types/api';
+import { showErrorToast } from '@/lib/errorToast';
 
 const NETWORK_ERROR_MESSAGE =
     'Tidak dapat terhubung ke server. Periksa koneksi jaringan Anda.';
@@ -127,8 +128,14 @@ export async function apiRequest<T>(
             body: requestBody,
             signal: options.signal,
         });
-    } catch {
-        return buildNetworkError();
+    } catch (error) {
+        const failure = buildNetworkError();
+
+        if (!options.signal?.aborted && !isAbortError(error)) {
+            notifyErrorToast(failure, options);
+        }
+
+        return failure;
     }
 
     const fallbackRequestId = response.headers.get('X-Request-Id');
@@ -137,7 +144,11 @@ export async function apiRequest<T>(
         : null;
 
     if (response.status === 204) {
-        return buildInvalidResponse(response.status, fallbackMeta);
+        const failure = buildInvalidResponse(response.status, fallbackMeta);
+
+        notifyErrorToast(failure, options);
+
+        return failure;
     }
 
     let payload: unknown;
@@ -150,6 +161,7 @@ export async function apiRequest<T>(
         }
 
         const failure = buildInvalidResponse(response.status, fallbackMeta);
+        notifyErrorToast(failure, options);
         notifyIfUnauthorized(failure, options.onUnauthorized);
 
         return failure;
@@ -177,15 +189,33 @@ export async function apiRequest<T>(
             meta: payload.meta,
         };
 
+        notifyErrorToast(failure, options);
         notifyIfUnauthorized(failure, options.onUnauthorized);
 
         return failure;
     }
 
     const failure = buildInvalidResponse(response.status, fallbackMeta);
+    notifyErrorToast(failure, options);
     notifyIfUnauthorized(failure, options.onUnauthorized);
 
     return failure;
+}
+
+function notifyErrorToast(
+    result: ApiFailureResult,
+    options: ApiRequestOptions,
+): void {
+    if (
+        options.suppressErrorToast ||
+        result.status === 401 ||
+        result.status === 419 ||
+        result.error.code === 'KIOSK_SESSION_EXPIRED'
+    ) {
+        return;
+    }
+
+    showErrorToast();
 }
 
 function buildNetworkError(): ApiFailureResult {

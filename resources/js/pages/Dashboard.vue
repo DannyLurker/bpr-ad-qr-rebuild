@@ -56,7 +56,7 @@ const serviceHighlights = [
                 aria-hidden="true"
             />
             <div
-                class="pointer-events-none absolute -top-20 -right-20 size-64 rounded-full border-[20px] border-brand-gold/15"
+                class="pointer-events-none absolute -top-20 -right-20 size-64 rounded-full border-[20px] border-[rgba(230,184,0,0.15)]"
                 aria-hidden="true"
             />
 
@@ -87,7 +87,7 @@ const serviceHighlights = [
                 </div>
 
                 <div
-                    class="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-muted/60 px-4 py-3"
+                    class="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-[rgba(249,250,251,0.6)] px-4 py-3"
                 >
                     <div
                         class="flex size-10 items-center justify-center rounded-md bg-brand-red text-primary-foreground"

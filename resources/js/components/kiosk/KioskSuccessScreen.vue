@@ -17,7 +17,7 @@ const emit = defineEmits<{
         aria-live="polite"
     >
         <div
-            class="mx-auto flex size-14 items-center justify-center rounded-full bg-success/10 text-success"
+            class="mx-auto flex size-14 items-center justify-center rounded-full bg-[rgba(21,128,61,0.1)] text-success"
         >
             <Check class="size-7" aria-hidden="true" />
         </div>

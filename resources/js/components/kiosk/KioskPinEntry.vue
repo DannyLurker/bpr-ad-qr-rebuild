@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, UserRound } from '@lucide/vue';
+import InputError from '@/components/InputError.vue';
 
 defineProps<{
     title: string;
@@ -11,6 +12,7 @@ defineProps<{
     maskedName: string;
     accountCount: number;
     isLoading: boolean;
+    error: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -61,7 +63,7 @@ function pressKey(key: string): void {
             </button>
 
             <div
-                class="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-muted/50 px-3 text-xs font-semibold text-foreground"
+                class="inline-flex min-h-10 items-center gap-2 rounded-full border border-border bg-[rgba(249,250,251,0.5)] px-3 text-xs font-semibold text-foreground"
             >
                 <UserRound
                     class="size-4 shrink-0 text-primary"
@@ -92,7 +94,7 @@ function pressKey(key: string): void {
 
         <ul
             v-if="showRules"
-            class="space-y-0.5 rounded-xl bg-muted/60 px-3 py-2 text-left text-xs leading-relaxed text-muted-foreground"
+            class="space-y-0.5 rounded-xl bg-[rgba(249,250,251,0.6)] px-3 py-2 text-left text-xs leading-relaxed text-muted-foreground"
         >
             <li>Gunakan enam angka.</li>
             <li>Jangan pakai angka sama berulang atau berurutan.</li>
@@ -107,6 +109,13 @@ function pressKey(key: string): void {
                 :class="index <= pinLength ? 'bg-primary' : 'bg-card'"
             />
         </div>
+
+        <InputError
+            id="pin-error"
+            class="text-center"
+            :message="error ?? ''"
+            role="alert"
+        />
 
         <p class="sr-only" aria-live="polite">
             {{ pinLength }} dari 6 digit PIN dimasukkan.

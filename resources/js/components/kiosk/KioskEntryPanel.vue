@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Landmark, QrCode, ShieldCheck } from '@lucide/vue';
+import InputError from '@/components/InputError.vue';
 import KioskQrScanner from '@/components/kiosk/KioskQrScanner.vue';
 import type { EntryTab } from '@/composables/useKioskReceiptGenerator';
 
 defineProps<{
     entryTab: EntryTab;
     isLoading: boolean;
+    qrError: string | null;
+    accountError: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -104,7 +107,7 @@ const accountNumber = defineModel<string>('accountNumber', {
                         Kode atau tautan QR
                     </label>
                     <div
-                        class="flex min-h-14 items-center gap-3 rounded-xl border-2 border-input px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15"
+                        class="flex min-h-14 items-center gap-3 rounded-xl border-2 border-input px-4 focus-within:border-primary focus-within:ring-2 focus-within:ring-[rgba(200,0,10,0.15)]"
                     >
                         <QrCode
                             class="size-5 shrink-0 text-muted-foreground"
@@ -118,8 +121,17 @@ const accountNumber = defineModel<string>('accountNumber', {
                             class="min-w-0 flex-1 border-0 bg-transparent text-base outline-none placeholder:text-muted-foreground focus:ring-0 focus:outline-none sm:text-lg"
                             placeholder="Tempel atau pindai kode QR"
                             data-focus-ring="none"
+                            :aria-invalid="qrError !== null"
+                            :aria-describedby="
+                                qrError !== null ? 'qr-value-error' : undefined
+                            "
                         />
                     </div>
+                    <InputError
+                        id="qr-value-error"
+                        :message="qrError ?? ''"
+                        role="alert"
+                    />
                     <p class="text-xs leading-relaxed text-muted-foreground">
                         Masukkan kode dari lembar QR Anda. Kode hanya diperiksa
                         oleh sistem bank.
@@ -163,8 +175,19 @@ const accountNumber = defineModel<string>('accountNumber', {
                         class="min-w-0 flex-1 border-0 bg-transparent font-mono text-base outline-none placeholder:text-muted-foreground sm:text-lg"
                         data-focus-ring="none"
                         placeholder="Masukkan nomor rekening"
+                        :aria-invalid="accountError !== null"
+                        :aria-describedby="
+                            accountError !== null
+                                ? 'account-number-error'
+                                : undefined
+                        "
                     />
                 </div>
+                <InputError
+                    id="account-number-error"
+                    :message="accountError ?? ''"
+                    role="alert"
+                />
                 <p
                     class="text-xs leading-relaxed text-muted-foreground sm:text-sm"
                 >

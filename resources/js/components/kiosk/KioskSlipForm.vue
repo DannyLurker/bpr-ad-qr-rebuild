@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Check, CircleAlert, Landmark, X } from '@lucide/vue';
+import { CircleAlert, Landmark, X } from '@lucide/vue';
 import { computed } from 'vue';
-import { useAuth } from '@/composables/useAuth';
+import InputError from '@/components/InputError.vue';
 import type {
     DepositAccount,
     KioskCustomerProjection,
+    KioskSlipFieldErrors,
     TransactionChoice,
 } from '@/composables/useKioskReceiptGenerator';
 import { formatRupiah } from '@/lib/formatters';
@@ -21,6 +22,7 @@ const props = defineProps<{
     isLoading: boolean;
     canPreview: boolean;
     showDuplicateWarning: boolean;
+    fieldErrors: KioskSlipFieldErrors;
 }>();
 
 const emit = defineEmits<{
@@ -28,7 +30,6 @@ const emit = defineEmits<{
     cancel: [];
     retry: [];
     switchTransaction: [choice: TransactionChoice];
-    back: [];
     addAmount: [amount: number];
     normalizeAmount: [];
 }>();
@@ -48,8 +49,6 @@ const duplicateRiskAcknowledged = defineModel<boolean>(
     'duplicateRiskAcknowledged',
     { required: true },
 );
-
-const { user, role } = useAuth();
 
 const isWithdrawal = computed(() => props.transactionType === 'withdrawal');
 
@@ -96,6 +95,11 @@ const validAmount = computed(
 
 const showAmountError = computed(() => !validAmount.value);
 
+const amountErrorMessage = computed(
+    () =>
+        props.fieldErrors.amount ??
+        (showAmountError.value ? 'Masukkan nominal transaksi.' : null),
+);
 
 const terbilangText = computed(() => {
     if (!validAmount.value) {
@@ -151,8 +155,8 @@ const sourceOfFundsOptions = [
                     <button type="button"
                         class="min-h-11 rounded-md px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                         :class="transactionType === 'deposit'
-                            ? 'bg-brand-gradient text-foreground'
-                            : 'text-muted-foreground hover:text-foreground'
+                                ? 'bg-brand-gradient text-foreground'
+                                : 'text-muted-foreground hover:text-foreground'
                             " :disabled="isLoading || transactionType === 'deposit'"
                         :aria-pressed="transactionType === 'deposit'" @click="emit('switchTransaction', 'deposit')">
                         Setor
@@ -160,10 +164,10 @@ const sourceOfFundsOptions = [
                     <button type="button"
                         class="min-h-11 rounded-md px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
                         :class="transactionType === 'withdrawal'
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:text-foreground'
+                                ? 'bg-primary text-primary-foreground'
+                                : 'text-muted-foreground hover:text-foreground'
                             " :disabled="isLoading || transactionType === 'withdrawal'
-                                " :aria-pressed="transactionType === 'withdrawal'"
+                            " :aria-pressed="transactionType === 'withdrawal'"
                         @click="emit('switchTransaction', 'withdrawal')">
                         Tarik
                     </button>
@@ -177,8 +181,8 @@ const sourceOfFundsOptions = [
         </div>
 
         <div class="flex flex-wrap gap-x-8 gap-y-3 rounded-lg border px-4 py-3" :class="isWithdrawal
-            ? 'border-primary/20 bg-primary/5'
-            : 'border-brand-orange/30 bg-accent'
+                ? 'border-[rgba(220,38,38,0.22)] bg-[rgba(220,38,38,0.04)]'
+                : 'border-[rgba(234,88,12,0.3)] bg-[rgba(234,88,12,0.04)]'
             ">
             <div class="min-w-0">
                 <p class="font-label text-[11px] font-bold tracking-[0.15em] text-muted-foreground uppercase">
@@ -206,7 +210,8 @@ const sourceOfFundsOptions = [
             </div>
         </div>
 
-        <div v-if="showDuplicateWarning" class="space-y-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3"
+        <div v-if="showDuplicateWarning"
+            class="space-y-3 rounded-lg border border-[rgba(217,119,6,0.4)] bg-[rgba(217,119,6,0.1)] px-4 py-3"
             role="alert">
             <div class="flex items-start gap-2">
                 <CircleAlert class="mt-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
@@ -240,8 +245,11 @@ const sourceOfFundsOptions = [
                     </div>
                     <template v-if="customerData?.accounts.length">
                         <select id="slip-account" v-model="selectedAccountNumber"
-                            class="min-h-14 w-full rounded-lg border border-input bg-card px-4 text-base font-medium text-foreground tabular-nums transition focus:border-primary focus:ring-2 focus:ring-primary/15 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-                            :disabled="isLoading">
+                            class="min-h-14 w-full rounded-lg border border-input bg-card px-4 text-base font-medium text-foreground tabular-nums transition focus:border-primary focus:ring-2 focus:ring-[rgba(220,38,38,0.15)] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                            :disabled="isLoading" :aria-invalid="fieldErrors.account_number !== null" :aria-describedby="fieldErrors.account_number !== null
+                                    ? 'slip-account-error'
+                                    : undefined
+                                ">
                             <option value="" disabled>Pilih rekening</option>
                             <option v-for="account in customerData.accounts" :key="account.norek"
                                 :value="account.norek">
@@ -249,6 +257,7 @@ const sourceOfFundsOptions = [
                                 {{ account.norek }}
                             </option>
                         </select>
+                        <InputError id="slip-account-error" :message="fieldErrors.account_number ?? ''" role="alert" />
                         <p v-if="selectedSaldo !== null && selectedAccount" class="text-xs text-muted-foreground">
                             Saldo rekening terpilih ({{
                                 selectedAccount.produk_label
@@ -259,7 +268,7 @@ const sourceOfFundsOptions = [
                         </p>
                     </template>
                     <div v-else
-                        class="flex flex-col items-center gap-3 rounded-lg border border-warning/30 bg-warning/10 p-5 text-center">
+                        class="flex flex-col items-center gap-3 rounded-lg border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.1)] p-5 text-center">
                         <p class="text-sm font-semibold text-foreground">
                             {{
                                 isLoading
@@ -268,14 +277,15 @@ const sourceOfFundsOptions = [
                             }}
                         </p>
                         <button v-if="!isLoading" type="button"
-                            class="min-h-12 rounded-lg border border-warning/40 bg-card px-5 font-semibold text-foreground hover:bg-warning/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            class="min-h-12 rounded-lg border border-[rgba(217,119,6,0.4)] bg-card px-5 font-semibold text-foreground hover:bg-[rgba(217,119,6,0.1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             @click="emit('retry')">
                             Coba lagi
                         </button>
                     </div>
                 </div>
 
-                <div v-else class="flex items-center gap-3 rounded-lg border border-primary/20 bg-accent px-4 py-3">
+                <div v-else
+                    class="flex items-center gap-3 rounded-lg border border-[rgba(220,38,38,0.22)] bg-accent px-4 py-3">
                     <Landmark class="size-5 shrink-0 text-primary" aria-hidden="true" />
                     <div class="min-w-0">
                         <p class="font-label text-[11px] font-bold tracking-[0.15em] text-muted-foreground uppercase">
@@ -289,6 +299,8 @@ const sourceOfFundsOptions = [
                         </p>
                     </div>
                 </div>
+                <InputError v-if="!isQrFlow" id="slip-account-error" :message="fieldErrors.account_number ?? ''"
+                    role="alert" />
 
                 <div class="space-y-1.5">
                     <div class="flex items-baseline justify-between gap-3">
@@ -301,24 +313,28 @@ const sourceOfFundsOptions = [
                         </span>
                     </div>
                     <div
-                        class="flex min-h-14 items-center gap-2 rounded-lg border border-input px-4 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 mb-4">
+                        class="flex min-h-14 items-center gap-2 rounded-lg border border-input px-4 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-[rgba(220,38,38,0.15)]">
                         <span class="text-sm font-semibold text-muted-foreground">
                             Rp
                         </span>
                         <input id="slip-amount" :value="formattedAmountInput" inputmode="numeric" autocomplete="off"
                             maxlength="19"
                             class="min-w-0 flex-1 border-0 bg-transparent text-lg text-foreground tabular-nums outline-none placeholder:text-muted-foreground focus:ring-0 focus:outline-none"
-                            placeholder="0" data-focus-ring="none" :aria-invalid="showAmountError" :aria-describedby="showAmountError ? 'slip-amount-error' : undefined
+                            placeholder="0" data-focus-ring="none" :aria-invalid="amountErrorMessage !== null"
+                            :aria-describedby="amountErrorMessage !== null
+                                    ? 'slip-amount-error'
+                                    : undefined
                                 " @input="onAmountInput" />
                     </div>
-                    <div class="flex flex-wrap gap-2 pt-1 mt-4">
+                    <InputError id="slip-amount-error" :message="amountErrorMessage ?? ''" role="alert" />
+                    <div class="mt-4 flex flex-wrap gap-2 pt-1">
                         <button v-for="amount in quickAddAmounts" :key="amount" type="button"
                             class="min-h-11 rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-foreground tabular-nums transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                             :disabled="isLoading" @click="emit('addAmount', amount)">
                             + {{ formatRupiah(amount) }}
                         </button>
                     </div>
-                    <div class="rounded-lg bg-muted px-4 py-3 mt-4" aria-live="polite">
+                    <div class="mt-4 rounded-lg bg-muted px-4 py-3" aria-live="polite">
                         <p class="font-label text-[11px] font-bold tracking-[0.15em] text-muted-foreground uppercase">
                             Terbilang
                         </p>
@@ -326,9 +342,6 @@ const sourceOfFundsOptions = [
                             {{ terbilangText }}
                         </p>
                     </div>
-                    <p v-if="showAmountError" id="slip-amount-error" class="text-sm text-destructive">
-                        Masukkan nominal transaksi.
-                    </p>
                 </div>
 
                 <div class="space-y-1.5">
@@ -338,8 +351,14 @@ const sourceOfFundsOptions = [
                     </label>
                     <input id="slip-phone" v-model="phoneNumberInput" required inputmode="tel" autocomplete="off"
                         maxlength="50"
-                        class="min-h-14 w-full rounded-lg border border-input bg-card px-4 text-base text-foreground tabular-nums transition outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
-                        placeholder="Contoh: 081234567890" />
+                        class="min-h-14 w-full rounded-lg border border-input bg-card px-4 text-base text-foreground tabular-nums transition outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-[rgba(220,38,38,0.15)]"
+                        placeholder="Contoh: 081234567890" :aria-invalid="fieldErrors.initiator_phone_number !== null
+                            " :aria-describedby="fieldErrors.initiator_phone_number !== null
+                                ? 'slip-phone-error'
+                                : undefined
+                            " />
+                    <InputError id="slip-phone-error" :message="fieldErrors.initiator_phone_number ?? ''"
+                        role="alert" />
                 </div>
 
                 <div v-if="transactionType === 'deposit'" class="space-y-1.5" role="group"
@@ -352,14 +371,15 @@ const sourceOfFundsOptions = [
                         <label v-for="option in sourceOfFundsOptions" :key="option.value"
                             class="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-4 text-base font-medium text-foreground transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring"
                             :class="sourceOfFundsInput === option.value
-                                ? 'border-brand-orange bg-accent'
-                                : 'border-border bg-card hover:bg-muted/50'
+                                    ? 'border-brand-orange bg-accent'
+                                    : 'border-border bg-card hover:bg-[rgba(249,250,251,0.5)]'
                                 ">
                             <input v-model="sourceOfFundsInput" type="radio" name="slip-source-funds"
                                 :value="option.value" class="size-4 shrink-0 accent-primary" />
                             {{ option.label }}
                         </label>
                     </div>
+                    <InputError id="slip-source-error" :message="fieldErrors.source_of_funds ?? ''" role="alert" />
                 </div>
 
                 <div class="space-y-1.5">
@@ -368,8 +388,13 @@ const sourceOfFundsOptions = [
                         Keterangan (Opsional)
                     </label>
                     <textarea id="slip-remarks" v-model="remarksInput" rows="2" maxlength="500"
-                        class="w-full rounded-lg border border-input bg-card px-4 py-3 text-base text-foreground transition outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
-                        placeholder="Contoh: Setoran modal usaha"></textarea>
+                        class="w-full rounded-lg border border-input bg-card px-4 py-3 text-base text-foreground transition outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-[rgba(220,38,38,0.15)]"
+                        placeholder="Contoh: Setoran modal usaha" :aria-invalid="fieldErrors.remarks !== null"
+                        :aria-describedby="fieldErrors.remarks !== null
+                                ? 'slip-remarks-error'
+                                : undefined
+                            "></textarea>
+                    <InputError id="slip-remarks-error" :message="fieldErrors.remarks ?? ''" role="alert" />
                 </div>
 
                 <p class="text-xs leading-relaxed text-muted-foreground">
@@ -384,21 +409,16 @@ const sourceOfFundsOptions = [
                 </p>
             </div>
 
-            <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between xl:col-span-2 mt-4">
-                <button type="button"
-                    class="min-h-14 rounded-lg border border-border bg-card px-5 font-semibold text-foreground transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
-                    :disabled="isLoading" @click="emit('back')">
-                    Kembali
-                </button>
+            <div class="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between xl:col-span-2">
                 <button type="submit"
                     class="min-h-14 rounded-lg px-6 text-base font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                     :class="isWithdrawal
-                        ? 'bg-primary text-primary-foreground hover:bg-brand-red-dark'
-                        : 'bg-brand-gradient text-foreground hover:opacity-90'
+                            ? 'bg-primary text-primary-foreground hover:bg-brand-red-dark'
+                            : 'bg-brand-gradient text-foreground hover:opacity-90'
                         " :disabled="!canPreview" :aria-describedby="showDuplicateWarning && !duplicateRiskAcknowledged
                             ? 'slip-duplicate-hint'
                             : undefined
-                            ">
+                        ">
                     {{
                         isLoading
                             ? 'Menyiapkan pratinjau…'

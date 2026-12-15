@@ -19,7 +19,7 @@ const steps = [
     >
         <div class="space-y-3">
             <div
-                class="flex size-10 items-center justify-center rounded-xl border border-border bg-muted/50 text-primary"
+                class="flex size-10 items-center justify-center rounded-xl border border-border bg-[rgba(249,250,251,0.5)] text-primary"
             >
                 <ShieldCheck class="size-5" aria-hidden="true" />
             </div>
@@ -44,7 +44,7 @@ const steps = [
         </ol>
 
         <div
-            class="rounded-xl border border-border bg-muted/40 p-3.5 text-xs leading-relaxed text-muted-foreground"
+            class="rounded-xl border border-border bg-[rgba(249,250,251,0.4)] p-3.5 text-xs leading-relaxed text-muted-foreground"
         >
             Jangan tinggalkan layar sebelum menekan
             <strong class="font-semibold text-foreground">Selesai</strong>. Sesi

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue';
+import { Toaster } from '@/components/ui/sonner';
 
 defineProps<{
     title?: string;
@@ -16,11 +17,11 @@ defineProps<{
             aria-hidden="true"
         />
         <div
-            class="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full border-[24px] border-brand-gold/10"
+            class="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full border-[24px] border-[rgba(230,184,0,0.1)]"
             aria-hidden="true"
         />
         <div
-            class="pointer-events-none absolute -bottom-24 -left-24 size-72 rounded-full border-[24px] border-brand-red/5"
+            class="pointer-events-none absolute -bottom-24 -left-24 size-72 rounded-full border-[24px] border-[rgba(200,0,10,0.05)]"
             aria-hidden="true"
         />
 
@@ -49,5 +50,7 @@ defineProps<{
                 Layanan internal BPR Agra Dhana
             </p>
         </div>
+
+        <Toaster />
     </div>
 </template>

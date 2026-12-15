@@ -209,17 +209,17 @@ onUnmounted(() => {
 <template>
     <div class="space-y-2">
         <div
-            class="relative mx-auto size-[400px] max-w-full overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
+            class="relative mx-auto size-[400px] max-w-full overflow-hidden rounded-xl border border-dashed border-border bg-[rgba(249,250,251,0.4)]">
             <video ref="videoElement" class="size-full -scale-x-100 object-cover" width="640" height="640" muted
                 playsinline aria-hidden="true" />
 
             <div v-if="state === 'scanning' || state === 'starting'"
                 class="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div class="relative size-52 rounded-xl border-2 border-primary/80">
+                <div class="relative size-52 rounded-xl border-2 border-[rgba(200,0,10,0.8)]">
                     <span class="absolute inset-x-3 top-1/2 h-0.5 bg-brand-orange" aria-hidden="true" />
                 </div>
                 <p
-                    class="absolute inset-x-0 bottom-0 bg-card/90 px-3 py-2 text-center text-xs font-medium text-foreground">
+                    class="absolute inset-x-0 bottom-0 bg-[rgba(255,255,255,0.9)] px-3 py-2 text-center text-xs font-medium text-foreground">
                     {{ CAMERA_INSTRUCTION_COPY }}
                 </p>
             </div>

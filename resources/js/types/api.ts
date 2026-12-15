@@ -80,6 +80,7 @@ export interface ApiRequestOptions {
     headers?: HeadersInit;
     signal?: AbortSignal;
     onUnauthorized?: UnauthorizedHandler;
+    suppressErrorToast?: boolean;
 }
 
 export type ContractPingData =

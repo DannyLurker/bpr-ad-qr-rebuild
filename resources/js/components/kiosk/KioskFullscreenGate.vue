@@ -36,11 +36,11 @@ onMounted(() => {
         class="fixed inset-0 z-30 flex items-center justify-center overflow-hidden bg-background px-6 py-10"
     >
         <div
-            class="pointer-events-none absolute -top-32 -right-24 size-80 rounded-full border-24 border-brand-gold/15"
+            class="pointer-events-none absolute -top-32 -right-24 size-80 rounded-full border-24 border-[rgba(230,184,0,0.15)]"
             aria-hidden="true"
         />
         <div
-            class="pointer-events-none absolute -bottom-40 -left-32 size-96 rounded-full border-28 border-brand-red/5"
+            class="pointer-events-none absolute -bottom-40 -left-32 size-96 rounded-full border-28 border-[rgba(200,0,10,0.05)]"
             aria-hidden="true"
         />
 
@@ -89,7 +89,7 @@ onMounted(() => {
 
             <p
                 v-if="activationError"
-                class="mx-auto max-w-lg rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+                class="mx-auto max-w-lg rounded-md border border-[rgba(185,28,28,0.3)] bg-[rgba(185,28,28,0.05)] px-4 py-3 text-sm text-destructive"
                 role="alert"
             >
                 {{ activationError }}

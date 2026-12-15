@@ -92,7 +92,7 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                     <span>atau Anda dapat </span>
                     <button
                         type="button"
-                        class="min-h-11 text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
+                        class="min-h-11 text-foreground underline decoration-[#d4d4d4] underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
                         @click="() => toggleRecoveryMode(clearErrors)"
                     >
                         {{ authConfigContent.buttonText }}
@@ -127,7 +127,7 @@ const toggleRecoveryMode = (clearErrors: () => void): void => {
                     <span>atau Anda dapat </span>
                     <button
                         type="button"
-                        class="min-h-11 text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
+                        class="min-h-11 text-foreground underline decoration-[#d4d4d4] underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current!"
                         @click="() => toggleRecoveryMode(clearErrors)"
                     >
                         {{ authConfigContent.buttonText }}

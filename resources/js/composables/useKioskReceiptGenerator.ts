@@ -1,4 +1,4 @@
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import {
     changePin as changePinRoute,
@@ -39,6 +39,15 @@ export type EntryTab = 'qr' | 'account_number';
 export type TransactionChoice = 'deposit' | 'withdrawal';
 
 export type PinStage = 'new' | 'confirm';
+
+export type KioskSlipField =
+    | 'account_number'
+    | 'amount'
+    | 'initiator_phone_number'
+    | 'source_of_funds'
+    | 'remarks';
+
+export type KioskSlipFieldErrors = Record<KioskSlipField, string | null>;
 
 export type KioskCustomerProjection = NonNullable<
     KioskCustomerEnvelope['customer']
@@ -92,6 +101,10 @@ export interface UseKioskReceiptGeneratorReturn {
     transactionType: Ref<TransactionChoice | null>;
     isTransactionDialogOpen: Ref<boolean>;
     errorMessage: Ref<string | null>;
+    qrFieldError: Ref<string | null>;
+    accountFieldError: Ref<string | null>;
+    pinFieldError: Ref<string | null>;
+    slipFieldErrors: Ref<KioskSlipFieldErrors>;
     noticeMessage: Ref<string | null>;
     idleMinutes: ComputedRef<number>;
     pinTitle: ComputedRef<string>;
@@ -178,6 +191,16 @@ export function useKioskReceiptGenerator(
 
     const isTransactionDialogOpen = ref(false);
     const errorMessage = ref<string | null>(null);
+    const qrFieldError = ref<string | null>(null);
+    const accountFieldError = ref<string | null>(null);
+    const pinFieldError = ref<string | null>(null);
+    const slipFieldErrors = ref<KioskSlipFieldErrors>({
+        account_number: null,
+        amount: null,
+        initiator_phone_number: null,
+        source_of_funds: null,
+        remarks: null,
+    });
     const noticeMessage = ref<string | null>(
         typeof props.expired_notice === 'string' && props.expired_notice !== ''
             ? props.expired_notice
@@ -290,6 +313,76 @@ export function useKioskReceiptGenerator(
         return [];
     }
 
+    function clearSlipFieldErrors(): void {
+        slipFieldErrors.value = {
+            account_number: null,
+            amount: null,
+            initiator_phone_number: null,
+            source_of_funds: null,
+            remarks: null,
+        };
+    }
+
+    function setSlipFieldErrors(details: ApiErrorDetails): boolean {
+        const fields: KioskSlipField[] = [
+            'account_number',
+            'amount',
+            'initiator_phone_number',
+            'source_of_funds',
+            'remarks',
+        ];
+        const nextErrors: KioskSlipFieldErrors = {
+            account_number: null,
+            amount: null,
+            initiator_phone_number: null,
+            source_of_funds: null,
+            remarks: null,
+        };
+        let hasErrors = false;
+
+        for (const field of fields) {
+            const [message] = readFieldMessages(details, field);
+
+            nextErrors[field] = message ?? null;
+
+            if (message !== undefined) {
+                hasErrors = true;
+            }
+        }
+
+        slipFieldErrors.value = nextErrors;
+
+        return hasErrors;
+    }
+
+    watch(qrValue, () => {
+        qrFieldError.value = null;
+    });
+
+    watch(accountNumber, () => {
+        accountFieldError.value = null;
+    });
+
+    watch(selectedAccountNumber, () => {
+        slipFieldErrors.value.account_number = null;
+    });
+
+    watch(amountInput, () => {
+        slipFieldErrors.value.amount = null;
+    });
+
+    watch(phoneNumberInput, () => {
+        slipFieldErrors.value.initiator_phone_number = null;
+    });
+
+    watch(sourceOfFundsInput, () => {
+        slipFieldErrors.value.source_of_funds = null;
+    });
+
+    watch(remarksInput, () => {
+        slipFieldErrors.value.remarks = null;
+    });
+
     function readNumberDetail(
         details: ApiErrorDetails,
         field: string,
@@ -326,6 +419,7 @@ export function useKioskReceiptGenerator(
         sourceOfFundsInput.value = 'Tunai';
         remarksInput.value = '';
         slipReview.value = null;
+        clearSlipFieldErrors();
     }
 
     function clearCustomerState(): void {
@@ -344,6 +438,8 @@ export function useKioskReceiptGenerator(
         transactionType.value = null;
         isTransactionDialogOpen.value = false;
         lastActivityAt.value = null;
+        pinFieldError.value = null;
+        clearSlipFieldErrors();
     }
 
     function resetToIdle(notice: string | null = null): void {
@@ -352,6 +448,8 @@ export function useKioskReceiptGenerator(
         accountNumber.value = '';
         clearCustomerState();
         errorMessage.value = null;
+        qrFieldError.value = null;
+        accountFieldError.value = null;
         noticeMessage.value = notice;
     }
 
@@ -410,6 +508,8 @@ export function useKioskReceiptGenerator(
     function selectEntryTab(tab: EntryTab): void {
         entryTab.value = tab;
         errorMessage.value = null;
+        qrFieldError.value = null;
+        accountFieldError.value = null;
     }
 
     function handleTabKeydown(event: KeyboardEvent): void {
@@ -456,6 +556,7 @@ export function useKioskReceiptGenerator(
 
         isLoading.value = true;
         errorMessage.value = null;
+        qrFieldError.value = null;
         noticeMessage.value = null;
 
         try {
@@ -468,10 +569,11 @@ export function useKioskReceiptGenerator(
 
             if (!result.ok) {
                 clearCustomerState();
-                errorMessage.value =
-                    result.status === 404
+                qrFieldError.value =
+                    readFieldMessages(result.error.details, 'value')[0] ??
+                    (result.status === 404
                         ? 'Kode QR tidak ditemukan atau tidak valid. Silakan periksa kembali.'
-                        : result.message;
+                        : result.message);
 
                 return;
             }
@@ -491,6 +593,7 @@ export function useKioskReceiptGenerator(
 
         isLoading.value = true;
         errorMessage.value = null;
+        accountFieldError.value = null;
         noticeMessage.value = null;
 
         try {
@@ -503,10 +606,11 @@ export function useKioskReceiptGenerator(
 
             if (!result.ok) {
                 clearCustomerState();
-                errorMessage.value =
-                    result.status === 404
+                accountFieldError.value =
+                    readFieldMessages(result.error.details, 'value')[0] ??
+                    (result.status === 404
                         ? 'Nomor rekening tidak ditemukan. Periksa kembali nomor Anda atau gunakan lembar QR.'
-                        : result.message;
+                        : result.message);
 
                 return;
             }
@@ -553,6 +657,7 @@ export function useKioskReceiptGenerator(
 
         if (/^\d$/.test(digit)) {
             pinValue.value += digit;
+            pinFieldError.value = null;
         }
     }
 
@@ -562,6 +667,7 @@ export function useKioskReceiptGenerator(
         }
 
         pinValue.value = pinValue.value.slice(0, -1);
+        pinFieldError.value = null;
     }
 
     function clearDigits(): void {
@@ -570,6 +676,7 @@ export function useKioskReceiptGenerator(
         }
 
         pinValue.value = '';
+        pinFieldError.value = null;
     }
 
     async function submitPin(): Promise<void> {
@@ -578,6 +685,7 @@ export function useKioskReceiptGenerator(
         }
 
         errorMessage.value = null;
+        pinFieldError.value = null;
 
         if (step.value === 'pin_change' && pinStage.value === 'new') {
             newPinDraft.value = pinValue.value;
@@ -673,18 +781,18 @@ export function useKioskReceiptGenerator(
         markLocalActivity();
 
         if (result.status === 422 && remainingAttempts !== null) {
-            errorMessage.value = `PIN salah. Sisa ${remainingAttempts} percobaan.`;
+            pinFieldError.value = `PIN salah. Sisa ${remainingAttempts} percobaan.`;
 
             return;
         }
 
         if (result.status === 423 && lockMinutes !== null) {
-            errorMessage.value = `Akses terkunci sementara. Coba lagi dalam ${lockMinutes} menit.`;
+            pinFieldError.value = `Akses terkunci sementara. Coba lagi dalam ${lockMinutes} menit.`;
 
             return;
         }
 
-        errorMessage.value = result.message;
+        pinFieldError.value = result.message;
     }
 
     function applyPinChangeFailure(result: ApiFailureResult): void {
@@ -695,7 +803,7 @@ export function useKioskReceiptGenerator(
         );
 
         markLocalActivity();
-        errorMessage.value =
+        pinFieldError.value =
             confirmationMessages[0] ??
             pinMessages[0] ??
             'PIN baru belum memenuhi ketentuan.';
@@ -835,6 +943,7 @@ export function useKioskReceiptGenerator(
 
         isLoading.value = true;
         errorMessage.value = null;
+        clearSlipFieldErrors();
 
         try {
             const result = await apiRequest<KioskSlipReviewData>(
@@ -861,7 +970,7 @@ export function useKioskReceiptGenerator(
                 }
 
                 if (result.status === 404) {
-                    errorMessage.value =
+                    slipFieldErrors.value.account_number =
                         'Rekening tidak ditemukan atau bukan milik nasabah ini.';
 
                     return;
@@ -875,17 +984,11 @@ export function useKioskReceiptGenerator(
                     return;
                 }
 
-                const fieldMessages = [
-                    'account_number',
-                    'amount',
-                    'initiator_phone_number',
-                    'source_of_funds',
-                    'remarks',
-                ].flatMap((field) =>
-                    readFieldMessages(result.error.details, field),
-                );
+                if (setSlipFieldErrors(result.error.details)) {
+                    return;
+                }
 
-                errorMessage.value = fieldMessages[0] ?? result.message;
+                errorMessage.value = result.message;
 
                 return;
             }
@@ -908,6 +1011,7 @@ export function useKioskReceiptGenerator(
 
         isLoading.value = true;
         errorMessage.value = null;
+        clearSlipFieldErrors();
 
         try {
             const result = await apiRequest<KioskSlipPrintData>(
@@ -950,13 +1054,25 @@ export function useKioskReceiptGenerator(
                 showDuplicateWarning.value =
                     uncertain || isUnresolvedDuplicate || isNetworkFailure;
                 duplicateRiskAcknowledged.value = false;
-                errorMessage.value =
-                    isNetworkFailure && !uncertain
-                        ? UNCERTAIN_PRINT_COPY
-                        : (readFieldMessages(
-                              result.error.details,
-                              'amount',
-                          )[0] ?? result.message);
+
+                if (isNetworkFailure && !uncertain) {
+                    errorMessage.value = UNCERTAIN_PRINT_COPY;
+
+                    return;
+                }
+
+                const amountMessage = readFieldMessages(
+                    result.error.details,
+                    'amount',
+                )[0];
+
+                if (amountMessage !== undefined) {
+                    slipFieldErrors.value.amount = amountMessage;
+
+                    return;
+                }
+
+                errorMessage.value = result.message;
 
                 return;
             }
@@ -976,6 +1092,7 @@ export function useKioskReceiptGenerator(
 
         slipReview.value = null;
         errorMessage.value = null;
+        clearSlipFieldErrors();
         step.value = 'slip_form';
     }
 
@@ -1009,7 +1126,9 @@ export function useKioskReceiptGenerator(
         isExpiring.value = true;
 
         try {
-            await apiRequest<KioskResetData>(resetRoute.post());
+            await apiRequest<KioskResetData>(resetRoute.post(), {
+                suppressErrorToast: true,
+            });
         } finally {
             isExpiring.value = false;
             resetToIdle(EXPIRED_COPY);
@@ -1142,6 +1261,10 @@ export function useKioskReceiptGenerator(
         transactionType,
         isTransactionDialogOpen,
         errorMessage,
+        qrFieldError,
+        accountFieldError,
+        pinFieldError,
+        slipFieldErrors,
         noticeMessage,
         idleMinutes,
         pinTitle,

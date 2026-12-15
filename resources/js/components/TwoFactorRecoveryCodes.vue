@@ -105,7 +105,7 @@ onMounted(async () => {
                             <div
                                 v-for="n in 8"
                                 :key="n"
-                                class="h-4 animate-pulse rounded bg-muted-foreground/20"
+                                class="h-4 animate-pulse rounded bg-[rgba(107,114,128,0.2)]"
                             ></div>
                         </div>
                         <div

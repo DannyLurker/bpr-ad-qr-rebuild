@@ -1,6 +1,7 @@
 import { useHttp } from '@inertiajs/vue3';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, ref } from 'vue';
+import { showErrorToast } from '@/lib/errorToast';
 import { qrCode, recoveryCodes, secretKey } from '@/routes/two-factor';
 
 export type UseTwoFactorAuthReturn = {
@@ -39,6 +40,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
 
             qrCodeSvg.value = svg;
         } catch {
+            showErrorToast();
             errors.value.push('Failed to fetch QR code');
             qrCodeSvg.value = null;
         }
@@ -52,6 +54,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
 
             manualSetupKey.value = key;
         } catch {
+            showErrorToast();
             errors.value.push('Failed to fetch a setup key');
             manualSetupKey.value = null;
         }
@@ -80,6 +83,7 @@ export const useTwoFactorAuth = (): UseTwoFactorAuthReturn => {
                 recoveryCodes(),
             )) as string[];
         } catch {
+            showErrorToast();
             errors.value.push('Failed to fetch recovery codes');
             recoveryCodesList.value = [];
         }

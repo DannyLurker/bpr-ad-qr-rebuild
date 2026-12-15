@@ -5,7 +5,10 @@ const patternId = `pattern-${useId()}`;
 </script>
 
 <template>
-    <svg class="absolute inset-0 size-full stroke-neutral-900/20" fill="none">
+    <svg
+        class="absolute inset-0 size-full stroke-[rgba(23,23,23,0.2)]"
+        fill="none"
+    >
         <defs>
             <pattern
                 :id="patternId"

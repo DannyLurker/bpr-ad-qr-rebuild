@@ -43,7 +43,7 @@ return [
         |
         */
 
-        'printer_ip' => env('KIOSK_PRINTER_IP'),
+        'printer_ip' => env('KIOSK_PRINTER_IP', '192.168.10.234'),
 
         /*
         |----------------------------------------------------------------------

@@ -7,6 +7,7 @@ import KioskExitHotspot from '@/components/kiosk/KioskExitHotspot.vue';
 import KioskFullscreenGate from '@/components/kiosk/KioskFullscreenGate.vue';
 import KioskSessionEndedOverlay from '@/components/kiosk/KioskSessionEndedOverlay.vue';
 import { Badge } from '@/components/ui/badge';
+import { Toaster } from '@/components/ui/sonner';
 import { useAuth } from '@/composables/useAuth';
 import { useKioskFullscreen } from '@/composables/useKioskFullscreen';
 import { useKioskHeartbeat } from '@/composables/useKioskHeartbeat';
@@ -94,5 +95,7 @@ const isExitDialogOpen = ref(false);
         </div>
 
         <KioskExitDialog v-model:open="isExitDialogOpen" />
+
+        <Toaster />
     </div>
 </template>

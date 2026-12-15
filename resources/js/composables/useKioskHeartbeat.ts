@@ -34,6 +34,7 @@ export function useKioskHeartbeat(
         try {
             const result = await apiRequest<KioskHeartbeatData>(heartbeat(), {
                 signal: activeRequest.signal,
+                suppressErrorToast: true,
             });
 
             if (!result.ok && result.error.code === 'UNAUTHENTICATED') {

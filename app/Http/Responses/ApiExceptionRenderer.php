@@ -141,7 +141,7 @@ final class ApiExceptionRenderer
             'file' => $e->getFile(),
             'line' => $e->getLine(),
             'trace' => array_map(
-                static fn (array $frame): array => Arr::except($frame, ['args']),
+                static fn(array $frame): array => Arr::except($frame, ['args']),
                 $e->getTrace(),
             ),
         ];
@@ -160,7 +160,7 @@ final class ApiExceptionRenderer
                 $normalized[$name] = (string) $value;
             } elseif (is_array($value)) {
                 $normalized[$name] = array_values(array_map(
-                    static fn (mixed $item): string => is_scalar($item) ? (string) $item : '',
+                    static fn(mixed $item): string => is_scalar($item) ? (string) $item : '',
                     $value,
                 ));
             }

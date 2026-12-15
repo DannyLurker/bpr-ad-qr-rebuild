@@ -375,10 +375,65 @@ describe('kiosk slip print retry flow', () => {
         await kiosk.submitSlipPrint();
 
         expect(kiosk.step.value).toBe('slip_form');
-        expect(kiosk.errorMessage.value).toBe(
+        expect(kiosk.slipFieldErrors.value.amount).toBe(
             'Jumlah penarikan melebihi saldo rekening.',
         );
+        expect(kiosk.errorMessage.value).toBeNull();
         expect(kiosk.showDuplicateWarning.value).toBe(false);
+    });
+
+    it('puts a QR entry failure below the QR input instead of the page banner', async () => {
+        mockedApiRequest.mockImplementation(((route: { url: string }) => {
+            if (route.url.includes('/bff/kiosk/entry')) {
+                return Promise.resolve(
+                    failureResult(404, 'NOT_FOUND', 'Data tidak ditemukan.'),
+                );
+            }
+
+            throw new Error(`Unexpected route ${route.url}`);
+        }) as never);
+
+        const kiosk = createKiosk({
+            ...depositOnlyProps(),
+            kiosk_state: {
+                step: 'idle',
+                entry_mode: 'qr',
+            },
+        });
+        kiosk.qrValue.value = 'kode-qr-tidak-valid';
+
+        await kiosk.submitQrEntry();
+
+        expect(kiosk.qrFieldError.value).toBe(
+            'Kode QR tidak ditemukan atau tidak valid. Silakan periksa kembali.',
+        );
+        expect(kiosk.errorMessage.value).toBeNull();
+    });
+
+    it('maps slip preview validation messages to their own fields', async () => {
+        mockRoutes({
+            preview: () =>
+                failureResult(422, 'VALIDATION_ERROR', 'Data belum valid.', {
+                    amount: ['Nominal melebihi batas transaksi.'],
+                    initiator_phone_number: [
+                        'Nomor telepon inisiator tidak valid.',
+                    ],
+                }),
+        });
+
+        const kiosk = createKiosk();
+        kiosk.amountInput.value = '50000';
+
+        await kiosk.submitSlipPreview();
+
+        expect(kiosk.slipFieldErrors.value.amount).toBe(
+            'Nominal melebihi batas transaksi.',
+        );
+        expect(kiosk.slipFieldErrors.value.initiator_phone_number).toBe(
+            'Nomor telepon inisiator tidak valid.',
+        );
+        expect(kiosk.slipFieldErrors.value.remarks).toBeNull();
+        expect(kiosk.errorMessage.value).toBeNull();
     });
 
     it('clears the duplicate warning after a fresh preview is issued', async () => {

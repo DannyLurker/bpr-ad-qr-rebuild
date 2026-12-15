@@ -119,9 +119,9 @@ onBeforeUnmount(() => {
 
             <div
                 v-if="requestId"
-                class="mt-3 flex flex-wrap items-center gap-2 border-t border-destructive/20 pt-3"
+                class="mt-3 flex flex-wrap items-center gap-2 border-t border-[rgba(185,28,28,0.2)] pt-3"
             >
-                <p class="text-xs text-destructive/80">
+                <p class="text-xs text-[rgba(185,28,28,0.8)]">
                     ID Permintaan:
                     <code
                         class="font-mono text-xs break-all text-destructive select-text"
