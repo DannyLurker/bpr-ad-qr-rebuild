@@ -91,7 +91,7 @@ describe('formatFileSizeId', () => {
     it('formats bytes and kilobytes with Indonesian decimal commas', () => {
         expect(formatFileSizeId(0)).toBe('0 B');
         expect(formatFileSizeId(512)).toBe('512 B');
-        expect(formatFileSizeId(1023)).toBe('1.023 B');
+        expect(formatFileSizeId(1023)).toBe('1023 B');
         expect(formatFileSizeId(1024)).toBe('1 KB');
         expect(formatFileSizeId(2560)).toBe('2,5 KB');
         expect(formatFileSizeId((3 * 1024 * 1024) / 2)).toBe('1,5 MB');

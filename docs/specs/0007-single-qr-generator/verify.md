@@ -13,8 +13,8 @@ _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `
 - [x] Generate for `000655`, then edit the field so the trimmed value becomes `000656` → the preview clears and `Unduh PDF` disables as soon as the value differs from the minted CIF → AC-9
 - [x] Submit `abc` and then submit an empty field → an error renders under `NOMOR CIF` and the form stays usable → AC-7, AC-9
 - [x] Submit a valid CIF, then submit again for a different CIF with the network blocked → an Indonesian alert appears and the previous preview stays visible → AC-7, AC-9
-- [x] Press `Unduh PDF` → the button disables while in flight and the browser saves `lembar-qr-nasabah-CODE.pdf`, A4 portrait, with the bank header, the QR in a 60 mm box, the Indonesian instruction line, the footer, and no CIF or name anywhere → AC-6, AC-9
-- [x] Temporarily rename `public/images/logo-ad-monochrome.png`, then press `Unduh PDF` → an Indonesian alert appears, the preview stays, no file is saved, and the failure is in `storage/logs/laravel.log`; restore the file afterwards → AC-6, AC-7, AC-9
+- [x] Press `Unduh PDF` → the button disables while in flight and the browser saves `lembar-qr-nasabah-CODE.pdf`, A4 portrait, with the QR in a 60 mm box only, and no bank identity, CIF, or name anywhere → AC-6, AC-9
+- [x] Temporarily rename `public/images/logo-ad-monochrome.png`, then press `Unduh PDF` → the PDF still downloads with the QR only, because no logo is required; restore the file afterwards → AC-6, AC-9
 - [x] Scan the QR printed on the downloaded PDF → the payload matches the preview exactly → AC-4, AC-6
 - [x] Check `public/` and `storage/` after a download → no new PDF or QR file exists → AC-6
 - [x] Sign in as a Lobby Device and request `/qr-generator` → `403`, and the page never mounts the staff layout → AC-2

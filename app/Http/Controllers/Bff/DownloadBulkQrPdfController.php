@@ -33,12 +33,14 @@ class DownloadBulkQrPdfController extends Controller
             requestId: AssignRequestId::resolve($request),
         );
 
+        $requestId = AssignRequestId::resolve($request);
+
         $auditLogger->bulkPdfDownloaded(
             actorUserId: $user->id,
             actorRoleId: $user->role_id,
             ipAddress: $request->ip(),
             userAgent: $request->userAgent(),
-            requestId: AssignRequestId::resolve($request),
+            requestId: $requestId,
             totalCount: $result->totalCount,
             createdCount: $result->createdCount,
             reusedCount: $result->reusedCount,

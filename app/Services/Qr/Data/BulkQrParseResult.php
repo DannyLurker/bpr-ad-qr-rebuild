@@ -9,7 +9,7 @@ final readonly class BulkQrParseResult
 {
     /**
      * @param  list<string>  $validCifs
-     * @param  list<array{line_number: int, value: string, status: string, reason: string|null}>  $results
+     * @param  list<BulkQrValidationRow>  $results
      */
     public function __construct(
         public int $totalLines,

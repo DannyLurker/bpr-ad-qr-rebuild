@@ -20,13 +20,15 @@ import { apiBlobRequest, apiRequest } from '@/lib/apiClient';
 import { formatFileSizeId } from '@/lib/formatters';
 import { qrGenerator } from '@/routes';
 import { bulk as qrGeneratorBulk } from '@/routes/qr-generator';
-import { pdf as bulkQrPdfRoute } from '@/routes/bff/qr-tokens/bulk';
+import {
+    pdf as bulkQrPdfRoute,
+    validate as bulkQrValidateRoute,
+} from '@/routes/bff/qr-tokens/bulk';
 import type {
     ApiErrorDetails,
     BulkQrPdfRequest,
     BulkQrValidateData,
 } from '@/types/api';
-import ValidateBulkQrController from '@/actions/App/Http/Controllers/Bff/ValidateBulkQrController';
 
 defineOptions({
     layout: {
@@ -193,7 +195,7 @@ const submit = async (): Promise<void> => {
         const body = new FormData();
         body.append('file', selectedFile.value);
 
-        const endpoint = ValidateBulkQrController();
+        const endpoint = bulkQrValidateRoute();
         const result = await apiRequest<BulkQrValidateData>(
             {
                 method: endpoint.method,
@@ -256,7 +258,9 @@ const downloadPdf = async (): Promise<void> => {
         document.body.appendChild(link);
         link.click();
         link.remove();
-        URL.revokeObjectURL(objectUrl);
+        setTimeout(() => {
+            URL.revokeObjectURL(objectUrl);
+        }, 1000);
     } finally {
         isDownloading.value = false;
     }

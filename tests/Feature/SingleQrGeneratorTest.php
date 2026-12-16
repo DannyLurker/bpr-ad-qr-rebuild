@@ -14,7 +14,6 @@ use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -437,7 +436,7 @@ test('the PDF route is staff guarded and binds the token by code', function () {
 });
 
 // covers: AC-6
-test('the PDF download renders a one page A4 sheet with only the pinned public copy', function () {
+test('the PDF download renders a one page A4 sheet with no bank identity text', function () {
     config(['app.url' => 'https://bpr-ad.local']);
 
     $admin = User::factory()->admin()->create();
@@ -478,14 +477,15 @@ test('the PDF download renders a one page A4 sheet with only the pinned public c
     expect($pdf)->toStartWith('%PDF-')
         ->and(preg_match('/\/Count\s+1\b/', $pdf))->toBe(1)
         ->and($pdf)->toContain('/MediaBox [0.000 0.000 595.280 841.890]')
-        ->and($text)->toContain('BPR Agra Dhana')
-        ->and($text)->toContain('Terminal layanan nasabah')
+        ->and($text)->not->toContain('BPR Agra Dhana')
+        ->and($text)->not->toContain('Terminal layanan nasabah')
+        ->and($text)->not->toContain('Pindai kode QR ini')
         ->and($text)->not->toContain('000655')
         ->and($text)->not->toContain($token->code);
 });
 
-// covers: AC-6, AC-7
-test('a missing PDF logo fails closed with a logged 500 and no PDF body', function () {
+// covers: AC-6
+test('a missing PDF logo does not block the single QR sheet', function () {
     config([
         'app.url' => 'https://bpr-ad.local',
         'app.debug' => false,
@@ -494,23 +494,22 @@ test('a missing PDF logo fails closed with a logged 500 and no PDF body', functi
     $admin = User::factory()->admin()->create();
     $token = TokenCif::factory()->create();
 
-    File::shouldReceive('isFile')->once()->andReturnFalse();
-    Log::spy();
+    $logoPath = public_path('images/logo-ad-monochrome.png');
+    $backupPath = $logoPath.'.bak';
 
-    $response = actingAs($admin)
-        ->getJson(route('bff.qr-tokens.pdf', ['code' => $token->code]));
+    File::move($logoPath, $backupPath);
 
-    $response->assertStatus(500)
-        ->assertHeader('Content-Type', 'application/json')
-        ->assertJsonPath('error.code', ApiErrorCode::InternalError->value)
-        ->assertJsonPath('message', ApiErrorCode::InternalError->defaultMessage());
+    try {
+        $response = actingAs($admin)
+            ->getJson(route('bff.qr-tokens.pdf', ['code' => $token->code]));
 
-    expect($response->getContent())
-        ->not->toContain('logo')
-        ->not->toContain('RuntimeException');
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
 
-    Log::shouldHaveReceived('error')
-        ->withArgs(fn (string $message): bool => $message === 'QR sheet logo is missing or unreadable.');
+        expect($response->streamedContent())->toStartWith('%PDF-');
+    } finally {
+        File::move($backupPath, $logoPath);
+    }
 });
 
 // covers: AC-7, AC-8

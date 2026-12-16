@@ -10,9 +10,10 @@ use Illuminate\Support\Collection;
 /**
  * Mint missing bulk tokens and render the combined QR sheet in memory.
  *
- * Asset checks run before any database write. Missing CIFs are minted via
- * independent short QrTokenService transactions, never an outer transaction,
- * so concurrent writers stay safe under MySQL repeatable read isolation.
+ * The base URL check runs before any database write. Missing CIFs are minted
+ * via independent short QrTokenService transactions, never an outer
+ * transaction, so concurrent writers stay safe under MySQL repeatable read
+ * isolation.
  */
 final class BulkQrPdfService
 {
@@ -35,7 +36,6 @@ final class BulkQrPdfService
         string $requestId,
     ): BulkQrPdfResult {
         $this->payloadBuilder->assertValidBaseUrl();
-        $logoDataUri = $this->pdfRenderer->logoDataUri();
 
         /** @var Collection<string, TokenCif> $existingByCif */
         $existingByCif = TokenCif::query()
@@ -79,7 +79,7 @@ final class BulkQrPdfService
             ];
         }
 
-        $pdfBinary = $this->pdfRenderer->renderBulk($qrPngData, $logoDataUri);
+        $pdfBinary = $this->pdfRenderer->renderBulk($qrPngData);
 
         return new BulkQrPdfResult(
             pdfBinary: $pdfBinary,

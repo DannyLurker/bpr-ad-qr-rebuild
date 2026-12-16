@@ -4,8 +4,6 @@ namespace App\Services\Qr;
 
 use Dompdf\Dompdf;
 use Dompdf\Options;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
@@ -13,19 +11,12 @@ use RuntimeException;
  */
 final class QrSheetPdfRenderer
 {
-    private const LOGO_PATH = 'images/logo-ad-monochrome.png';
-
-    private const FOOTER_TEXT = 'BPR Agra Dhana · Terminal layanan nasabah';
-
     /**
      * Render the QR sheet and return the PDF binary.
      */
     public function render(string $qrPngDataUrl): string
     {
         $html = view('pdf.qr-sheet', [
-            'bankName' => (string) config('app.name'),
-            'footerText' => self::FOOTER_TEXT,
-            'logoDataUri' => $this->logoDataUri(),
             'qrPngDataUrl' => $qrPngDataUrl,
         ])->render();
 
@@ -43,12 +34,9 @@ final class QrSheetPdfRenderer
      *
      * @param  list<array{cif: string, qrPngDataUrl: string}>  $qrPngData
      */
-    public function renderBulk(array $qrPngData, string $logoDataUri): string
+    public function renderBulk(array $qrPngData): string
     {
         $html = view('pdf.qr-sheet-bulk', [
-            'bankName' => (string) config('app.name'),
-            'footerText' => self::FOOTER_TEXT,
-            'logoDataUri' => $logoDataUri,
             'chunks' => array_chunk($qrPngData, 12),
         ])->render();
 
@@ -60,41 +48,6 @@ final class QrSheetPdfRenderer
         }
 
         return $dompdf->output();
-    }
-
-    public function logoDataUri(): string
-    {
-        $path = public_path(self::LOGO_PATH);
-
-        if (! File::isFile($path) || ! File::isReadable($path)) {
-            Log::error('QR sheet logo is missing or unreadable.', [
-                'path' => $path,
-            ]);
-
-            throw new RuntimeException('QR sheet logo is missing or unreadable.');
-        }
-
-        $imageInfo = @getimagesize($path);
-
-        if (! is_array($imageInfo) || $imageInfo['mime'] !== 'image/png') {
-            Log::error('QR sheet logo is not a readable PNG image.', [
-                'path' => $path,
-            ]);
-
-            throw new RuntimeException('QR sheet logo is not a readable PNG image.');
-        }
-
-        $contents = File::get($path);
-
-        if ($contents === '') {
-            Log::error('QR sheet logo file is empty.', [
-                'path' => $path,
-            ]);
-
-            throw new RuntimeException('QR sheet logo file is empty.');
-        }
-
-        return 'data:image/png;base64,'.base64_encode($contents);
     }
 
     private function renderHtml(string $html): Dompdf

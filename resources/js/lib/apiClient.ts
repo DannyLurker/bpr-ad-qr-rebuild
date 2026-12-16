@@ -78,95 +78,29 @@ export async function apiRequest<T>(
     route: WayfinderRoute,
     options: ApiRequestOptions = {},
 ): Promise<ApiResult<T>> {
-    const method = route.method.toUpperCase();
-    const allowsBody = method !== 'GET' && method !== 'HEAD';
-    const headers = new Headers(options.headers);
-    const isFormData =
-        allowsBody &&
-        typeof FormData !== 'undefined' &&
-        options.body instanceof FormData;
+    const fetched = await fetchResponse(route, options, 'application/json');
 
-    headers.set('Accept', 'application/json');
-    headers.set('X-Requested-With', 'XMLHttpRequest');
-
-    if (isFormData) {
-        headers.delete('Content-Type');
-    } else if (
-        allowsBody &&
-        options.body !== undefined &&
-        options.body !== null
-    ) {
-        headers.set('Content-Type', 'application/json');
+    if (fetched.failure) {
+        return fetched.failure;
     }
 
-    if (MUTATING_METHODS.has(method)) {
-        const xsrfToken = readXsrfToken();
-
-        if (xsrfToken !== null) {
-            headers.set('X-XSRF-TOKEN', xsrfToken);
-        }
-    }
-
-    let requestBody: BodyInit | undefined;
-
-    if (isFormData) {
-        requestBody = options.body as FormData;
-    } else if (
-        allowsBody &&
-        options.body !== undefined &&
-        options.body !== null
-    ) {
-        requestBody = JSON.stringify(options.body);
-    }
-
-    let response: Response;
-
-    try {
-        response = await fetch(route.url, {
-            method,
-            headers,
-            credentials: 'same-origin',
-            body: requestBody,
-            signal: options.signal,
-        });
-    } catch (error) {
-        const failure = buildNetworkError();
-
-        if (!options.signal?.aborted && !isAbortError(error)) {
-            notifyErrorToast(failure, options);
-        }
-
-        return failure;
-    }
-
-    const fallbackRequestId = response.headers.get('X-Request-Id');
-    const fallbackMeta: ApiMeta | null = fallbackRequestId
-        ? { request_id: fallbackRequestId }
-        : null;
+    const response = fetched.response;
+    const fallbackMeta = fallbackMetaOf(response);
 
     if (response.status === 204) {
-        const failure = buildInvalidResponse(response.status, fallbackMeta);
-
-        notifyErrorToast(failure, options);
-
-        return failure;
+        return notifyFailure(
+            buildInvalidResponse(response.status, fallbackMeta),
+            options,
+        );
     }
 
-    let payload: unknown;
+    const parsed = await parseJsonPayload(response, options, fallbackMeta);
 
-    try {
-        payload = await response.json();
-    } catch (error) {
-        if (options.signal?.aborted || isAbortError(error)) {
-            return buildNetworkError();
-        }
-
-        const failure = buildInvalidResponse(response.status, fallbackMeta);
-        notifyErrorToast(failure, options);
-        notifyIfUnauthorized(failure, options.onUnauthorized);
-
-        return failure;
+    if (parsed.failure) {
+        return parsed.failure;
     }
+
+    const payload = parsed.payload;
 
     if (response.ok && isSuccessEnvelope<T>(payload)) {
         return {
@@ -179,34 +113,91 @@ export async function apiRequest<T>(
     }
 
     if (!response.ok && isErrorEnvelope(payload)) {
-        const failure: ApiFailureResult = {
-            ok: false,
-            status: response.status,
-            message: payload.message,
-            error: {
-                code: payload.error.code,
-                details: payload.error.details,
-            },
-            meta: payload.meta,
-        };
-
-        notifyErrorToast(failure, options);
-        notifyIfUnauthorized(failure, options.onUnauthorized);
-
-        return failure;
+        return envelopeFailure(response, payload, options);
     }
 
-    const failure = buildInvalidResponse(response.status, fallbackMeta);
-    notifyErrorToast(failure, options);
-    notifyIfUnauthorized(failure, options.onUnauthorized);
-
-    return failure;
+    return notifyFailure(
+        buildInvalidResponse(response.status, fallbackMeta),
+        options,
+    );
 }
 
 export async function apiBlobRequest(
     route: WayfinderRoute,
     options: ApiRequestOptions = {},
 ): Promise<ApiBlobResult> {
+    const fetched = await fetchResponse(route, options, 'application/pdf');
+
+    if (fetched.failure) {
+        return fetched.failure;
+    }
+
+    const response = fetched.response;
+    const fallbackMeta = fallbackMetaOf(response);
+
+    if (response.status === 204) {
+        return notifyFailure(
+            buildInvalidResponse(response.status, fallbackMeta),
+            options,
+        );
+    }
+
+    if (response.ok) {
+        if (!isPdfResponse(response)) {
+            return notifyFailure(
+                buildInvalidResponse(response.status, fallbackMeta),
+                options,
+            );
+        }
+
+        return {
+            ok: true,
+            status: response.status,
+            blob: await response.blob(),
+            fileName: parseContentDispositionFileName(
+                response.headers.get('Content-Disposition'),
+            ),
+        };
+    }
+
+    const parsed = await parseJsonPayload(response, options, fallbackMeta);
+
+    if (parsed.failure) {
+        return parsed.failure;
+    }
+
+    const payload = parsed.payload;
+
+    if (isErrorEnvelope(payload)) {
+        return envelopeFailure(response, payload, options);
+    }
+
+    return notifyFailure(
+        buildInvalidResponse(response.status, fallbackMeta),
+        options,
+    );
+}
+
+type FetchedResponse =
+    | { response: Response; failure: null }
+    | { response: null; failure: ApiFailureResult };
+
+type ParsedPayload =
+    | { payload: unknown; failure: null }
+    | { payload: null; failure: ApiFailureResult };
+
+type ErrorEnvelope = {
+    success: false;
+    message: string;
+    error: { code: ApiErrorCode; details: ApiErrorDetails };
+    meta: ApiMeta;
+};
+
+function buildRequestInit(
+    route: WayfinderRoute,
+    options: ApiRequestOptions,
+    accept: string,
+): { method: string; headers: Headers; body: BodyInit | undefined } {
     const method = route.method.toUpperCase();
     const allowsBody = method !== 'GET' && method !== 'HEAD';
     const headers = new Headers(options.headers);
@@ -215,7 +206,7 @@ export async function apiBlobRequest(
         typeof FormData !== 'undefined' &&
         options.body instanceof FormData;
 
-    headers.set('Accept', 'application/pdf');
+    headers.set('Accept', accept);
     headers.set('X-Requested-With', 'XMLHttpRequest');
 
     if (isFormData) {
@@ -236,28 +227,39 @@ export async function apiBlobRequest(
         }
     }
 
-    let requestBody: BodyInit | undefined;
+    let body: BodyInit | undefined;
 
     if (isFormData) {
-        requestBody = options.body as FormData;
+        body = options.body as FormData;
     } else if (
         allowsBody &&
         options.body !== undefined &&
         options.body !== null
     ) {
-        requestBody = JSON.stringify(options.body);
+        body = JSON.stringify(options.body);
     }
 
-    let response: Response;
+    return { method, headers, body };
+}
+
+async function fetchResponse(
+    route: WayfinderRoute,
+    options: ApiRequestOptions,
+    accept: string,
+): Promise<FetchedResponse> {
+    const init = buildRequestInit(route, options, accept);
 
     try {
-        response = await fetch(route.url, {
-            method,
-            headers,
-            credentials: 'same-origin',
-            body: requestBody,
-            signal: options.signal,
-        });
+        return {
+            response: await fetch(route.url, {
+                method: init.method,
+                headers: init.headers,
+                credentials: 'same-origin',
+                body: init.body,
+                signal: options.signal,
+            }),
+            failure: null,
+        };
     } catch (error) {
         const failure = buildNetworkError();
 
@@ -265,74 +267,73 @@ export async function apiBlobRequest(
             notifyErrorToast(failure, options);
         }
 
-        return failure;
+        return { response: null, failure };
     }
+}
 
-    const fallbackRequestId = response.headers.get('X-Request-Id');
-    const fallbackMeta: ApiMeta | null = fallbackRequestId
-        ? { request_id: fallbackRequestId }
-        : null;
+async function parseJsonPayload(
+    response: Response,
+    options: ApiRequestOptions,
+    fallbackMeta: ApiMeta | null,
+): Promise<ParsedPayload> {
+    try {
+        return { payload: await response.json(), failure: null };
+    } catch (error) {
+        if (options.signal?.aborted || isAbortError(error)) {
+            return { payload: null, failure: buildNetworkError() };
+        }
 
-    if (response.status === 204) {
-        const failure = buildInvalidResponse(response.status, fallbackMeta);
-
-        notifyErrorToast(failure, options);
-
-        return failure;
-    }
-
-    if (response.ok) {
         return {
-            ok: true,
-            status: response.status,
-            blob: await response.blob(),
-            fileName: parseContentDispositionFileName(
-                response.headers.get('Content-Disposition'),
+            payload: null,
+            failure: notifyFailure(
+                buildInvalidResponse(response.status, fallbackMeta),
+                options,
             ),
         };
     }
+}
 
-    let payload: unknown;
+function envelopeFailure(
+    response: Response,
+    payload: ErrorEnvelope,
+    options: ApiRequestOptions,
+): ApiFailureResult {
+    const failure: ApiFailureResult = {
+        ok: false,
+        status: response.status,
+        message: payload.message,
+        error: {
+            code: payload.error.code,
+            details: payload.error.details,
+        },
+        meta: payload.meta,
+    };
 
-    try {
-        payload = await response.json();
-    } catch (error) {
-        if (options.signal?.aborted || isAbortError(error)) {
-            return buildNetworkError();
-        }
+    return notifyFailure(failure, options);
+}
 
-        const failure = buildInvalidResponse(response.status, fallbackMeta);
-
-        notifyErrorToast(failure, options);
-        notifyIfUnauthorized(failure, options.onUnauthorized);
-
-        return failure;
-    }
-
-    if (isErrorEnvelope(payload)) {
-        const failure: ApiFailureResult = {
-            ok: false,
-            status: response.status,
-            message: payload.message,
-            error: {
-                code: payload.error.code,
-                details: payload.error.details,
-            },
-            meta: payload.meta,
-        };
-
-        notifyErrorToast(failure, options);
-        notifyIfUnauthorized(failure, options.onUnauthorized);
-
-        return failure;
-    }
-
-    const failure = buildInvalidResponse(response.status, fallbackMeta);
-
+function notifyFailure(
+    failure: ApiFailureResult,
+    options: ApiRequestOptions,
+): ApiFailureResult {
     notifyErrorToast(failure, options);
     notifyIfUnauthorized(failure, options.onUnauthorized);
 
     return failure;
+}
+
+function fallbackMetaOf(response: Response): ApiMeta | null {
+    const fallbackRequestId = response.headers.get('X-Request-Id');
+
+    return fallbackRequestId ? { request_id: fallbackRequestId } : null;
+}
+
+function isPdfResponse(response: Response): boolean {
+    const contentType = response.headers.get('Content-Type');
+
+    return (
+        contentType?.split(';')[0]?.trim().toLowerCase() === 'application/pdf'
+    );
 }
 
 function parseContentDispositionFileName(header: string | null): string | null {
@@ -460,12 +461,7 @@ function isSuccessEnvelope<T>(value: unknown): value is {
     );
 }
 
-function isErrorEnvelope(value: unknown): value is {
-    success: false;
-    message: string;
-    error: { code: ApiErrorCode; details: ApiErrorDetails };
-    meta: ApiMeta;
-} {
+function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
     if (
         !isRecord(value) ||
         value.success !== false ||

@@ -10,7 +10,6 @@ use App\Services\Qr\BulkQrLineParser;
 use App\Services\Qr\QrTokenAuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Validation\ValidationException;
 
 class ValidateBulkQrController extends Controller
 {
@@ -21,13 +20,7 @@ class ValidateBulkQrController extends Controller
     ): JsonResponse {
         $file = $request->file('file');
 
-        if (! $file instanceof UploadedFile) {
-            throw ValidationException::withMessages([
-                'file' => ['Berkas daftar CIF wajib dipilih.'],
-            ]);
-        }
-
-        $content = $this->uploadedFileContent($file);
+        $content = $request->fileContent ?? '';
         $result = $parser->parse($content);
 
         /** @var User $user */
@@ -46,7 +39,9 @@ class ValidateBulkQrController extends Controller
         );
 
         return $this->apiSuccess([
-            'file_name' => $this->sanitizeFileName($file->getClientOriginalName()),
+            'file_name' => $this->sanitizeFileName(
+                $file instanceof UploadedFile ? $file->getClientOriginalName() : '',
+            ),
             'total_lines' => $result->totalLines,
             'valid_count' => $result->validCount,
             'invalid_count' => $result->invalidCount,
@@ -54,19 +49,6 @@ class ValidateBulkQrController extends Controller
             'valid_cifs' => $result->validCifs,
             'results' => $result->results,
         ], 'Daftar CIF berhasil divalidasi.');
-    }
-
-    private function uploadedFileContent(UploadedFile $file): string
-    {
-        $path = $file->getRealPath();
-
-        if ($path === false) {
-            return '';
-        }
-
-        $content = file_get_contents($path);
-
-        return $content === false ? '' : $content;
     }
 
     private function sanitizeFileName(string $fileName): string

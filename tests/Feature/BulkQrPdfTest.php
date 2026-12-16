@@ -8,8 +8,6 @@ use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Mockery\MockInterface;
 
@@ -257,7 +255,7 @@ test('bulk pdf trims string items and rejects invalid cifs payloads without writ
 });
 
 // covers: AC-5, AC-7
-test('bulk pdf fails closed before any insert on a broken APP_URL or a missing logo', function () {
+test('bulk pdf fails closed before any insert on a broken APP_URL', function () {
     config([
         'app.debug' => false,
         'app.url' => 'ftp://bpr-ad.local',
@@ -272,26 +270,6 @@ test('bulk pdf fails closed before any insert on a broken APP_URL or a missing l
 
     expect(TokenCif::query()->count())->toBe(0)
         ->and(ActivityLog::query()->count())->toBe(0);
-
-    config(['app.url' => 'https://bpr-ad.local']);
-
-    File::shouldReceive('isFile')->once()->andReturnFalse();
-    Log::spy();
-
-    $response = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000001']]);
-
-    $response->assertStatus(500)
-        ->assertHeader('Content-Type', 'application/json')
-        ->assertJsonPath('error.code', ApiErrorCode::InternalError->value);
-
-    expect($response->getContent())
-        ->not->toContain('logo')
-        ->not->toContain('RuntimeException')
-        ->and(TokenCif::query()->count())->toBe(0)
-        ->and(ActivityLog::query()->count())->toBe(0);
-
-    Log::shouldHaveReceived('error')
-        ->withArgs(fn (string $message): bool => $message === 'QR sheet logo is missing or unreadable.');
 });
 
 // covers: AC-7, AC-8
@@ -434,7 +412,7 @@ test('bulk pdf keeps earlier mints when a later mint fails', function () {
 });
 
 // covers: AC-6
-test('bulk pdf prints the fixed bank header on every page', function () {
+test('bulk pdf prints no bank identity on the sheet', function () {
     config(['app.url' => 'https://bpr-ad.local']);
 
     $admin = User::factory()->admin()->create();
@@ -450,5 +428,6 @@ test('bulk pdf prints the fixed bank header on every page', function () {
         ->streamedContent();
 
     expect(bulkPdfPageCount($pdf))->toBe(2)
-        ->and(substr_count(bulkPdfText($pdf), 'BPR Agra Dhana'))->toBeGreaterThanOrEqual(2);
+        ->and(substr_count(bulkPdfText($pdf), 'BPR Agra Dhana'))->toBe(0)
+        ->and(substr_count(bulkPdfText($pdf), 'Terminal layanan nasabah'))->toBe(0);
 });

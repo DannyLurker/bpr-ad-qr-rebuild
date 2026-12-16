@@ -244,7 +244,7 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
     - [x] Batch token minting, `3` by `4` A4 DomPDF sheet (`5` by `5` cm QRs), and audit logs (`AC-5`, `AC-6`, `AC-7`, `AC-8`)
     - [x] Pest and Vitest coverage plus `pnpm run build`, `pnpm run check`, and `composer ci:check` (`AC-1` through `AC-10`)
 - [x] Verify it: `/check verify bulk qr upload`
-- [ ] Test it: `/test bulk qr upload`
+- [x] Test it: `/test bulk qr upload`
 - [ ] Review it (fresh model): `/check review bulk qr upload`
 - [ ] Document it: `/document bulk qr upload`
 

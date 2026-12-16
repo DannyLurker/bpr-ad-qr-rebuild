@@ -669,4 +669,25 @@ describe('apiBlobRequest', () => {
             expect(result.meta).toBeNull();
         }
     });
+
+    it('treats a non PDF success body as INVALID_RESPONSE', async () => {
+        globalThis.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+            new Response('<html>login</html>', {
+                status: 200,
+                headers: { 'Content-Type': 'text/html' },
+            }),
+        );
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: ['000001'] } },
+        );
+
+        expect(result.ok).toBe(false);
+
+        if (!result.ok) {
+            expect(result.status).toBe(200);
+            expect(result.error.code).toBe('INVALID_RESPONSE');
+        }
+    });
 });

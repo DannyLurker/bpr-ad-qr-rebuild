@@ -14,7 +14,7 @@ Both `docs/scope/scope.md` and `public/images/Bulk QR Upload.png` describe this 
 
 ### Batch persistence: stateless validation and POST export (chosen)
 
-Keep validation completely free of `token_cifs` writes and server cache state, return the deduplicated `valid_cifs` list to the browser, prefetch existing `TokenCif` rows during `POST /bff/qr-tokens/bulk/pdf`, and mint only missing CIFs via independent short `QrTokenService::generate()` calls outside any outer transaction (after verifying `APP_URL` and logo readability).
+Keep validation completely free of `token_cifs` writes and server cache state, return the deduplicated `valid_cifs` list to the browser, prefetch existing `TokenCif` rows during `POST /bff/qr-tokens/bulk/pdf`, and mint only missing CIFs via independent short `QrTokenService::generate()` calls outside any outer transaction (after verifying `APP_URL`).
 
 **Pros**:
 
@@ -52,7 +52,7 @@ Persist uploaded batches to new MySQL tables and render large PDFs asynchronousl
 
 ### Grid density on A4 portrait: 3 by 4 grid of 5 by 5 cm QRs (chosen)
 
-Render `12` QR cards per A4 page (`3` columns by `4` rows) inside `@page { size: A4 portrait; margin: 18mm 15mm 16mm 15mm; }`, using a `174` mm wide HTML `<table>` (`54` mm cells holding `50` by `50` mm QRs with `2` mm dashed cut guide padding, separated by `6` mm horizontal and vertical spacer cells for `10` mm / `1` cm spacing between QR images) plus fixed monochrome bank header and footer inside the page margins.
+Render `12` QR cards per A4 page (`3` columns by `4` rows) inside `@page { size: A4 portrait; margin: 0mm; }`, using a `174` mm wide HTML `<table>` anchored `6.5` mm from the left page edge (`54` mm cells holding `50` by `50` mm QRs in dashed cut guides, separated by `3` mm horizontal and vertical spacer cells), with the CIF number printed above each QR and no bank header, logo, or footer on the paper.
 
 **Pros**:
 

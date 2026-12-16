@@ -9,6 +9,8 @@ use Illuminate\Http\UploadedFile;
 
 class ValidateBulkQrRequest extends FormRequest
 {
+    public ?string $fileContent = null;
+
     /**
      * Authorize request validation; the staff role guard is enforced by route middleware.
      */
@@ -69,6 +71,10 @@ class ValidateBulkQrRequest extends FormRequest
 
             if (str_contains($content, "\0") || ! mb_check_encoding($content, 'UTF-8')) {
                 $validator->errors()->add('file', 'Berkas harus berupa teks UTF-8 yang valid.');
+            }
+
+            if (! $validator->errors()->has('file')) {
+                $this->fileContent = $content;
             }
         });
     }

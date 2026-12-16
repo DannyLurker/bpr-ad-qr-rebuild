@@ -27,28 +27,6 @@
             line-height: 1.4;
         }
 
-        .header {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-        }
-
-        .header-logo {
-            height: 7mm;
-            width: auto;
-            vertical-align: middle;
-        }
-
-        .header-name {
-            margin-left: 3mm;
-            font-size: 11pt;
-            font-weight: bold;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            vertical-align: middle;
-        }
-
         .sheet {
             width: 174mm;
             border-collapse: collapse;
@@ -90,8 +68,8 @@
 
         .qr-image {
             display: block;
-            width: 48mm;
-            height: 48mm;
+            width: 50mm;
+            height: 50mm;
             margin: 0;
         }
 
