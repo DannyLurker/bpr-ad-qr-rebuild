@@ -28,7 +28,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 9   | Lobby device lock, full screen & admin exit | Slice 1    | done        |
 | 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done        |
 | 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | in-progress |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | in-progress |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | done        |
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
 | 14  | Settings & lobby device session control     | Slice 3    | planned     |
 | 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
@@ -231,7 +231,7 @@ spec [0011](../specs/0011-deposit-withdrawal-slip/index.md) · code in `app/Serv
 
 ## Slice 2: Bulk QR & customer PIN operations
 
-### 12. Bulk QR upload & batch PDF export · in-progress
+### 12. Bulk QR upload & batch PDF export · done
 
 Let Admin and Super Admin upload a new line separated `.txt` file of CIFs, sanitize and deduplicate entries, display valid versus missing CIFs, and download a combined DomPDF QR sheet securely.
 **Done when:** uploading a `.txt` batch validates file limits and each CIF against the BFF, clearly separates valid and failed entries, exports a clean multi QR PDF, and logs the batch action.
@@ -245,8 +245,8 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
     - [x] Pest and Vitest coverage plus `pnpm run build`, `pnpm run check`, and `composer ci:check` (`AC-1` through `AC-10`)
 - [x] Verify it: `/check verify bulk qr upload`
 - [x] Test it: `/test bulk qr upload`
-- [ ] Review it (fresh model): `/check review bulk qr upload`
-- [ ] Document it: `/document bulk qr upload`
+- [x] Review it (fresh model): `/check review bulk qr upload`
+- [x] Document it: `/document bulk qr upload`
 
 ### 13. Customer balance lookup & PIN reset · needs a decision
 

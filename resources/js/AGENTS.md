@@ -11,7 +11,7 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 | `resources/js/app.ts`                      | Inertia boot, auth guard wiring, `v-focus` directive, theme and flash toast setup                |
 | `resources/js/lib/layoutResolver.ts`       | Global page layout resolver, including the `kiosk/*` `KioskLayout` mapping                       |
 | `resources/js/layouts/KioskLayout.vue`     | Shared lobby kiosk shell with device identity, temporary logout, and the `#status` region        |
-| `resources/js/lib/formatters.ts`           | Indonesian rupiah, date, and WIB time formatters for kiosk and back office output                |
+| `resources/js/lib/formatters.ts`           | Indonesian rupiah, date, WIB time, and file size formatters for kiosk and back office output     |
 | `resources/js/lib/authGuard.ts`            | Blocks client navigation away from `/password/force-change` while `must_change_password` is true |
 | `resources/js/lib/flashToast.ts`           | Subscribes to Inertia `flash` events for `flash.toast` and shows `vue-sonner` toasts             |
 | `resources/js/lib/apiClient.ts`            | Typed `fetch` wrapper for Laravel `/bff/*` endpoints with XSRF, request ID, and error handling   |
@@ -29,7 +29,7 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 - Pages pass layout props such as `breadcrumbs` via `defineOptions({ layout: { ... } })`.
 - Source owned UI components live under `resources/js/components/ui/` and use `reka-ui` with `@/lib/utils`.
 - Wayfinder generates typed route and controller helpers under `resources/js/actions/`, `resources/js/routes/`, and `resources/js/wayfinder/`.
-- Use `apiRequest()` from `@/lib/apiClient` with Wayfinder `RouteDefinition` helpers for `/bff/*` JSON requests rather than `useHttp`, and regenerate `resources/js/types/open-api.d.ts` with `pnpm run api:types` whenever `openapi/openapi.yaml` changes. Run `pnpm run api:check` to verify the generated definitions are current.
+- Use `apiRequest()` from `@/lib/apiClient` with Wayfinder `RouteDefinition` helpers for `/bff/*` JSON requests (and `apiBlobRequest()` for authenticated binary downloads such as bulk PDF exports) rather than `useHttp`, and regenerate `resources/js/types/open-api.d.ts` with `pnpm run api:types` whenever `openapi/openapi.yaml` changes. Run `pnpm run api:check` to verify the generated definitions are current.
 - Master data lookups go through `POST /bff/master-data/*` and return a server enforced projection. Use the exported `MasterDataLookupData` union, and never request or render balances outside the projection the server returned.
 - Authentication is closed. Do not add signup, forgot password, email verification, passkey, or self deletion links. Login and profile pages must stay free of those controls.
 - Use `useAuth()` from `@/composables/useAuth` for role and `must_change_password` checks. The global `authGuard` already blocks navigation away from `/password/force-change`.

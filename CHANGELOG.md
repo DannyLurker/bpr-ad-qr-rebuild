@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0] - 2026-12-16
+
+### Added
+
+- Bulk QR upload page at `/qr-generator/bulk` (`qr/BulkQrGenerator.vue`) for `super_admin` and `admin` users, paired with a `Satuan` and `Massal` switch (`QrModeSwitch.vue`) shared with `/qr-generator` and parent prefix highlighting in the sidebar (`NavMain.vue` and `useCurrentUrl.ts`) (see spec 0012).
+- Newline `.txt` CIF validation endpoint (`POST /bff/qr-tokens/bulk/validate`) powered by `BulkQrLineParser` and `ValidateBulkQrRequest`. It checks `.txt` uploads up to `5 MB` (`5120` KB) for non empty valid `UTF-8` text with zero null bytes, strips leading `UTF-8` BOM and invisible Unicode spaces, enforces `1.000` non blank lines and `200` unique six digit CIFs, deduplicates repeated CIFs, sorts invalid rows ahead of valid rows by `1` based line number, and runs without writing to `token_cifs` or calling the bank master API.
+- Batch PDF export endpoint (`POST /bff/qr-tokens/bulk/pdf`) powered by `BulkQrPdfService`, `BulkQrPdfRequest`, `QrSheetPdfRenderer`, and `resources/views/pdf/qr-sheet-bulk.blade.php`. It checks `APP_URL` before any database write, prefetches existing `token_cifs` rows, mints missing CIFs in independent short transactions, and streams one combined in memory A4 portrait PDF (`lembar-qr-nasabah-massal-{YYYYMMDD-HHMMSS}.pdf`) arranged in a `3` by `4` cut guide grid (`50` by `50` mm QR codes) with each CIF printed above its QR and no bank identity text, customer names, or token codes on paper.
+- Shared `apiBlobRequest()` helper in `resources/js/lib/apiClient.ts` for authenticated binary downloads with `X-XSRF-TOKEN`, `Content-Type: application/pdf` verification, `Content-Disposition` filename parsing, and Indonesian error handling, plus `formatFileSizeId()` in `resources/js/lib/formatters.ts`.
+- OpenAPI 3.1 contract definitions (`BulkQrValidateData`, `BulkQrValidationRow`, `BulkQrPdfRequest`), regenerated TypeScript definitions (`resources/js/types/open-api.d.ts`, `resources/js/types/api.ts`), and Wayfinder route helpers for `/qr-generator/bulk`, `POST /bff/qr-tokens/bulk/validate`, and `POST /bff/qr-tokens/bulk/pdf`.
+- Append only bulk QR audit events in `activity_logs` (`qr_token.bulk_validated` and `qr_token.bulk_pdf_downloaded`, alongside `qr_token.created` for newly minted CIFs) recording batch counts and `request_id` without storing file names, token codes, QR payloads, or raw CIF lists.
+- Unit, feature, and mounted Vue tests (`BulkQrLineParserTest`, `BulkQrValidationTest`, `BulkQrPdfTest`, `BulkQrGenerator.test.ts`, `useCurrentUrl.test.ts`, plus `apiClient.test.ts` and `formatters.test.ts`), with `jsdom` added as a frontend dev dependency.
+
+### Changed
+
+- `QrSheetPdfRenderer` and the single and bulk PDF views no longer render a bank header, logo, or footer, matching amended spec 0007 and spec 0012, so a missing bank logo no longer blocks QR PDF downloads.
+- `apiRequest()` and `apiBlobRequest()` in `resources/js/lib/apiClient.ts` now share one internal request builder and failure pipeline, and non PDF `2xx` responses on blob downloads fail as `INVALID_RESPONSE`.
+- `ValidateBulkQrRequest` reads the uploaded `.txt` file once and passes its content to `ValidateBulkQrController`, and `BulkQrGenerator.vue` revokes downloaded blob URLs after a short delay instead of synchronously.
+
+### Security
+
+- `/qr-generator/bulk`, `POST /bff/qr-tokens/bulk/validate`, and `POST /bff/qr-tokens/bulk/pdf` allow `super_admin` and `admin` roles only behind `auth`, `active`, `password.changed`, `lobby.lock`, CSRF checks, and `throttle:60,1`. Lobby devices receive `403`, and guests receive `401` on BFF routes or a redirect to `/login`.
+- Uploaded `.txt` files are read in PHP memory and never written to `public/` or `storage/`, with sanitized basenames, null byte checks, and line/CIF limits. Bulk sheets omit token codes and customer names, while `activity_logs` metadata omits file names, token codes, payloads, and CIF lists.
+
+### Upgrade notes
+
+- No new database migrations, tables, or environment variables are required (`token_cifs` and `APP_URL` from spec 0007 are reused).
+- Run `pnpm install` to install `jsdom` for Vitest, then run `pnpm run build` to compile the `BulkQrGenerator` page and updated `apiClient`.
+- Run `composer ci:check` and `pnpm run check` before deploying.
+
 ## [0.9.0] - 2026-12-15
 
 ### Added
@@ -13,13 +42,12 @@ All notable changes to this project will be documented in this file.
 - Matched owner name on the typed account deposit entry reply (`owner_name`) for the slip form customer strip, under the spec 0011 amendment. The generic deposit only lookup projection stays masked, and no CIF, balance, sibling account, or withdrawal option is exposed.
 - A stop button on the kiosk camera scanner, so staff can end camera scanning and use the manual code field.
 - A global error toast for failures across the app, mounted in the back office, auth, and kiosk layouts. The toast stays silent for expired sessions, aborted requests, and background polls.
-- Bulk QR upload and batch PDF export (see spec 0012). Staff upload a newline `.txt` list of six digit CIFs, review valid and invalid lines, and download one combined A4 PDF sheet with each CIF printed above its QR and no bank identity text on the paper.
 
 ### Changed
 
 - PIN success now opens the transaction choice dialog directly. The earlier verified summary screen was removed because it duplicated the account choice on the slip form. The server verified stage and API wrapper did not change.
 - The CIF is now exactly six digits everywhere (see specs 0002, 0004, 0007, and 0010). Both BFF entry points validate with `digits:6`, fresh databases create the CIF columns as `varchar(6)`, bank payload CIF values must be six digits, and the first use temporary PIN is the CIF itself. Leading zeros are preserved, and any other length returns `422`. The QR generator CIF input now enforces the same limit in the browser.
-- The printed single QR sheet now shows the QR code only, without bank header, logo, cut guide, instruction line, or footer, matching the amended spec 0007, and the bulk sheet likewise prints no bank identity.
+- The printed single QR sheet now shows the QR code only, without bank header, logo, cut guide, instruction line, or footer, matching the amended spec 0007.
 - Input error messages render directly below their fields on the QR generator page and across the kiosk entry, PIN, and slip forms. Other errors keep the page alert and the previous preview where the flow already kept it.
 - Colour classes that used opacity modifiers now use exact `rgba` values across the app, so the tablet browser renders the same colours as the development browser. One slip form hover state moved back to a muted background token in the current working tree.
 
