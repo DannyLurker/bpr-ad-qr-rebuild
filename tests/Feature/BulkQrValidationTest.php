@@ -43,6 +43,7 @@ test('bulk validate route carries the staff BFF guards and rejects guests and lo
 
     postJson(route('bff.qr-tokens.bulk.validate'))
         ->assertForbidden()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
 
     expect(TokenCif::query()->count())->toBe(0)
@@ -104,7 +105,18 @@ test('bulk validate returns deduplicated valid CIFs, ordered results, and one au
         ])
         ->and($log->metadata)->not->toHaveKeys(['file_name', 'valid_cifs', 'cifs']);
 
-    expect($log->metadata['request_id'] ?? null)->not->toBeEmpty();
+    $metadataKeys = array_keys($log->metadata);
+    sort($metadataKeys);
+
+    expect($metadataKeys)->toBe([
+        'description',
+        'duplicate_count',
+        'invalid_count',
+        'request_id',
+        'total_lines',
+        'valid_count',
+    ])
+        ->and($log->metadata['request_id'] ?? null)->not->toBeEmpty();
 });
 
 // covers: AC-4
@@ -208,6 +220,12 @@ test('bulk validate sanitizes the returned file name to a capped plain basename'
     post(route('bff.qr-tokens.bulk.validate'), ['file' => $file])
         ->assertOk()
         ->assertJsonPath('data.file_name', str_repeat('a', 120));
+
+    $controlName = UploadedFile::fake()->createWithContent("daftar\x01\x07.txt", "000001\n", 'text/plain');
+
+    post(route('bff.qr-tokens.bulk.validate'), ['file' => $controlName])
+        ->assertOk()
+        ->assertJsonPath('data.file_name', 'daftar.txt');
 });
 
 // covers: AC-7, AC-8
@@ -311,7 +329,12 @@ test('openapi, generated types, handwritten api.ts types, and Wayfinder document
 
     $wayfinderBulk = resource_path('js/routes/bff/qr-tokens/bulk/index.ts');
     expect(File::exists($wayfinderBulk))->toBeTrue()
-        ->and(File::get($wayfinderBulk))->toContain('/bff/qr-tokens/bulk/validate');
+        ->and(File::get($wayfinderBulk))->toContain('/bff/qr-tokens/bulk/validate')
+        ->and(File::get($wayfinderBulk))->toContain('/bff/qr-tokens/bulk/pdf');
+
+    $wayfinderPage = resource_path('js/routes/qr-generator/index.ts');
+    expect(File::exists($wayfinderPage))->toBeTrue()
+        ->and(File::get($wayfinderPage))->toContain('/qr-generator/bulk');
 });
 
 // covers: AC-1, AC-9

@@ -69,3 +69,30 @@ test('bulk line parser preserves leading zeros and counts zero valid CIFs withou
         ->and($noneValid->validCifs)->toBe([])
         ->and($noneValid->results)->toHaveCount(2);
 });
+
+// covers: AC-3
+test('bulk line parser trims FEFF and invisible spaces around valid CIFs and keeps repeated invalid rows', function () {
+    $parser = new BulkQrLineParser;
+
+    $content = "000009\n"
+        ."\u{FEFF}000010\u{00A0}\n"
+        ."\u{200B}000011\t\n"
+        ."abc\n"
+        ."abc\n"
+        .str_repeat('é', 40);
+
+    $result = $parser->parse($content);
+
+    expect($result->validCifs)->toBe(['000009', '000010', '000011'])
+        ->and($result->invalidCount)->toBe(3)
+        ->and($result->duplicateCount)->toBe(0)
+        ->and($result->totalLines)->toBe(6)
+        ->and($result->results)->toBe([
+            ['line_number' => 4, 'value' => 'abc', 'status' => 'invalid', 'reason' => 'Harus tepat 6 digit angka.'],
+            ['line_number' => 5, 'value' => 'abc', 'status' => 'invalid', 'reason' => 'Harus tepat 6 digit angka.'],
+            ['line_number' => 6, 'value' => str_repeat('é', 29).'...', 'status' => 'invalid', 'reason' => 'Harus tepat 6 digit angka.'],
+            ['line_number' => 1, 'value' => '000009', 'status' => 'valid', 'reason' => null],
+            ['line_number' => 2, 'value' => '000010', 'status' => 'valid', 'reason' => null],
+            ['line_number' => 3, 'value' => '000011', 'status' => 'valid', 'reason' => null],
+        ]);
+});

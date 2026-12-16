@@ -4,15 +4,20 @@ use App\Enums\ApiErrorCode;
 use App\Models\ActivityLog;
 use App\Models\TokenCif;
 use App\Models\User;
+use App\Services\MasterData\Contracts\MasterDataClientInterface;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\mock;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\travelTo;
 
 function bulkPdfText(string $pdf): string
 {
@@ -67,6 +72,7 @@ test('bulk pdf route carries staff guards and rejects guests and lobby devices',
 
     postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000001']])
         ->assertForbidden()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
 
     expect(TokenCif::query()->count())->toBe(0)
@@ -75,6 +81,11 @@ test('bulk pdf route carries staff guards and rejects guests and lobby devices',
 
 // covers: AC-5, AC-6, AC-8
 test('bulk pdf mints missing tokens, reuses stored tokens, and writes ordered audits without leaking identifiers', function () {
+    mock(MasterDataClientInterface::class, function (MockInterface $mock): void {
+        $mock->shouldNotReceive('findByCif');
+        $mock->shouldNotReceive('findByAccountNumber');
+    });
+
     config(['app.url' => 'https://bpr-ad.local']);
 
     $admin = User::factory()->admin()->create();
@@ -131,7 +142,22 @@ test('bulk pdf mints missing tokens, reuses stored tokens, and writes ordered au
 
     $minted = TokenCif::query()->where('customer_cif', '000001')->sole();
     expect($downloadLog->metadata)->not->toContain($minted->code)
+        ->and($createdLogs->sole()->metadata)->not->toContain($minted->code)
+        ->and($text)->not->toContain($minted->code)
+        ->and($pdf)->not->toContain($minted->code)
+        ->and($pdf)->not->toContain($existing->code)
         ->and($createdLogs->sole()->id)->toBeLessThan($downloadLog->id);
+
+    $downloadKeys = array_keys($downloadLog->metadata);
+    sort($downloadKeys);
+
+    expect($downloadKeys)->toBe([
+        'created_count',
+        'description',
+        'request_id',
+        'reused_count',
+        'total_count',
+    ]);
 });
 
 // covers: AC-6
@@ -320,9 +346,11 @@ test('validate then bulk pdf writes audits in the fixed order', function () {
     ])->assertOk()
         ->assertJsonPath('data.valid_cifs', ['000401', '000402']);
 
-    postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000401', '000402']])
+    $pdfResponse = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000401', '000402']])
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
+
+    expect($pdfResponse->streamedContent())->not->toContain('urutan.txt');
 
     $actions = ActivityLog::query()->orderBy('id')->pluck('action')->all();
 
@@ -332,4 +360,95 @@ test('validate then bulk pdf writes audits in the fixed order', function () {
         'qr_token.created',
         'qr_token.bulk_pdf_downloaded',
     ]);
+});
+
+// covers: AC-5, AC-7
+test('bulk pdf returns pinned Indonesian messages for invalid cifs payloads', function () {
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => []])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', ApiErrorCode::ValidationError->value)
+        ->assertJsonPath('error.details.cifs.0', 'Kolom cifs wajib diisi.');
+
+    $malformed = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['12345']])
+        ->assertUnprocessable();
+
+    expect($malformed->json('error.details'))->toBe([
+        'cifs.0' => ['Format kolom cifs.0 tidak valid.'],
+    ]);
+
+    $duplicate = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000001', ' 000001 ']])
+        ->assertUnprocessable();
+
+    expect($duplicate->json('error.details'))->toBe([
+        'cifs.0' => ['Kolom cifs.0 memiliki nilai duplikat.'],
+        'cifs.1' => ['Kolom cifs.1 memiliki nilai duplikat.'],
+    ]);
+
+    expect(TokenCif::query()->count())->toBe(0);
+});
+
+// covers: AC-6
+test('bulk pdf filename uses Asia/Jakarta time', function () {
+    config(['app.url' => 'https://bpr-ad.local']);
+
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    travelTo(CarbonImmutable::parse('2026-12-15 17:30:00', 'UTC'));
+
+    $response = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000601']])
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    expect($response->headers->get('Content-Disposition'))
+        ->toContain('lembar-qr-nasabah-massal-20261216-003000.pdf');
+});
+
+// covers: AC-5
+test('bulk pdf keeps earlier mints when a later mint fails', function () {
+    config([
+        'app.debug' => false,
+        'app.url' => 'https://bpr-ad.local',
+    ]);
+
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    DB::statement("CREATE TRIGGER fail_second_bulk_created_audit BEFORE INSERT ON activity_logs WHEN NEW.action = 'qr_token.created' AND NEW.target_id = '000502' BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
+
+    try {
+        postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => ['000501', '000502']])
+            ->assertStatus(500)
+            ->assertJsonPath('error.code', ApiErrorCode::InternalError->value);
+    } finally {
+        DB::statement('DROP TRIGGER fail_second_bulk_created_audit');
+    }
+
+    expect(TokenCif::query()->where('customer_cif', '000501')->exists())->toBeTrue()
+        ->and(TokenCif::query()->where('customer_cif', '000502')->exists())->toBeFalse()
+        ->and(ActivityLog::query()->where('action', 'qr_token.created')->count())->toBe(1)
+        ->and(ActivityLog::query()->where('action', 'qr_token.bulk_pdf_downloaded')->count())->toBe(0);
+});
+
+// covers: AC-6
+test('bulk pdf prints the fixed bank header on every page', function () {
+    config(['app.url' => 'https://bpr-ad.local']);
+
+    $admin = User::factory()->admin()->create();
+    actingAs($admin);
+
+    $thirteen = [];
+    for ($i = 700; $i < 713; $i++) {
+        $thirteen[] = sprintf('%06d', $i);
+    }
+
+    $pdf = postJson(route('bff.qr-tokens.bulk.pdf'), ['cifs' => $thirteen])
+        ->assertOk()
+        ->streamedContent();
+
+    expect(bulkPdfPageCount($pdf))->toBe(2)
+        ->and(substr_count(bulkPdfText($pdf), 'BPR Agra Dhana'))->toBeGreaterThanOrEqual(2);
 });

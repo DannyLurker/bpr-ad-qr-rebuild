@@ -95,6 +95,16 @@ describe('BulkQrGenerator page contract', () => {
         expect(switchSource).toContain('min-h-11');
     });
 
+    it('declares the bulk breadcrumbs and mounts the mode switch below the header', () => {
+        expect(page).toContain("title: 'QR Nasabah'");
+        expect(page).toContain('qrGenerator()');
+        expect(page).toContain("title: 'Impor Massal'");
+        expect(page).toContain('qrGeneratorBulk()');
+        expect(page.indexOf('<QrModeSwitch current="bulk"')).toBeGreaterThan(
+            page.indexOf('</header>'),
+        );
+    });
+
     it('keeps the QR Nasabah sidebar entry highlighted on the bulk page', () => {
         expect(NavMain).toContain('isCurrentOrParentUrl(item.href)');
     });

@@ -571,4 +571,102 @@ describe('apiBlobRequest', () => {
             );
         }
     });
+
+    it('triggers the unauthorized handler on 401 without an error toast', async () => {
+        const unauthorizedHook = vi.fn();
+        setUnauthorizedHandler(unauthorizedHook);
+
+        globalThis.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+            new Response(
+                JSON.stringify({
+                    success: false,
+                    message: 'Sesi Anda telah berakhir.',
+                    error: {
+                        code: 'UNAUTHENTICATED',
+                        details: null,
+                    },
+                    meta: { request_id: 'req-blob-401' },
+                }),
+                { status: 401 },
+            ),
+        );
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: ['000001'] } },
+        );
+
+        expect(result.ok).toBe(false);
+
+        if (!result.ok) {
+            expect(result.status).toBe(401);
+            expect(result.error.code).toBe('UNAUTHENTICATED');
+        }
+
+        expect(unauthorizedHook).toHaveBeenCalledTimes(1);
+        expect(showErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('decodes RFC 5987 extended file names from the disposition header', async () => {
+        globalThis.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+            new Response(new Uint8Array([37, 80, 68, 70]), {
+                status: 200,
+                headers: {
+                    'Content-Type': 'application/pdf',
+                    'Content-Disposition':
+                        "attachment; filename*=UTF-8''lembar%20qr%20massal.pdf",
+                },
+            }),
+        );
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: ['000001'] } },
+        );
+
+        expect(result.ok).toBe(true);
+
+        if (result.ok) {
+            expect(result.fileName).toBe('lembar qr massal.pdf');
+        }
+    });
+
+    it('returns a null file name when the disposition header is missing', async () => {
+        globalThis.fetch = vi.fn<typeof fetch>().mockResolvedValue(
+            new Response(new Uint8Array([37, 80, 68, 70]), {
+                status: 200,
+                headers: { 'Content-Type': 'application/pdf' },
+            }),
+        );
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: ['000001'] } },
+        );
+
+        expect(result.ok).toBe(true);
+
+        if (result.ok) {
+            expect(result.fileName).toBeNull();
+        }
+    });
+
+    it('maps a 204 response to INVALID_RESPONSE', async () => {
+        globalThis.fetch = vi
+            .fn<typeof fetch>()
+            .mockResolvedValue(new Response(null, { status: 204 }));
+
+        const result = await apiBlobRequest(
+            { url: '/bff/qr-tokens/bulk/pdf', method: 'post' },
+            { body: { cifs: ['000001'] } },
+        );
+
+        expect(result.ok).toBe(false);
+
+        if (!result.ok) {
+            expect(result.status).toBe(204);
+            expect(result.error.code).toBe('INVALID_RESPONSE');
+            expect(result.meta).toBeNull();
+        }
+    });
 });
