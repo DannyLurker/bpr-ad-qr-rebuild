@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.11.0] - 2026-12-16
+
+### Added
+
+- Staff customer lookup page for read only PIN status and balance support. Super Admin receives account and balance details, while Admin receives only the CIF and customer name (see spec 0013).
+- Staff PIN reset for existing customer PIN records. The reset sets the CIF as a temporary PIN, requires the customer to change it, clears failed attempts and lockout state, and records the action in the audit log.
+
+### Security
+
+- Customer balance and name views use separate audit actions. PIN values and hashes are not returned or stored in reset audit metadata, and bank lookup failures do not prevent reset of an existing local PIN record.
+
+### Upgrade notes
+
+- No database migrations, environment variables, or new dependencies are required.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added

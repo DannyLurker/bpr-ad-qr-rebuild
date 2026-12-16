@@ -217,6 +217,8 @@ Tracer Bullet (vertical slices built end to end through database, BFF routes, Op
 - Profile email is immutable in this slice. Validate only `name`; ignore submitted email values.
 - Never log plaintext passwords, temporary passwords, PINs, recovery codes, two factor secrets, or customer PII. Audit metadata must stay minimal.
 - Master data projections are enforced server side. Never request, render, cache, or persist balances or unmasked customer data outside the projection the server returned.
+- Customer PIN status and reset use existing `customer_pins` records only; bank lookup availability never gates a reset, and a reset never provisions a missing PIN row.
+- Customer balance lookups are not persisted locally; only Super Admin receives account and balance details, while Admin receives the CIF and customer name.
 - `X-Forwarded-For` is trusted only through `config/trustedproxy.php` and Nginx. Do not trust arbitrary proxy headers.
 
 ## Workflow and definition of done
@@ -299,6 +301,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md`, with `rationa
 
 ## Context files
 
+- [resources/js/pages/customers/AGENTS.md](resources/js/pages/customers/AGENTS.md): Customer lookup and local PIN support pages
 - [resources/js/AGENTS.md](resources/js/AGENTS.md) (Frontend Inertia v3, Vue 3, `shadcn-vue`, and Wayfinder conventions)
 - [guidance.md](guidance.md) (Human maintainer guide)
 

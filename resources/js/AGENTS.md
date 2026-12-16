@@ -31,6 +31,7 @@ Client side Inertia v3 and Vue 3 TypeScript application bundled with Vite Plus (
 - Wayfinder generates typed route and controller helpers under `resources/js/actions/`, `resources/js/routes/`, and `resources/js/wayfinder/`.
 - Use `apiRequest()` from `@/lib/apiClient` with Wayfinder `RouteDefinition` helpers for `/bff/*` JSON requests (and `apiBlobRequest()` for authenticated binary downloads such as bulk PDF exports) rather than `useHttp`, and regenerate `resources/js/types/open-api.d.ts` with `pnpm run api:types` whenever `openapi/openapi.yaml` changes. Run `pnpm run api:check` to verify the generated definitions are current.
 - Master data lookups go through `POST /bff/master-data/*` and return a server enforced projection. Use the exported `MasterDataLookupData` union, and never request or render balances outside the projection the server returned.
+- Keep customer balance lookup data in composable memory only, and render account and balance fields only when returned by the Super Admin BFF projection.
 - Authentication is closed. Do not add signup, forgot password, email verification, passkey, or self deletion links. Login and profile pages must stay free of those controls.
 - Use `useAuth()` from `@/composables/useAuth` for role and `must_change_password` checks. The global `authGuard` already blocks navigation away from `/password/force-change`.
 - User facing UI text in new features uses Indonesian, while code identifiers, types, comments, and tests stay in English.

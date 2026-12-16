@@ -14,26 +14,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status      |
-| --- | ------------------------------------------- | ---------- | ----------- |
-| A   | Starter kit & auth base                     | Existing   | existing    |
-| 1   | Coding standards & tooling                  | Foundation | done        |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
-| 3   | Core data model & migrations                | Foundation | done        |
-| 4   | API contract & response envelope            | Foundation | done        |
-| 5   | Master data BFF bridge                      | Foundation | done        |
-| 6   | RBAC, closed auth & session security        | Foundation | done        |
-| 7   | Indonesian UI & kiosk design system         | Foundation | done        |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | done        |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | done        |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done        |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | in-progress |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | done        |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | in-progress |
-| 14  | Settings & lobby device session control     | Slice 3    | planned     |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
+| #   | Feature                                     | Phase      | Status   |
+| --- | ------------------------------------------- | ---------- | -------- |
+| A   | Starter kit & auth base                     | Existing   | existing |
+| 1   | Coding standards & tooling                  | Foundation | done     |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
+| 3   | Core data model & migrations                | Foundation | done     |
+| 4   | API contract & response envelope            | Foundation | done     |
+| 5   | Master data BFF bridge                      | Foundation | done     |
+| 6   | RBAC, closed auth & session security        | Foundation | done     |
+| 7   | Indonesian UI & kiosk design system         | Foundation | done     |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | done     |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | done     |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done     |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | done     |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | done     |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | done     |
+| 14  | Settings & lobby device session control     | Slice 3    | planned  |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
 
 ## Existing context
 
@@ -248,7 +248,7 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
 - [x] Review it (fresh model): `/check review bulk qr upload`
 - [x] Document it: `/document bulk qr upload`
 
-### 13. Customer balance lookup & PIN reset · in-progress
+### 13. Customer balance lookup & PIN reset · done
 
 Let Super Admin look up read only customer balances via the BFF, while Admin can see only the customer name. Both roles can inspect local PIN status and reset forgotten or locked PINs without staff viewing or entering a PIN.
 **Done when:** Super Admin balance lookups show read only account details and log each view in `activity_logs`; Admin lookups return only the CIF and customer name. Both roles can reset a PIN into a forced `temp_pin` state whenever the CIF has a `customer_pins` row, even when the bank has no CIF record or is unavailable. `temp_pin` is the CIF value.
@@ -262,8 +262,8 @@ spec [0013](../specs/0013-balance-lookup-pin-reset/index.md) · code in `app/Ser
     - [x] Pest and Vitest coverage plus OpenAPI, type, lint, and full CI gates (`AC-1` through `AC-9`)
 - [x] Verify it: `/check verify balance lookup & pin reset`
 - [x] Test it: `/test balance lookup & pin reset`
-- [ ] Review it (fresh model): `/check review balance lookup & pin reset`
-- [ ] Document it: `/document balance lookup & pin reset`
+- [x] Review it (fresh model): `/check review balance lookup & pin reset`
+- [x] Document it: `/document balance lookup & pin reset`
 
 ## Slice 3: Governance, diagnostics & audit viewers
 
