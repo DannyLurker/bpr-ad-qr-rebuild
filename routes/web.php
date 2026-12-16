@@ -8,6 +8,8 @@ use App\Http\Controllers\Bff\KioskController;
 use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
+use App\Http\Controllers\Bff\ResetCustomerPinController;
+use App\Http\Controllers\Bff\ShowCustomerPinController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
 use App\Http\Controllers\Bff\ValidateBulkQrController;
 use App\Http\Controllers\HomeController;
@@ -72,6 +74,14 @@ Route::prefix('bff')
                 Route::post('slips/print', [KioskController::class, 'printSlip'])->name('slips.print');
                 Route::post('reset', [KioskController::class, 'reset'])->name('reset');
             });
+
+        Route::get('/customer-pins/{cif}', ShowCustomerPinController::class)
+            ->where('cif', '[0-9]{6}')
+            ->name('customer-pins.show');
+
+        Route::post('/customer-pins/{cif}/reset', ResetCustomerPinController::class)
+            ->where('cif', '[0-9]{6}')
+            ->name('customer-pins.reset');
 
         Route::post('qr-tokens', StoreQrTokenController::class)
             ->middleware('role:super_admin,admin')
