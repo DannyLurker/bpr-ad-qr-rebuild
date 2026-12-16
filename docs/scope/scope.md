@@ -261,7 +261,7 @@ spec [0013](../specs/0013-balance-lookup-pin-reset/index.md) · code in `app/Ser
     - [x] Back office Saldo & PIN page, Admin name only projection and audit, confirmation modal, and local reset during bank errors (`AC-1`, `AC-2`, `AC-5`, `AC-7`, `AC-8`)
     - [x] Pest and Vitest coverage plus OpenAPI, type, lint, and full CI gates (`AC-1` through `AC-9`)
 - [x] Verify it: `/check verify balance lookup & pin reset`
-- [ ] Test it: `/test balance lookup & pin reset`
+- [x] Test it: `/test balance lookup & pin reset`
 - [ ] Review it (fresh model): `/check review balance lookup & pin reset`
 - [ ] Document it: `/document balance lookup & pin reset`
 
