@@ -30,7 +30,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | done     |
 | 12  | Bulk QR upload & batch PDF export           | Slice 2    | done     |
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | done     |
-| 14  | Settings & lobby device session control     | Slice 3    | planned  |
+| 14  | Settings & lobby device session control     | Slice 3    | in-progress |
 | 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
 | 16  | Activity & transaction log viewers          | Slice 3    | planned  |
 | 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
@@ -267,12 +267,23 @@ spec [0013](../specs/0013-balance-lookup-pin-reset/index.md) · code in `app/Ser
 
 ## Slice 3: Governance, diagnostics & audit viewers
 
-### 14. Settings & lobby device session control · needs a decision
+### 14. Settings & lobby device session control · in-progress
 
 Let Super Admin manage the single row `settings` configuration and provision `lobby_devices` within `max_lobby_devices`, while Admin and Super Admin monitor active kiosk sessions and remotely terminate stuck devices.
 **Done when:** creating a Lobby Device past `max_lobby_devices` fails cleanly, active sessions display device IP and activity times, and remote termination revokes the kiosk session and unlocks the account. On device session control, there will be a data about which IP that use that lobby device account
 
-- [ ] Design it (spec): `/architect settings & session control`
+spec [0014](../specs/0014-settings-session-control/index.md)
+
+- [x] Design it (spec): `/architect settings & session control`
+- [ ] Build it: `/develop settings & session control`
+    - [ ] Error codes, `SystemSettingsService`, `GET/PUT /bff/settings`, OpenAPI types, and Super Admin `System.vue` (`AC-1`, `AC-2`, `AC-7`, `AC-8`, `AC-9`)
+    - [ ] `LobbyDeviceManagementService` with `settings` row lock, atomic user plus device provisioning, edit/delete sync, `/bff/lobby-devices*`, and `LobbyDevices.vue` (`AC-1`, `AC-3`, `AC-4`, `AC-7`, `AC-8`, `AC-9`)
+    - [ ] `LobbyDeviceSessionService` with IP display, paginated history, remote termination, `/bff/lobby-device-sessions*`, `AppSidebar` entry, and `kiosk-sessions/Index.vue` (`AC-1`, `AC-5`, `AC-6`, `AC-7`, `AC-8`, `AC-9`)
+    - [ ] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-1` through `AC-9`)
+- [ ] Verify it: `/check verify settings & session control`
+- [ ] Test it: `/test settings & session control`
+- [ ] Review it (fresh model): `/check review settings & session control`
+- [ ] Document it: `/document settings & session control`
 
 ### 15. Admin CRUD & forced password reset · needs a decision
 
