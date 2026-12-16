@@ -1,27 +1,29 @@
-import { computed, ref } from "vue";
-import LookupCustomerByCifController from "@/actions/App/Http/Controllers/Bff/LookupCustomerByCifController";
-import { apiRequest } from "@/lib/apiClient";
+import { computed, ref } from 'vue';
+import LookupCustomerByCifController from '@/actions/App/Http/Controllers/Bff/LookupCustomerByCifController';
+import { apiRequest } from '@/lib/apiClient';
+import { useAuth } from '@/composables/useAuth';
 import {
     reset as resetCustomerPin,
     show as showCustomerPin,
-} from "@/routes/bff/customer-pins";
+} from '@/routes/bff/customer-pins';
 import type {
     ApiFailureResult,
     CustomerPinStatusData,
     MasterDataFullData,
-    MasterDataLookupData,
-} from "@/types/api";
+    MasterDataLookupResponseData,
+} from '@/types/api';
 
 const INVALID_MASTER_RESPONSE: ApiFailureResult = {
     ok: false,
     status: 500,
-    message: "Data saldo nasabah tidak dapat ditampilkan.",
-    error: { code: "INVALID_RESPONSE", details: null },
+    message: 'Data saldo nasabah tidak dapat ditampilkan.',
+    error: { code: 'INVALID_RESPONSE', details: null },
     meta: null,
 };
 
 export function useCustomerBalancePinLookup() {
-    const cifInput = ref("");
+    const { isSuperAdmin } = useAuth();
+    const cifInput = ref('');
     const submittedCif = ref<string | null>(null);
     const customer = ref<MasterDataFullData | null>(null);
     const pinStatus = ref<CustomerPinStatusData | null>(null);
@@ -30,6 +32,7 @@ export function useCustomerBalancePinLookup() {
     const fieldError = ref<string | null>(null);
     const pageError = ref<string | null>(null);
     const resetMessage = ref<string | null>(null);
+    const bankAccessMessage = ref<string | null>(null);
     const isSearching = ref(false);
     const isRefreshingBalance = ref(false);
     const isResettingPin = ref(false);
@@ -43,13 +46,13 @@ export function useCustomerBalancePinLookup() {
     );
 
     const customerName = computed(
-        () => customer.value?.nama_cif ?? "Nama nasabah tidak tersedia",
+        () => customer.value?.nama_cif ?? 'Nama nasabah tidak tersedia',
     );
 
     const canResetPin = computed(
         () =>
             pinStatus.value?.exists === true &&
-            pinStatus.value.status !== "not_provisioned" &&
+            pinStatus.value.status !== 'not_provisioned' &&
             !isBusy.value,
     );
 
@@ -65,11 +68,11 @@ export function useCustomerBalancePinLookup() {
             masterFailure.value?.status === 502 ||
             masterFailure.value?.status === 504
         ) {
-            return "Server bank sedang tidak tersedia. Saldo belum dapat dimuat, tetapi status PIN lokal tetap bisa diperiksa.";
+            return 'Server bank sedang tidak tersedia. Saldo belum dapat dimuat, tetapi status PIN lokal tetap bisa diperiksa.';
         }
 
         if (masterFailure.value?.status === 404) {
-            return "Data saldo nasabah tidak ditemukan di server bank. Status PIN lokal tetap tersedia.";
+            return 'Data saldo nasabah tidak ditemukan di server bank. Status PIN lokal tetap tersedia.';
         }
 
         return masterFailure.value?.message ?? null;
@@ -81,7 +84,7 @@ export function useCustomerBalancePinLookup() {
 
     const fetchMasterCustomer = async (cif: string): Promise<void> => {
         const lookupRoute = LookupCustomerByCifController();
-        const result = await apiRequest<MasterDataLookupData>(
+        const result = await apiRequest<MasterDataLookupResponseData>(
             { method: lookupRoute.method, url: lookupRoute.url },
             { body: { cif }, suppressErrorToast: true },
         );
@@ -89,19 +92,37 @@ export function useCustomerBalancePinLookup() {
         if (!result.ok) {
             customer.value = null;
             masterFailure.value = result;
+            bankAccessMessage.value = null;
 
             return;
         }
 
-        if (!("accounts" in result.data)) {
+        if (result.data === null) {
+            customer.value = null;
+            if (isSuperAdmin.value) {
+                masterFailure.value = INVALID_MASTER_RESPONSE;
+                bankAccessMessage.value = null;
+
+                return;
+            }
+
+            masterFailure.value = null;
+            bankAccessMessage.value = result.message;
+
+            return;
+        }
+
+        if (!('accounts' in result.data)) {
             customer.value = null;
             masterFailure.value = INVALID_MASTER_RESPONSE;
+            bankAccessMessage.value = null;
 
             return;
         }
 
         customer.value = result.data;
         masterFailure.value = null;
+        bankAccessMessage.value = null;
     };
 
     const search = async (): Promise<void> => {
@@ -111,7 +132,7 @@ export function useCustomerBalancePinLookup() {
 
         const cif = cifInput.value.trim();
         if (!/^\d{6}$/.test(cif)) {
-            fieldError.value = "CIF harus terdiri dari tepat 6 digit angka.";
+            fieldError.value = 'CIF harus terdiri dari tepat 6 digit angka.';
 
             return;
         }
@@ -119,6 +140,7 @@ export function useCustomerBalancePinLookup() {
         fieldError.value = null;
         pageError.value = null;
         resetMessage.value = null;
+        bankAccessMessage.value = null;
         submittedCif.value = cif;
         customer.value = null;
         pinStatus.value = null;
@@ -145,7 +167,11 @@ export function useCustomerBalancePinLookup() {
     };
 
     const refreshBalance = async (): Promise<void> => {
-        if (submittedCif.value === null || isBusy.value) {
+        if (
+            !isSuperAdmin.value ||
+            submittedCif.value === null ||
+            isBusy.value
+        ) {
             return;
         }
 
@@ -190,7 +216,7 @@ export function useCustomerBalancePinLookup() {
             pinStatus.value = result.data;
             pinFailure.value = null;
             resetMessage.value =
-                result.message ?? "PIN nasabah berhasil direset.";
+                result.message ?? 'PIN nasabah berhasil direset.';
             isResetDialogOpen.value = false;
         } finally {
             isResettingPin.value = false;
@@ -215,6 +241,8 @@ export function useCustomerBalancePinLookup() {
         canResetPin,
         showSingleNotFound,
         bankMessage,
+        bankAccessMessage,
+        isSuperAdmin,
         clearFieldError,
         search,
         refreshBalance,

@@ -250,8 +250,8 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
 
 ### 13. Customer balance lookup & PIN reset · in-progress
 
-Let Admin and Super Admin look up read only customer balances via the BFF (logging every view) and reset forgotten or locked customer PINs to a random temporary PIN without staff ever viewing or picking custom PINs.
-**Done when:** balance lookups show read only account details and log each view in `activity_logs`, and PIN resets clear lockouts into a forced `temp_pin` state resolved safely on the next kiosk scan. `temp_pin` is CIF value
+Let Super Admin look up read only customer balances via the BFF, while Admin receives a clear success response without bank data. Admin and Super Admin can inspect PIN status and reset forgotten or locked customer PINs without staff viewing or picking a PIN.
+**Done when:** Super Admin balance lookups show read only account details and log each view in `activity_logs`; Admin lookups return success with no customer data and do not call the bank API. Both roles can reset PINs into a forced `temp_pin` state resolved safely on the next kiosk scan. `temp_pin` is CIF value
 spec [0013](../specs/0013-balance-lookup-pin-reset/index.md)
 
 - [x] Design it (spec): `/architect balance lookup & pin reset`

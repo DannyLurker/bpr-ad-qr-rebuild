@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Bff;
 
 use App\Enums\MasterDataProjection;
+use App\Enums\RoleCode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Bff\LookupAccountRequest;
 use App\Services\MasterData\MasterDataLookupService;
@@ -18,6 +19,13 @@ class LookupCustomerByAccountController extends Controller
     {
         /** @var string $accountNumber */
         $accountNumber = $request->validated('account_number');
+
+        if ($request->user()?->role?->code === RoleCode::Admin) {
+            return $this->apiSuccess(
+                data: null,
+                message: 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.',
+            );
+        }
 
         $data = $this->lookupService->lookupByAccountNumber(
             actor: $request->user(),

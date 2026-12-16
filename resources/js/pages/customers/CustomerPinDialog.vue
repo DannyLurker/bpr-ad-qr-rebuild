@@ -48,12 +48,22 @@ const emit = defineEmits<{
                 Perubahan berlaku saat nasabah memulai pemindaian berikutnya.
             </p>
             <DialogFooter>
-                <Button type="button" variant="outline" class="min-h-11" :disabled="isResetting"
-                    @click="emit('update:open', false)">
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="min-h-11"
+                    :disabled="isResetting"
+                    @click="emit('update:open', false)"
+                >
                     Batal
                 </Button>
-                <Button type="button" class="min-h-11" :disabled="isResetting" :aria-busy="isResetting"
-                    @click="emit('confirm')">
+                <Button
+                    type="button"
+                    class="min-h-11"
+                    :disabled="isResetting"
+                    :aria-busy="isResetting"
+                    @click="emit('confirm')"
+                >
                     <Spinner v-if="isResetting" aria-hidden="true" />
                     Konfirmasi reset
                 </Button>

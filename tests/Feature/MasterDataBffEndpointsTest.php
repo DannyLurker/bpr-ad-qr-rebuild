@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withHeader;
@@ -175,7 +176,7 @@ test('lobby_device receives pre_pin on lookup-cif, deposit_only on lookup-accoun
 });
 
 // covers: AC-5, AC-6
-test('admin and super_admin receive staff projection with balances and write activity_logs audit rows', function () {
+test('admin receives a data free success response while super_admin receives audited bank projections', function () {
     $admin = User::factory()->admin()->create();
     actingAs($admin);
 
@@ -187,25 +188,39 @@ test('admin and super_admin receive staff projection with balances and write act
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertHeader('X-Request-Id', 'staff-lookup-001')
         ->assertJsonPath('success', true)
+        ->assertJsonPath('message', 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.')
+        ->assertJsonPath('data', null)
+        ->assertJsonPath('meta.request_id', 'staff-lookup-001');
+
+    $accountResponse = postJson(route('bff.master-data.lookup-account'), ['account_number' => '1000655002']);
+    $accountResponse
+        ->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('message', 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.')
+        ->assertJsonPath('data', null);
+
+    expect(ActivityLog::query()->count())->toBe(0);
+
+    $superAdmin = User::factory()->superAdmin()->create();
+    actingAs($superAdmin);
+
+    $staffResponse = withHeader('X-Request-Id', 'super-staff-001')
+        ->postJson(route('bff.master-data.lookup-cif'), ['cif' => '000655']);
+
+    $staffResponse
+        ->assertOk()
         ->assertJsonPath('message', 'Data nasabah ditemukan.')
         ->assertJsonPath('data.cif', '000655')
         ->assertJsonPath('data.nama_cif', 'gab')
         ->assertJsonCount(3, 'data.accounts')
         ->assertJsonPath('data.accounts.0.saldo', '123123.00')
-        ->assertJsonPath('data.accounts.1.produk_label', 'Deposito')
-        ->assertJsonPath('meta.request_id', 'staff-lookup-001');
+        ->assertJsonPath('meta.request_id', 'super-staff-001');
 
-    expect($response->json('data'))->not->toHaveKey('matched_norek');
-
-    $log = ActivityLog::query()->first();
-    expect($log)->not->toBeNull()
-        ->and($log?->actor_user_id)->toBe($admin->id)
-        ->and($log?->action)->toBe('master_data.balance_viewed')
-        ->and($log?->target_id)->toBe('000655')
-        ->and($log?->metadata['request_id'] ?? null)->toBe('staff-lookup-001');
-
-    $superAdmin = User::factory()->superAdmin()->create();
-    actingAs($superAdmin);
+    $staffLog = ActivityLog::query()->first();
+    expect($staffLog?->actor_user_id)->toBe($superAdmin->id)
+        ->and($staffLog?->action)->toBe('master_data.balance_viewed')
+        ->and($staffLog?->target_id)->toBe('000655')
+        ->and($staffLog?->metadata['request_id'] ?? null)->toBe('super-staff-001');
 
     $accountResponse = withHeader('X-Request-Id', 'super-account-001')
         ->postJson(route('bff.master-data.lookup-account'), ['account_number' => '1000655002']);
@@ -233,7 +248,7 @@ test('admin and super_admin receive staff projection with balances and write act
         ])
         ->and($accountLog?->metadata)->not->toHaveKeys(['saldo', 'nama_cif', 'nama_rek', 'nama_rekening']);
 
-    // Explicit kiosk inspection by staff still audits the balance view without logging balances or PII
+    // Explicit kiosk inspection by Super Admin still audits the balance view without logging balances or PII.
     postJson(route('bff.master-data.lookup-cif'), [
         'cif' => '000655',
         'projection' => MasterDataProjection::Kiosk->value,
@@ -293,8 +308,9 @@ test('BFF endpoints work end-to-end with HttpMasterDataClient preserving raw nam
         ], 200),
     ]);
 
-    $admin = User::factory()->admin()->create();
-    actingAs($admin);
+    // Only super admin can see the upstream bank data, while admin receives a data-free success response.
+    $superAdmin = User::factory()->superAdmin()->create();
+    actingAs($superAdmin);
 
     postJson(route('bff.master-data.lookup-cif'), ['cif' => '000655'])
         ->assertOk()
@@ -337,7 +353,7 @@ test('BFF lookup endpoints return 401 UNAUTHENTICATED and revoke a roleless sess
         ->assertUnauthorized()
         ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
 
-    $this->assertGuest();
+    assertGuest();
 
     expect(ActivityLog::query()->where('action', 'auth.session_revoked_inactive')->exists())->toBeTrue();
 });
@@ -349,8 +365,8 @@ test('BFF lookup endpoints render Indonesian error envelopes for 404, 502, and 5
         'bpr.master_data.mock_fail_triggers' => true,
     ]);
 
-    $admin = User::factory()->admin()->create();
-    actingAs($admin);
+    $superAdmin = User::factory()->superAdmin()->create();
+    actingAs($superAdmin);
 
     postJson(route('bff.master-data.lookup-cif'), ['cif' => '888888'])
         ->assertNotFound()
@@ -372,7 +388,7 @@ test('BFF lookup endpoints render Indonesian error envelopes for 404, 502, and 5
 });
 
 // covers: AC-7
-test('openapi.yaml defines master data lookup endpoints, request schemas, projection enum, and MasterDataLookupData oneOf union', function () {
+test('openapi.yaml defines master data lookups with Admin nullable responses and the projection union', function () {
     /** @var array<string, mixed> $spec */
     $spec = Yaml::parseFile(base_path('openapi/openapi.yaml'));
 
@@ -387,6 +403,16 @@ test('openapi.yaml defines master data lookup endpoints, request schemas, projec
         ->toHaveKeys(['200', '401', '403', '404', '405', '422', '429', '502', '504']);
     expect($paths['/bff/master-data/lookup-account']['post']['responses'] ?? [])
         ->toHaveKeys(['200', '401', '403', '404', '405', '422', '429', '502', '504']);
+
+    $nullableLookupData = [
+        ['$ref' => '#/components/schemas/MasterDataLookupData'],
+        ['type' => 'null'],
+    ];
+
+    expect($paths['/bff/master-data/lookup-cif']['post']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']['oneOf'] ?? [])
+        ->toBe($nullableLookupData)
+        ->and($paths['/bff/master-data/lookup-account']['post']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']['oneOf'] ?? [])
+        ->toBe($nullableLookupData);
 
     /** @var array<string, array<string, mixed>> $schemas */
     $schemas = $spec['components']['schemas'] ?? [];
@@ -431,8 +457,8 @@ test('openapi.yaml defines master data lookup endpoints, request schemas, projec
 
 // covers: AC-4, AC-5, AC-6
 test('strict norek mismatches return 404 and failed or forbidden lookups never write staff audit rows', function () {
-    $admin = User::factory()->admin()->create();
-    actingAs($admin);
+    $superAdmin = User::factory()->superAdmin()->create();
+    actingAs($superAdmin);
 
     app()->instance(MasterDataClientInterface::class, new class implements MasterDataClientInterface
     {

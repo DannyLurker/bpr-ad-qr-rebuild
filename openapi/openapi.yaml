@@ -117,7 +117,7 @@ paths:
     /bff/master-data/lookup-cif:
         post:
             operationId: lookupCustomerByCif
-            summary: Look up customer and accounts by CIF with role and PIN-gate projection filtering
+            summary: Look up customer and accounts by CIF with Super Admin only bank data access
             tags:
                 - Master Data
             security:
@@ -134,7 +134,7 @@ paths:
                             cif: '000655'
             responses:
                 '200':
-                    description: Customer found and projected according to caller role and PIN-gate ceiling
+                    description: Super Admin receives the requested projection. Admin receives HTTP 200 with success true, message 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.', and data null, without a bank call or balance audit.
                     headers:
                         X-Request-Id:
                             $ref: '#/components/headers/XRequestId'
@@ -150,7 +150,9 @@ paths:
                                           - data
                                       properties:
                                           data:
-                                              $ref: '#/components/schemas/MasterDataLookupData'
+                                              oneOf:
+                                                  - $ref: '#/components/schemas/MasterDataLookupData'
+                                                  - type: 'null'
                             example:
                                 success: true
                                 message: Data nasabah ditemukan.
@@ -181,7 +183,7 @@ paths:
     /bff/master-data/lookup-account:
         post:
             operationId: lookupCustomerByAccount
-            summary: Look up customer and account by account number (norek) with deposit-only kiosk projection
+            summary: Look up customer and account by account number with Super Admin only bank data access
             tags:
                 - Master Data
             security:
@@ -198,7 +200,7 @@ paths:
                             account_number: '1000655002'
             responses:
                 '200':
-                    description: Account found and projected according to caller role ceiling
+                    description: Super Admin and lobby device receive their permitted projection. Admin receives HTTP 200 with success true, message 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.', and data null, without a bank call or balance audit.
                     headers:
                         X-Request-Id:
                             $ref: '#/components/headers/XRequestId'
@@ -214,7 +216,9 @@ paths:
                                           - data
                                       properties:
                                           data:
-                                              $ref: '#/components/schemas/MasterDataLookupData'
+                                              oneOf:
+                                                  - $ref: '#/components/schemas/MasterDataLookupData'
+                                                  - type: 'null'
                             example:
                                 success: true
                                 message: Data nasabah ditemukan.

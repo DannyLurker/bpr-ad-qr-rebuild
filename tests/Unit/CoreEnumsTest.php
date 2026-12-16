@@ -12,7 +12,7 @@ test('RoleCode enum defines canonical cases, Indonesian labels, and descriptions
         ->and(RoleCode::SuperAdmin->description())->toBe('Pengelola penuh sistem dan konfigurasi')
         ->and(RoleCode::Admin->value)->toBe('admin')
         ->and(RoleCode::Admin->label())->toBe('Admin')
-        ->and(RoleCode::Admin->description())->toBe('Staf operasional pengelola QR, saldo, dan reset PIN nasabah')
+        ->and(RoleCode::Admin->description())->toBe('Staf operasional pengelola QR dan reset PIN nasabah')
         ->and(RoleCode::LobbyDevice->value)->toBe('lobby_device')
         ->and(RoleCode::LobbyDevice->label())->toBe('Perangkat Lobi')
         ->and(RoleCode::LobbyDevice->description())->toBe('Terminal kios lobi untuk cetak slip transaksi nasabah');

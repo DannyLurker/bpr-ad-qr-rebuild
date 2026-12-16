@@ -17,7 +17,6 @@ use App\Http\Controllers\Kiosk\KioskExitController;
 use App\Http\Controllers\Kiosk\QrRedirectController;
 use App\Http\Controllers\Kiosk\ReceiptGeneratorController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
 
@@ -77,8 +76,6 @@ Route::prefix('bff')
                 Route::post('reset', [KioskController::class, 'reset'])->name('reset');
             });
 
-
-
         Route::get('/customer-pins/{cif}', ShowCustomerPinController::class)
             ->where('cif', '[0-9]{6}')
             ->name('customer-pins.show');
@@ -109,4 +106,4 @@ Route::post('bff/lobby-device/heartbeat', LobbyDeviceHeartbeatController::class)
     ->middleware(['auth', 'active', 'role:lobby_device', 'lobby.lock', 'throttle:60,1'])
     ->name('bff.lobby-device.heartbeat');
 
-require __DIR__ . '/settings.php';
+require __DIR__.'/settings.php';

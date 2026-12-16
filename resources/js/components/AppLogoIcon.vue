@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Landmark } from '@lucide/vue';
 import type { HTMLAttributes } from 'vue';
 
 defineOptions({
@@ -14,10 +13,5 @@ defineProps<Props>();
 </script>
 
 <template>
-    <Landmark
-        aria-hidden="true"
-        focusable="false"
-        :class="['shrink-0', className]"
-        v-bind="$attrs"
-    />
+    <img src="/images/logo_BPRAD.png" alt="Logo BPR AD" />
 </template>

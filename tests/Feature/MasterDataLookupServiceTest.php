@@ -64,7 +64,7 @@ test('lobby_device is locked to pre_pin on lookupByCif and deposit_only on looku
 });
 
 // covers: AC-5, AC-6
-test('admin and super_admin default to staff projection, write activity_logs without leaking balances or PII, and can inspect other projections', function () {
+test('admin lookup calls are denied while super_admin projections are audited without leaking balances or PII', function () {
     $admin = User::factory()->admin()->create();
     $superAdmin = User::factory()->superAdmin()->create();
     $service = app(MasterDataLookupService::class);
@@ -80,7 +80,13 @@ test('admin and super_admin default to staff projection, write activity_logs wit
         ],
     );
 
-    $staffAccountResult = $service->lookupByAccountNumber($admin, '1000655002', null, $request);
+    expect(fn () => $service->lookupByAccountNumber($admin, '1000655002', null, $request))
+        ->toThrow(fn (HttpException $exception): bool => $exception->getStatusCode() === 403);
+    expect(fn () => $service->lookupByCif($admin, '000655', MasterDataProjection::PrePin))
+        ->toThrow(fn (HttpException $exception): bool => $exception->getStatusCode() === 403);
+    expect(ActivityLog::query()->count())->toBe(0);
+
+    $staffAccountResult = $service->lookupByAccountNumber($superAdmin, '1000655002', null, $request);
 
     expect($staffAccountResult['cif'])->toBe('000655')
         ->and($staffAccountResult['nama_cif'])->toBe('gab')
@@ -91,8 +97,8 @@ test('admin and super_admin default to staff projection, write activity_logs wit
     $log = ActivityLog::query()->first();
 
     expect($log)->not->toBeNull()
-        ->and($log?->actor_user_id)->toBe($admin->id)
-        ->and($log?->actor_role_id)->toBe($admin->role_id)
+        ->and($log?->actor_user_id)->toBe($superAdmin->id)
+        ->and($log?->actor_role_id)->toBe($superAdmin->role_id)
         ->and($log?->lobby_device_id)->toBeNull()
         ->and($log?->action)->toBe('master_data.balance_viewed')
         ->and($log?->target_type)->toBe('customer')
@@ -114,13 +120,13 @@ test('admin and super_admin default to staff projection, write activity_logs wit
         ->and($staffCifResult)->not->toHaveKey('matched_norek')
         ->and(ActivityLog::query()->count())->toBe(2);
 
-    // Explicitly requesting pre_pin by admin does not record a balance_viewed audit row
-    $prePin = $service->lookupByCif($admin, '000101', MasterDataProjection::PrePin);
+    // Explicitly requesting pre_pin by Super Admin does not record a balance_viewed audit row.
+    $prePin = $service->lookupByCif($superAdmin, '000101', MasterDataProjection::PrePin);
     expect($prePin['exists'])->toBeTrue()
         ->and(ActivityLog::query()->count())->toBe(2);
 
-    // Kiosk also exposes balances, so a staff kiosk lookup must be audited too
-    $kiosk = $service->lookupByCif($admin, '000101', MasterDataProjection::Kiosk);
+    // Kiosk also exposes balances, so a Super Admin kiosk lookup must be audited too.
+    $kiosk = $service->lookupByCif($superAdmin, '000101', MasterDataProjection::Kiosk);
     expect($kiosk['allowed_transactions'])->toBe(['deposit', 'withdrawal'])
         ->and($kiosk['accounts'][0]['saldo'])->toBe('5000000.00')
         ->and(ActivityLog::query()->count())->toBe(3)
@@ -129,7 +135,7 @@ test('admin and super_admin default to staff projection, write activity_logs wit
 
 // covers: AC-5, AC-6
 test('projectCustomer renders post-PIN kiosk projection server-side and lookupByAccountNumber enforces strict norek matching', function () {
-    $admin = User::factory()->admin()->create();
+    $superAdmin = User::factory()->superAdmin()->create();
     $customer = app(MasterDataClientInterface::class)->findByCif('000655');
     $service = app(MasterDataLookupService::class);
 
@@ -175,7 +181,7 @@ test('projectCustomer renders post-PIN kiosk projection server-side and lookupBy
 
     $strictService = app(MasterDataLookupService::class);
 
-    expect(fn () => $strictService->lookupByAccountNumber($admin, '01001000101'))
+    expect(fn () => $strictService->lookupByAccountNumber($superAdmin, '01001000101'))
         ->toThrow(MasterDataNotFoundException::class);
     expect(ActivityLog::query()->count())->toBe(0);
 });

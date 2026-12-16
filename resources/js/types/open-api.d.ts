@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Look up customer and accounts by CIF with role and PIN-gate projection filtering */
+        /** Look up customer and accounts by CIF with Super Admin only bank data access */
         post: operations["lookupCustomerByCif"];
         delete?: never;
         options?: never;
@@ -64,7 +64,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Look up customer and account by account number (norek) with deposit-only kiosk projection */
+        /** Look up customer and account by account number with Super Admin only bank data access */
         post: operations["lookupCustomerByAccount"];
         delete?: never;
         options?: never;
@@ -1165,7 +1165,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Customer found and projected according to caller role and PIN-gate ceiling */
+            /** @description Super Admin receives the requested projection. Admin receives HTTP 200 with success true, message 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.', and data null, without a bank call or balance audit. */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
@@ -1190,7 +1190,7 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
-                        data: components["schemas"]["MasterDataLookupData"];
+                        data: components["schemas"]["MasterDataLookupData"] | null;
                     };
                 };
             };
@@ -1225,7 +1225,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Account found and projected according to caller role ceiling */
+            /** @description Super Admin and lobby device receive their permitted projection. Admin receives HTTP 200 with success true, message 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.', and data null, without a bank call or balance audit. */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
@@ -1253,7 +1253,7 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
-                        data: components["schemas"]["MasterDataLookupData"];
+                        data: components["schemas"]["MasterDataLookupData"] | null;
                     };
                 };
             };

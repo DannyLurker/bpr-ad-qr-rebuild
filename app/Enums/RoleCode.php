@@ -27,7 +27,7 @@ enum RoleCode: string
     {
         return match ($this) {
             self::SuperAdmin => 'Pengelola penuh sistem dan konfigurasi',
-            self::Admin => 'Staf operasional pengelola QR, saldo, dan reset PIN nasabah',
+            self::Admin => 'Staf operasional pengelola QR dan reset PIN nasabah',
             self::LobbyDevice => 'Terminal kios lobi untuk cetak slip transaksi nasabah',
         };
     }

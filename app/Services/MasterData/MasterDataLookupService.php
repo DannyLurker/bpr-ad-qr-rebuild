@@ -292,7 +292,8 @@ final class MasterDataLookupService
         }
 
         return match ($roleCode) {
-            RoleCode::SuperAdmin, RoleCode::Admin => $requestedProjection ?? MasterDataProjection::Staff,
+            RoleCode::SuperAdmin => $requestedProjection ?? MasterDataProjection::Staff,
+            RoleCode::Admin => throw new HttpException(403, ''),
             RoleCode::LobbyDevice => $this->resolveLobbyDeviceProjection($lookupType, $requestedProjection),
         };
     }
@@ -301,7 +302,7 @@ final class MasterDataLookupService
      * Project a normalized customer DTO into a strict response shape.
      *
      * Note: `MasterDataProjection::Kiosk` must only be invoked server-side after
-     * customer PIN verification (or explicit admin inspection).
+     * customer PIN verification (or explicit Super Admin inspection).
      *
      * @return array<string, mixed>
      *

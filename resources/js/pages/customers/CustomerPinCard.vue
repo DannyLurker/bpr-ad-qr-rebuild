@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-    AlertCircle,
-    CheckCircle2,
-    KeyRound,
-    ShieldCheck,
-} from '@lucide/vue';
+import { AlertCircle, CheckCircle2, KeyRound, ShieldCheck } from '@lucide/vue';
 import { computed } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -74,17 +69,25 @@ const pinDate = (value: string | null): string =>
             </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
-            <div v-if="isSearching && pinStatus === null && pinFailure === null"
-                class="flex min-h-32 items-center justify-center rounded-lg bg-muted/40 p-6 text-sm text-muted-foreground">
+            <div
+                v-if="isSearching && pinStatus === null && pinFailure === null"
+                class="flex min-h-32 items-center justify-center rounded-lg bg-muted/40 p-6 text-sm text-muted-foreground"
+            >
                 <span class="flex items-center gap-3">
                     <Spinner aria-hidden="true" /> Memuat status PIN…
                 </span>
             </div>
 
-            <div v-else-if="pinFailure" class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
-                role="alert">
+            <div
+                v-else-if="pinFailure"
+                class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+                role="alert"
+            >
                 <div class="flex items-start gap-3">
-                    <AlertCircle class="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
+                    <AlertCircle
+                        class="mt-0.5 size-5 shrink-0 text-destructive"
+                        aria-hidden="true"
+                    />
                     <div class="space-y-1">
                         <p class="font-semibold text-foreground">
                             Status PIN gagal dimuat
@@ -97,16 +100,23 @@ const pinDate = (value: string | null): string =>
             </div>
 
             <div v-else-if="pinStatus" class="space-y-4">
-                <div class="flex items-start justify-between gap-3 rounded-lg border border-border p-4">
+                <div
+                    class="flex items-start justify-between gap-3 rounded-lg border border-border p-4"
+                >
                     <div>
-                        <p class="font-label text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
+                        <p
+                            class="font-label text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase"
+                        >
                             CIF {{ pinStatus.cif }}
                         </p>
                         <p class="mt-2 font-semibold text-foreground">
                             {{ pinStatusLabel }}
                         </p>
                     </div>
-                    <span :class="statusBadgeClass" class="rounded-md px-2.5 py-1 text-sm font-semibold">
+                    <span
+                        :class="statusBadgeClass"
+                        class="rounded-md px-2.5 py-1 text-sm font-semibold"
+                    >
                         {{ pinStatusLabel }}
                     </span>
                 </div>
@@ -137,15 +147,20 @@ const pinDate = (value: string | null): string =>
                             {{
                                 pinStatus.last_reset_at !== null
                                     ? (pinStatus.last_reset_by_name ??
-                                        'Petugas tidak tersedia')
+                                      'Petugas tidak tersedia')
                                     : 'Belum ada'
                             }}
                         </dd>
                     </div>
                 </dl>
 
-                <div v-if="pinStatus.status === 'locked' && pinStatus.locked_until"
-                    class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm" role="status">
+                <div
+                    v-if="
+                        pinStatus.status === 'locked' && pinStatus.locked_until
+                    "
+                    class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"
+                    role="status"
+                >
                     <p class="font-semibold text-destructive">
                         Akses PIN terkunci
                     </p>
@@ -155,9 +170,11 @@ const pinDate = (value: string | null): string =>
                     </p>
                 </div>
 
-                <div v-if="resetMessage"
+                <div
+                    v-if="resetMessage"
                     class="rounded-lg border border-[rgba(21,128,61,0.25)] bg-[rgba(21,128,61,0.08)] p-3 text-sm text-success"
-                    role="status">
+                    role="status"
+                >
                     <p class="flex items-center gap-2 font-semibold">
                         <CheckCircle2 class="size-4" aria-hidden="true" />
                         {{ resetMessage }}
@@ -168,9 +185,13 @@ const pinDate = (value: string | null): string =>
                     </p>
                 </div>
 
-                <Button type="button" variant="outline"
+                <Button
+                    type="button"
+                    variant="outline"
                     class="min-h-11 w-full border-brand-red text-brand-red hover:text-brand-red"
-                    :disabled="!canResetPin" @click="emit('openReset')">
+                    :disabled="!canResetPin"
+                    @click="emit('openReset')"
+                >
                     <KeyRound aria-hidden="true" />
                     {{
                         pinStatus.status === 'not_provisioned'
@@ -178,14 +199,19 @@ const pinDate = (value: string | null): string =>
                             : 'Reset PIN'
                     }}
                 </Button>
-                <p v-if="pinStatus.status === 'not_provisioned'" class="text-sm text-muted-foreground">
-                    PIN belum dibuat. Nasabah perlu memulai proses melalui
-                    kiosk terlebih dahulu.
+                <p
+                    v-if="pinStatus.status === 'not_provisioned'"
+                    class="text-sm text-muted-foreground"
+                >
+                    PIN belum dibuat. Nasabah perlu memulai proses melalui kiosk
+                    terlebih dahulu.
                 </p>
             </div>
 
-            <div v-else
-                class="flex min-h-32 items-center justify-center rounded-lg bg-muted/40 p-6 text-center text-sm text-muted-foreground">
+            <div
+                v-else
+                class="flex min-h-32 items-center justify-center rounded-lg bg-muted/40 p-6 text-center text-sm text-muted-foreground"
+            >
                 Status PIN nasabah akan muncul setelah CIF dicari.
             </div>
         </CardContent>
