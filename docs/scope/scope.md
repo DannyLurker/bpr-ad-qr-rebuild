@@ -243,7 +243,7 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
     - [x] `BulkQrGenerator.vue`, `Satuan`/`Massal` switch, sidebar prefix match, and `apiBlobRequest()` (`AC-1`, `AC-9`)
     - [x] Batch token minting, `3` by `4` A4 DomPDF sheet (`5` by `5` cm QRs), and audit logs (`AC-5`, `AC-6`, `AC-7`, `AC-8`)
     - [x] Pest and Vitest coverage plus `pnpm run build`, `pnpm run check`, and `composer ci:check` (`AC-1` through `AC-10`)
-- [ ] Verify it: `/check verify bulk qr upload`
+- [x] Verify it: `/check verify bulk qr upload`
 - [ ] Test it: `/test bulk qr upload`
 - [ ] Review it (fresh model): `/check review bulk qr upload`
 - [ ] Document it: `/document bulk qr upload`
@@ -260,7 +260,7 @@ Let Admin and Super Admin look up read only customer balances via the BFF (loggi
 ### 14. Settings & lobby device session control · needs a decision
 
 Let Super Admin manage the single row `settings` configuration and provision `lobby_devices` within `max_lobby_devices`, while Admin and Super Admin monitor active kiosk sessions and remotely terminate stuck devices.
-**Done when:** creating a Lobby Device past `max_lobby_devices` fails cleanly, active sessions display device IP and activity times, and remote termination revokes the kiosk session and unlocks the account.
+**Done when:** creating a Lobby Device past `max_lobby_devices` fails cleanly, active sessions display device IP and activity times, and remote termination revokes the kiosk session and unlocks the account. On device session control, there will be a data about which IP that use that lobby device account
 
 - [ ] Design it (spec): `/architect settings & session control`
 
