@@ -273,6 +273,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md`, with `rationa
 - Use Wayfinder helpers and `apiRequest()` for `/bff/*` calls. Never hand edit generated Wayfinder or OpenAPI files.
 - Build UI to `design.md`. Kiosk pages use `kiosk/*` and never mount `AppLayout`.
 - Don't use outline offset for styling
+- For file like controllers, services, or even the files that are meant for frontend, don't make it across to 500 lines if it's not important, always try to put something into component.
+- always differentiate the code position between UI and state. Put state on composables folder
 
 ## Agent skills
 

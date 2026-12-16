@@ -18,6 +18,8 @@ tags:
       description: Customer QR token minting and printable PDF sheet endpoints for staff
     - name: Kiosk
       description: Lobby device session heartbeat endpoints
+    - name: Customer Pins
+      description: Staff customer kiosk PIN status inspection and reset endpoints
 paths:
     /bff/contract-ping:
         get:
@@ -800,6 +802,124 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/customer-pins/{cif}:
+        get:
+            operationId: showCustomerPin
+            summary: Inspect local kiosk PIN status for a six digit CIF
+            tags:
+                - Customer Pins
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - $ref: '#/components/parameters/CustomerCifPath'
+            responses:
+                '200':
+                    description: Local customer kiosk PIN status loaded
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/CustomerPinStatusData'
+                            example:
+                                success: true
+                                message: Status PIN nasabah berhasil dimuat.
+                                data:
+                                    cif: '000655'
+                                    exists: true
+                                    status: active
+                                    must_change_pin: false
+                                    failed_attempts: 0
+                                    max_failed_attempts: 5
+                                    locked_until: null
+                                    pin_changed_at: '2026-12-10T10:15:00+07:00'
+                                    last_reset_at: null
+                                    last_reset_by_name: null
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/customer-pins/{cif}/reset:
+        post:
+            operationId: resetCustomerPin
+            summary: Reset a customer kiosk PIN to its CIF derived temporary PIN
+            tags:
+                - Customer Pins
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - $ref: '#/components/parameters/CustomerCifPath'
+            responses:
+                '200':
+                    description: Customer PIN reset to CIF derived temporary PIN and audited
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/CustomerPinStatusData'
+                            example:
+                                success: true
+                                message: PIN nasabah berhasil direset ke PIN sementara.
+                                data:
+                                    cif: '000655'
+                                    exists: true
+                                    status: temp_pin
+                                    must_change_pin: true
+                                    failed_attempts: 0
+                                    max_failed_attempts: 5
+                                    locked_until: null
+                                    pin_changed_at: '2026-12-10T10:15:00+07:00'
+                                    last_reset_at: '2026-12-16T12:50:00+07:00'
+                                    last_reset_by_name: Admin Operasional
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '409':
+                    $ref: '#/components/responses/ConflictError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
 components:
     securitySchemes:
         sessionCookie:
@@ -832,6 +952,20 @@ components:
                 maxLength: 12
                 pattern: '^[0-9A-HJKMNP-TV-Z]{12}$'
                 example: 7GX2M9K4PQAZ
+        CustomerCifPath:
+            name: cif
+            in: path
+            required: true
+            description: >-
+                Customer Information File (CIF) identifier made of exactly six digits,
+                preserving leading zeros. Non six digit values are rejected by the route
+                constraint and return 404.
+            schema:
+                type: string
+                minLength: 6
+                maxLength: 6
+                pattern: '^[0-9]{6}$'
+                example: '000655'
     headers:
         XRequestId:
             description: Resolved request correlation ID echoed on every BFF JSON response.
@@ -1042,7 +1176,7 @@ components:
                     { $ref: '#/components/headers/CacheControlNoStore' }
             content:
                 application/json:
-                    schema: { $ref: '#/components/schemas/ApiErrorEnvelope' }
+                    schema: { $ref: '#/components/schemas/KioskErrorEnvelope' }
         LockedError:
             description: Customer PIN is locked temporarily.
             headers:
@@ -1940,3 +2074,63 @@ components:
                 - $ref: '#/components/schemas/MasterDataPrePinData'
                 - $ref: '#/components/schemas/MasterDataDepositOnlyData'
                 - $ref: '#/components/schemas/MasterDataFullData'
+        CustomerPinStatus:
+            type: string
+            description: Current local kiosk PIN lifecycle state for a customer CIF.
+            enum:
+                - not_provisioned
+                - locked
+                - temp_pin
+                - active
+        CustomerPinStatusData:
+            type: object
+            additionalProperties: false
+            required:
+                - cif
+                - exists
+                - status
+                - must_change_pin
+                - failed_attempts
+                - max_failed_attempts
+                - locked_until
+                - pin_changed_at
+                - last_reset_at
+                - last_reset_by_name
+            properties:
+                cif:
+                    type: string
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^[0-9]{6}$'
+                    example: '000655'
+                exists:
+                    type: boolean
+                status:
+                    $ref: '#/components/schemas/CustomerPinStatus'
+                must_change_pin:
+                    type: boolean
+                failed_attempts:
+                    type: integer
+                    minimum: 0
+                max_failed_attempts:
+                    type: integer
+                    minimum: 1
+                locked_until:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                pin_changed_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                last_reset_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                last_reset_by_name:
+                    type:
+                        - string
+                        - 'null'

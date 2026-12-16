@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Bff;
 
 use App\Enums\ApiErrorCode;
-use App\Http\Concerns\ApiResponse;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Kiosk\StaffCustomerPinService;
@@ -14,8 +13,6 @@ use RuntimeException;
 
 final class ResetCustomerPinController extends Controller
 {
-    use ApiResponse;
-
     public function __construct(
         private readonly StaffCustomerPinService $pinService,
     ) {}

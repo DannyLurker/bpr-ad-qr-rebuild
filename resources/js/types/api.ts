@@ -1,13 +1,13 @@
-import type { RouteDefinition } from '@/wayfinder';
-import type { components, paths } from './open-api';
+import type { RouteDefinition } from "@/wayfinder";
+import type { components, paths } from "./open-api";
 
-export type ApiErrorCode = components['schemas']['ApiErrorCode'];
-export type PaginationMeta = components['schemas']['PaginationMeta'];
+export type ApiErrorCode = components["schemas"]["ApiErrorCode"];
+export type PaginationMeta = components["schemas"]["PaginationMeta"];
 
 export type ClientErrorCode =
     | ApiErrorCode
-    | 'NETWORK_ERROR'
-    | 'INVALID_RESPONSE';
+    | "NETWORK_ERROR"
+    | "INVALID_RESPONSE";
 
 export type ApiErrorDetails =
     | Record<string, string[]>
@@ -70,13 +70,13 @@ export interface ApiBlobSuccess {
 export type ApiBlobResult = ApiBlobSuccess | ApiFailureResult;
 
 export type HttpMethod =
-    | 'get'
-    | 'post'
-    | 'put'
-    | 'patch'
-    | 'delete'
-    | 'head'
-    | 'options';
+    | "get"
+    | "post"
+    | "put"
+    | "patch"
+    | "delete"
+    | "head"
+    | "options";
 
 export type WayfinderRoute = RouteDefinition<HttpMethod>;
 
@@ -93,43 +93,46 @@ export interface ApiRequestOptions {
 }
 
 export type ContractPingData =
-    paths['/bff/contract-ping']['get']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/contract-ping"]["get"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskHeartbeatData =
-    paths['/bff/lobby-device/heartbeat']['post']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/lobby-device/heartbeat"]["post"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskEntryData =
-    paths['/bff/kiosk/entry']['post']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/kiosk/entry"]["post"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskPinData =
-    paths['/bff/kiosk/pin']['post']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/kiosk/pin"]["post"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskCustomerData =
-    paths['/bff/kiosk/customer']['get']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/kiosk/customer"]["get"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskTransactionData =
-    paths['/bff/kiosk/transaction']['post']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/kiosk/transaction"]["post"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskSlipReviewData =
-    paths['/bff/kiosk/slips/preview']['post']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/kiosk/slips/preview"]["post"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskSlipPrintData =
-    paths['/bff/kiosk/slips/print']['post']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/kiosk/slips/print"]["post"]["responses"][200]["content"]["application/json"]["data"];
 export type KioskResetData =
-    paths['/bff/kiosk/reset']['post']['responses'][200]['content']['application/json']['data'];
+    paths["/bff/kiosk/reset"]["post"]["responses"][200]["content"]["application/json"]["data"];
 
-export type QrTokenRequest = components['schemas']['QrTokenRequest'];
-export type QrTokenData = components['schemas']['QrTokenData'];
-export type BulkQrValidateData = components['schemas']['BulkQrValidateData'];
-export type BulkQrValidationRow = components['schemas']['BulkQrValidationRow'];
-export type BulkQrPdfRequest = components['schemas']['BulkQrPdfRequest'];
+export type QrTokenRequest = components["schemas"]["QrTokenRequest"];
+export type QrTokenData = components["schemas"]["QrTokenData"];
+export type BulkQrValidateData = components["schemas"]["BulkQrValidateData"];
+export type BulkQrValidationRow = components["schemas"]["BulkQrValidationRow"];
+export type BulkQrPdfRequest = components["schemas"]["BulkQrPdfRequest"];
+export type CustomerPinStatus = components["schemas"]["CustomerPinStatus"];
+export type CustomerPinStatusData =
+    components["schemas"]["CustomerPinStatusData"];
 
 export type MasterDataProjection =
-    components['schemas']['MasterDataProjection'];
+    components["schemas"]["MasterDataProjection"];
 export type MasterDataTransactionType =
-    components['schemas']['MasterDataTransactionType'];
-export type LookupCifRequest = components['schemas']['LookupCifRequest'];
+    components["schemas"]["MasterDataTransactionType"];
+export type LookupCifRequest = components["schemas"]["LookupCifRequest"];
 export type LookupAccountRequest =
-    components['schemas']['LookupAccountRequest'];
+    components["schemas"]["LookupAccountRequest"];
 export type MasterDataPrePinData =
-    components['schemas']['MasterDataPrePinData'];
+    components["schemas"]["MasterDataPrePinData"];
 export type MasterDataDepositOnlyData =
-    components['schemas']['MasterDataDepositOnlyData'];
+    components["schemas"]["MasterDataDepositOnlyData"];
 export type MasterDataAccountData =
-    components['schemas']['MasterDataAccountData'];
-export type MasterDataFullData = components['schemas']['MasterDataFullData'];
+    components["schemas"]["MasterDataAccountData"];
+export type MasterDataFullData = components["schemas"]["MasterDataFullData"];
 export type MasterDataLookupData =
-    components['schemas']['MasterDataLookupData'];
+    components["schemas"]["MasterDataLookupData"];

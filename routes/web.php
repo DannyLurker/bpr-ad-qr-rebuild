@@ -17,6 +17,7 @@ use App\Http\Controllers\Kiosk\KioskExitController;
 use App\Http\Controllers\Kiosk\QrRedirectController;
 use App\Http\Controllers\Kiosk\ReceiptGeneratorController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
 
@@ -28,6 +29,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::inertia('qr-generator', 'qr/QrGenerator')->name('qr-generator');
     Route::inertia('qr-generator/bulk', 'qr/BulkQrGenerator')->name('qr-generator.bulk');
+    Route::inertia('customer-lookup', 'customers/BalancePinLookup')->name('customer-lookup');
 });
 
 Route::middleware(['auth', 'active', 'lobby.lock'])->group(function (): void {
@@ -75,6 +77,8 @@ Route::prefix('bff')
                 Route::post('reset', [KioskController::class, 'reset'])->name('reset');
             });
 
+
+
         Route::get('/customer-pins/{cif}', ShowCustomerPinController::class)
             ->where('cif', '[0-9]{6}')
             ->name('customer-pins.show');
@@ -105,4 +109,4 @@ Route::post('bff/lobby-device/heartbeat', LobbyDeviceHeartbeatController::class)
     ->middleware(['auth', 'active', 'role:lobby_device', 'lobby.lock', 'throttle:60,1'])
     ->name('bff.lobby-device.heartbeat');
 
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';

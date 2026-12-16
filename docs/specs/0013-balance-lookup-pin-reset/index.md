@@ -1,7 +1,7 @@
 # 0013. Customer Balance Lookup and PIN Reset
 
 **Date**: 2026-12-16
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -45,11 +45,11 @@ Reasoning and options: see [rationale.md](rationale.md).
 
 This feature introduces zero new tables or migrations, reusing `customer_pins`, `users`, and `activity_logs` from spec `0002`, plus the unstored `MasterDataCustomer` DTO from spec `0004`:
 
-| Entity | Primary Key | Key Columns | Relationships & Constraints |
-| --- | --- | --- | --- |
-| `customer_pins` | `id` (`bigint`) | `cif` (`string(6)`, unique), `pin_hash` (`nullable`), `temp_pin_hash` (`nullable`), `must_change_pin` (`bool`), `failed_attempts` (`uint8`), `locked_until` (`nullable timestamp`), `pin_changed_at` (`nullable timestamp`), `last_reset_by` (`nullable bigint`), `last_reset_at` (`nullable timestamp`) | `last_reset_by` -> `users.id` (`N:1`, `nullOnDelete`) |
-| `users` | `id` (`bigint`) | `name`, `email`, `role_id`, `is_active`, `deleted_at` | `users` (`1`) to `customer_pins.last_reset_by` (`N`) and `activity_logs.actor_user_id` (`N`) |
-| `activity_logs` | `id` (`bigint`) | `actor_user_id`, `actor_role_id`, `lobby_device_id`, `action`, `target_type`, `target_id`, `ip_address`, `user_agent`, `metadata`, `created_at` | Append only; `actor_user_id` -> `users.id`, `actor_role_id` -> `roles.id` |
+| Entity          | Primary Key     | Key Columns                                                                                                                                                                                                                                                                                              | Relationships & Constraints                                                                  |
+| --------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `customer_pins` | `id` (`bigint`) | `cif` (`string(6)`, unique), `pin_hash` (`nullable`), `temp_pin_hash` (`nullable`), `must_change_pin` (`bool`), `failed_attempts` (`uint8`), `locked_until` (`nullable timestamp`), `pin_changed_at` (`nullable timestamp`), `last_reset_by` (`nullable bigint`), `last_reset_at` (`nullable timestamp`) | `last_reset_by` -> `users.id` (`N:1`, `nullOnDelete`)                                        |
+| `users`         | `id` (`bigint`) | `name`, `email`, `role_id`, `is_active`, `deleted_at`                                                                                                                                                                                                                                                    | `users` (`1`) to `customer_pins.last_reset_by` (`N`) and `activity_logs.actor_user_id` (`N`) |
+| `activity_logs` | `id` (`bigint`) | `actor_user_id`, `actor_role_id`, `lobby_device_id`, `action`, `target_type`, `target_id`, `ip_address`, `user_agent`, `metadata`, `created_at`                                                                                                                                                          | Append only; `actor_user_id` -> `users.id`, `actor_role_id` -> `roles.id`                    |
 
 **State transitions**:
 
@@ -63,27 +63,27 @@ This feature introduces zero new tables or migrations, reusing `customer_pins`, 
 
 **API surface**:
 
-| Endpoint | Method | Key inputs | Key outputs | Auth | Key errors |
-| --- | --- | --- | --- | --- | --- |
-| `/customer-lookup` | `GET` | None | Inertia `customers/BalancePinLookup` | `auth`, `active`, `password.changed`, `role:super_admin,admin` | `302 /login`, `403` |
-| `/bff/master-data/lookup-cif` (spec `0004`) | `POST` | `cif: string` (`^\d{6}$`) | `MasterDataStaffData` (`cif`, `nama_cif`, `accounts[]`) | `bff` group (`super_admin`, `admin` get `staff`) | `401`, `403`, `404`, `422`, `429`, `502`, `504` |
-| `/bff/customer-pins/{cif}` | `GET` | Path `cif` (`[0-9]{6}`) | `CustomerPinStatusData` | `bff` group + `role:super_admin,admin` | `401`, `403`, `404`, `429`, `500` |
-| `/bff/customer-pins/{cif}/reset` | `POST` | Path `cif` (`[0-9]{6}`) | Updated `CustomerPinStatusData` | `bff` group + `role:super_admin,admin` | `401`, `403`, `404`, `409`, `429`, `500` |
+| Endpoint                                    | Method | Key inputs                | Key outputs                                             | Auth                                                           | Key errors                                      |
+| ------------------------------------------- | ------ | ------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
+| `/customer-lookup`                          | `GET`  | None                      | Inertia `customers/BalancePinLookup`                    | `auth`, `active`, `password.changed`, `role:super_admin,admin` | `302 /login`, `403`                             |
+| `/bff/master-data/lookup-cif` (spec `0004`) | `POST` | `cif: string` (`^\d{6}$`) | `MasterDataStaffData` (`cif`, `nama_cif`, `accounts[]`) | `bff` group (`super_admin`, `admin` get `staff`)               | `401`, `403`, `404`, `422`, `429`, `502`, `504` |
+| `/bff/customer-pins/{cif}`                  | `GET`  | Path `cif` (`[0-9]{6}`)   | `CustomerPinStatusData`                                 | `bff` group + `role:super_admin,admin`                         | `401`, `403`, `404`, `429`, `500`               |
+| `/bff/customer-pins/{cif}/reset`            | `POST` | Path `cif` (`[0-9]{6}`)   | Updated `CustomerPinStatusData`                         | `bff` group + `role:super_admin,admin`                         | `401`, `403`, `404`, `409`, `429`, `500`        |
 
 **Value sourcing**:
 
-| Action | Value produced or displayed | Source |
-| --- | --- | --- |
-| Customer search | Customer `cif`, `nama_cif`, `accounts[]` (`norek`, `produk_label`, `kdunit`, `tanggal_buka`, `saldo`) | `POST /bff/master-data/lookup-cif` (`MasterDataProjection::Staff`, spec `0004`); formatted client side via `formatDateId` and `formatRupiah` |
-| Balance view audit | `master_data.balance_viewed` row | `MasterDataLookupService::recordBalanceViewAudit()` using `$actor`, `$customer->cif`, `$request->ip()`, `user_agent`, `AssignRequestId::resolve($request)` |
-| PIN status read | `exists`, `must_change_pin`, `failed_attempts`, `locked_until`, `pin_changed_at`, `last_reset_at` | `customer_pins` row queried by path `cif` (`false`/`0`/`null` when absent) |
-| PIN status read | `status` (`not_provisioned`, `locked`, `temp_pin`, `active`) | Derived server side from row presence, `locked_until?->isFuture()`, and `must_change_pin` |
-| PIN status read | `max_failed_attempts` | `Setting::current()->pin_max_failed_attempts` |
-| PIN status read | `last_reset_by_name` | `CustomerPin->lastResetBy?->name`; UI renders `'Petugas tidak tersedia'` when `last_reset_at !== null` and `last_reset_by_name === null` |
-| PIN reset | New `temp_pin_hash` | `Hash::make(TempPinGenerator::generate($cif))` (`409 CONFLICT` if `null`) |
-| PIN reset | `last_reset_by`, `last_reset_at` | Authenticated `$request->user()->id` and `now()` inside the transaction |
-| PIN reset audit | `customer_pin.reset` row fields | `$actor->id`, `$actor->role_id`, `target_type='customer'`, `target_id=$cif`, `$request->ip()`, truncated `user_agent`, `AssignRequestId::resolve($request)`, plus pre reset `previous_status`, `was_locked`, `previous_failed_attempts` captured under `lockForUpdate()` |
-| Confirmation modal | Target customer name | `nama_cif` from loaded bank lookup state, or `'Nama nasabah tidak tersedia'` when bank lookup failed or returned `404` |
+| Action             | Value produced or displayed                                                                           | Source                                                                                                                                                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Customer search    | Customer `cif`, `nama_cif`, `accounts[]` (`norek`, `produk_label`, `kdunit`, `tanggal_buka`, `saldo`) | `POST /bff/master-data/lookup-cif` (`MasterDataProjection::Staff`, spec `0004`); formatted client side via `formatDateId` and `formatRupiah`                                                                                                                             |
+| Balance view audit | `master_data.balance_viewed` row                                                                      | `MasterDataLookupService::recordBalanceViewAudit()` using `$actor`, `$customer->cif`, `$request->ip()`, `user_agent`, `AssignRequestId::resolve($request)`                                                                                                               |
+| PIN status read    | `exists`, `must_change_pin`, `failed_attempts`, `locked_until`, `pin_changed_at`, `last_reset_at`     | `customer_pins` row queried by path `cif` (`false`/`0`/`null` when absent)                                                                                                                                                                                               |
+| PIN status read    | `status` (`not_provisioned`, `locked`, `temp_pin`, `active`)                                          | Derived server side from row presence, `locked_until?->isFuture()`, and `must_change_pin`                                                                                                                                                                                |
+| PIN status read    | `max_failed_attempts`                                                                                 | `Setting::current()->pin_max_failed_attempts`                                                                                                                                                                                                                            |
+| PIN status read    | `last_reset_by_name`                                                                                  | `CustomerPin->lastResetBy?->name`; UI renders `'Petugas tidak tersedia'` when `last_reset_at !== null` and `last_reset_by_name === null`                                                                                                                                 |
+| PIN reset          | New `temp_pin_hash`                                                                                   | `Hash::make(TempPinGenerator::generate($cif))` (`409 CONFLICT` if `null`)                                                                                                                                                                                                |
+| PIN reset          | `last_reset_by`, `last_reset_at`                                                                      | Authenticated `$request->user()->id` and `now()` inside the transaction                                                                                                                                                                                                  |
+| PIN reset audit    | `customer_pin.reset` row fields                                                                       | `$actor->id`, `$actor->role_id`, `target_type='customer'`, `target_id=$cif`, `$request->ip()`, truncated `user_agent`, `AssignRequestId::resolve($request)`, plus pre reset `previous_status`, `was_locked`, `previous_failed_attempts` captured under `lockForUpdate()` |
+| Confirmation modal | Target customer name                                                                                  | `nama_cif` from loaded bank lookup state, or `'Nama nasabah tidak tersedia'` when bank lookup failed or returned `404`                                                                                                                                                   |
 
 **Key invariants**:
 

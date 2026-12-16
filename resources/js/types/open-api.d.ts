@@ -297,6 +297,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/customer-pins/{cif}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect local kiosk PIN status for a six digit CIF */
+        get: operations["showCustomerPin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/customer-pins/{cif}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset a customer kiosk PIN to its CIF derived temporary PIN */
+        post: operations["resetCustomerPin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -673,6 +707,27 @@ export interface components {
             matched_norek?: string;
         };
         MasterDataLookupData: components["schemas"]["MasterDataPrePinData"] | components["schemas"]["MasterDataDepositOnlyData"] | components["schemas"]["MasterDataFullData"];
+        /**
+         * @description Current local kiosk PIN lifecycle state for a customer CIF.
+         * @enum {string}
+         */
+        CustomerPinStatus: "not_provisioned" | "locked" | "temp_pin" | "active";
+        CustomerPinStatusData: {
+            /** @example 000655 */
+            cif: string;
+            exists: boolean;
+            status: components["schemas"]["CustomerPinStatus"];
+            must_change_pin: boolean;
+            failed_attempts: number;
+            max_failed_attempts: number;
+            /** Format: date-time */
+            locked_until: string | null;
+            /** Format: date-time */
+            pin_changed_at: string | null;
+            /** Format: date-time */
+            last_reset_at: string | null;
+            last_reset_by_name: string | null;
+        };
     };
     responses: {
         /** @description Caller is not authenticated in the active Laravel session. */
@@ -903,7 +958,7 @@ export interface components {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["ApiErrorEnvelope"];
+                "application/json": components["schemas"]["KioskErrorEnvelope"];
             };
         };
         /** @description Customer PIN is locked temporarily. */
@@ -980,6 +1035,8 @@ export interface components {
         XRequestIdHeader: string;
         /** @description Public QR token code made of exactly 12 Crockford base32 characters. Any lowercase, excluded letter, or differently sized value is rejected by the route constraint and returns 404. */
         QrTokenCodePath: string;
+        /** @description Customer Information File (CIF) identifier made of exactly six digits, preserving leading zeros. Non six digit values are rejected by the route constraint and return 404. */
+        CustomerCifPath: string;
     };
     requestBodies: never;
     headers: {
@@ -1719,6 +1776,121 @@ export interface operations {
             401: components["responses"]["UnauthenticatedError"];
             403: components["responses"]["ForbiddenError"];
             404: components["responses"]["NotFoundError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    showCustomerPin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Customer Information File (CIF) identifier made of exactly six digits, preserving leading zeros. Non six digit values are rejected by the route constraint and return 404. */
+                cif: components["parameters"]["CustomerCifPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Local customer kiosk PIN status loaded */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Status PIN nasabah berhasil dimuat.",
+                     *       "data": {
+                     *         "cif": "000655",
+                     *         "exists": true,
+                     *         "status": "active",
+                     *         "must_change_pin": false,
+                     *         "failed_attempts": 0,
+                     *         "max_failed_attempts": 5,
+                     *         "locked_until": null,
+                     *         "pin_changed_at": "2026-12-10T10:15:00+07:00",
+                     *         "last_reset_at": null,
+                     *         "last_reset_by_name": null
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["CustomerPinStatusData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    resetCustomerPin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Customer Information File (CIF) identifier made of exactly six digits, preserving leading zeros. Non six digit values are rejected by the route constraint and return 404. */
+                cif: components["parameters"]["CustomerCifPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Customer PIN reset to CIF derived temporary PIN and audited */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "PIN nasabah berhasil direset ke PIN sementara.",
+                     *       "data": {
+                     *         "cif": "000655",
+                     *         "exists": true,
+                     *         "status": "temp_pin",
+                     *         "must_change_pin": true,
+                     *         "failed_attempts": 0,
+                     *         "max_failed_attempts": 5,
+                     *         "locked_until": null,
+                     *         "pin_changed_at": "2026-12-10T10:15:00+07:00",
+                     *         "last_reset_at": "2026-12-16T12:50:00+07:00",
+                     *         "last_reset_by_name": "Admin Operasional"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["CustomerPinStatusData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            409: components["responses"]["ConflictError"];
             429: components["responses"]["RateLimitedError"];
             500: components["responses"]["InternalServerError"];
         };
