@@ -29,7 +29,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done        |
 | 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | in-progress |
 | 12  | Bulk QR upload & batch PDF export           | Slice 2    | done        |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | planned     |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | in-progress |
 | 14  | Settings & lobby device session control     | Slice 3    | planned     |
 | 15  | Admin CRUD & forced password reset          | Slice 3    | planned     |
 | 16  | Activity & transaction log viewers          | Slice 3    | planned     |
@@ -248,12 +248,22 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
 - [x] Review it (fresh model): `/check review bulk qr upload`
 - [x] Document it: `/document bulk qr upload`
 
-### 13. Customer balance lookup & PIN reset · needs a decision
+### 13. Customer balance lookup & PIN reset · in-progress
 
 Let Admin and Super Admin look up read only customer balances via the BFF (logging every view) and reset forgotten or locked customer PINs to a random temporary PIN without staff ever viewing or picking custom PINs.
 **Done when:** balance lookups show read only account details and log each view in `activity_logs`, and PIN resets clear lockouts into a forced `temp_pin` state resolved safely on the next kiosk scan. `temp_pin` is CIF value
+spec [0013](../specs/0013-balance-lookup-pin-reset/index.md)
 
-- [ ] Design it (spec): `/architect balance lookup & pin reset`
+- [x] Design it (spec): `/architect balance lookup & pin reset`
+- [ ] Build it: `/develop balance lookup & pin reset`
+    - [ ] Staff PIN status and atomic reset service, BFF controllers, and route guards (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
+    - [ ] OpenAPI contract, TypeScript wrappers, and Wayfinder route generation (`AC-3`, `AC-4`, `AC-9`)
+    - [ ] Back office Saldo & PIN page, sidebar entry, confirmation modal, and offline bank fallbacks (`AC-1`, `AC-2`, `AC-7`, `AC-8`)
+    - [ ] Pest and Vitest coverage plus OpenAPI, type, lint, and full CI gates (`AC-1` through `AC-9`)
+- [ ] Verify it: `/check verify balance lookup & pin reset`
+- [ ] Test it: `/test balance lookup & pin reset`
+- [ ] Review it (fresh model): `/check review balance lookup & pin reset`
+- [ ] Document it: `/document balance lookup & pin reset`
 
 ## Slice 3: Governance, diagnostics & audit viewers
 
