@@ -21,9 +21,15 @@ class LookupCustomerByCifController extends Controller
         $cif = $request->validated('cif');
 
         if ($request->user()?->role?->code === RoleCode::Admin) {
+            $data = $this->lookupService->lookupCustomerNameByCif(
+                actor: $request->user(),
+                cif: $cif,
+                request: $request,
+            );
+
             return $this->apiSuccess(
-                data: null,
-                message: 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.',
+                data: $data,
+                message: 'Nama nasabah ditemukan. Data rekening dan saldo hanya dapat dilihat oleh Super Admin.',
             );
         }
 

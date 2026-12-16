@@ -175,22 +175,38 @@ test('lobby_device receives pre_pin on lookup-cif, deposit_only on lookup-accoun
     }
 });
 
-// covers: AC-5, AC-6
-test('admin receives a data free success response while super_admin receives audited bank projections', function () {
+// covers: AC-2, AC-5, AC-6
+test('admin receives an audited name only projection while super_admin receives audited bank projections', function () {
     $admin = User::factory()->admin()->create();
     actingAs($admin);
 
     $response = withHeader('X-Request-Id', 'staff-lookup-001')
-        ->postJson(route('bff.master-data.lookup-cif'), ['cif' => '000655']);
+        ->postJson(route('bff.master-data.lookup-cif'), [
+            'cif' => '000655',
+            'projection' => MasterDataProjection::Staff->value,
+        ]);
 
     $response
         ->assertOk()
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertHeader('X-Request-Id', 'staff-lookup-001')
         ->assertJsonPath('success', true)
-        ->assertJsonPath('message', 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.')
-        ->assertJsonPath('data', null)
+        ->assertJsonPath('message', 'Nama nasabah ditemukan. Data rekening dan saldo hanya dapat dilihat oleh Super Admin.')
+        ->assertJsonPath('data.cif', '000655')
+        ->assertJsonPath('data.nama_cif', 'gab')
+        ->assertJsonMissingPath('data.accounts')
+        ->assertJsonMissingPath('data.saldo')
         ->assertJsonPath('meta.request_id', 'staff-lookup-001');
+
+    $nameAudit = ActivityLog::query()
+        ->where('action', 'master_data.customer_name_viewed')
+        ->sole();
+
+    expect(array_keys($response->json('data')))->toBe(['cif', 'nama_cif'])
+        ->and($nameAudit->actor_user_id)->toBe($admin->id)
+        ->and($nameAudit->target_id)->toBe('000655')
+        ->and($nameAudit->metadata)->toMatchArray(['request_id' => 'staff-lookup-001'])
+        ->and($nameAudit->metadata)->not->toHaveKeys(['nama_cif', 'accounts', 'saldo']);
 
     $accountResponse = postJson(route('bff.master-data.lookup-account'), ['account_number' => '1000655002']);
     $accountResponse
@@ -199,7 +215,7 @@ test('admin receives a data free success response while super_admin receives aud
         ->assertJsonPath('message', 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.')
         ->assertJsonPath('data', null);
 
-    expect(ActivityLog::query()->count())->toBe(0);
+    expect(ActivityLog::query()->where('action', 'master_data.customer_name_viewed')->count())->toBe(1);
 
     $superAdmin = User::factory()->superAdmin()->create();
     actingAs($superAdmin);
@@ -216,7 +232,9 @@ test('admin receives a data free success response while super_admin receives aud
         ->assertJsonPath('data.accounts.0.saldo', '123123.00')
         ->assertJsonPath('meta.request_id', 'super-staff-001');
 
-    $staffLog = ActivityLog::query()->first();
+    $staffLog = ActivityLog::query()
+        ->where('action', 'master_data.balance_viewed')
+        ->first();
     expect($staffLog?->actor_user_id)->toBe($superAdmin->id)
         ->and($staffLog?->action)->toBe('master_data.balance_viewed')
         ->and($staffLog?->target_id)->toBe('000655')
@@ -258,7 +276,8 @@ test('admin receives a data free success response while super_admin receives aud
         ->assertJsonPath('data.accounts.0.saldo', '123123.00');
 
     $kioskLog = ActivityLog::query()->latest('id')->first();
-    expect(ActivityLog::query()->count())->toBe(3)
+    expect(ActivityLog::query()->where('action', 'master_data.customer_name_viewed')->count())->toBe(1)
+        ->and(ActivityLog::query()->where('action', 'master_data.balance_viewed')->count())->toBe(3)
         ->and($kioskLog?->actor_user_id)->toBe($superAdmin->id)
         ->and($kioskLog?->action)->toBe('master_data.balance_viewed')
         ->and($kioskLog?->metadata)->toMatchArray([
@@ -308,7 +327,7 @@ test('BFF endpoints work end-to-end with HttpMasterDataClient preserving raw nam
         ], 200),
     ]);
 
-    // Only super admin can see the upstream bank data, while admin receives a data-free success response.
+    // Super Admin receives account data while Admin receives the name only projection.
     $superAdmin = User::factory()->superAdmin()->create();
     actingAs($superAdmin);
 
@@ -387,8 +406,8 @@ test('BFF lookup endpoints render Indonesian error envelopes for 404, 502, and 5
         ->assertJsonPath('message', ApiErrorCode::GatewayTimeout->defaultMessage());
 });
 
-// covers: AC-7
-test('openapi.yaml defines master data lookups with Admin nullable responses and the projection union', function () {
+// covers: AC-2, AC-7
+test('openapi.yaml defines the Admin name only CIF response and nullable account response', function () {
     /** @var array<string, mixed> $spec */
     $spec = Yaml::parseFile(base_path('openapi/openapi.yaml'));
 
@@ -404,15 +423,15 @@ test('openapi.yaml defines master data lookups with Admin nullable responses and
     expect($paths['/bff/master-data/lookup-account']['post']['responses'] ?? [])
         ->toHaveKeys(['200', '401', '403', '404', '405', '422', '429', '502', '504']);
 
-    $nullableLookupData = [
+    $nullableAccountLookupData = [
         ['$ref' => '#/components/schemas/MasterDataLookupData'],
         ['type' => 'null'],
     ];
 
     expect($paths['/bff/master-data/lookup-cif']['post']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']['oneOf'] ?? [])
-        ->toBe($nullableLookupData)
+        ->toBe([['$ref' => '#/components/schemas/MasterDataCifLookupData']])
         ->and($paths['/bff/master-data/lookup-account']['post']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data']['oneOf'] ?? [])
-        ->toBe($nullableLookupData);
+        ->toBe($nullableAccountLookupData);
 
     /** @var array<string, array<string, mixed>> $schemas */
     $schemas = $spec['components']['schemas'] ?? [];
@@ -426,6 +445,8 @@ test('openapi.yaml defines master data lookups with Admin nullable responses and
         'MasterDataDepositOnlyData',
         'MasterDataAccountData',
         'MasterDataFullData',
+        'MasterDataNameData',
+        'MasterDataCifLookupData',
         'MasterDataLookupData',
     ]);
 
@@ -445,7 +466,11 @@ test('openapi.yaml defines master data lookups with Admin nullable responses and
         ['$ref' => '#/components/schemas/MasterDataPrePinData'],
         ['$ref' => '#/components/schemas/MasterDataDepositOnlyData'],
         ['$ref' => '#/components/schemas/MasterDataFullData'],
-    ]);
+    ])->and($schemas['MasterDataCifLookupData']['oneOf'] ?? [])->toBe([
+        ['$ref' => '#/components/schemas/MasterDataLookupData'],
+        ['$ref' => '#/components/schemas/MasterDataNameData'],
+    ])->and($schemas['MasterDataNameData']['required'] ?? [])->toBe(['cif', 'nama_cif'])
+        ->and($schemas['MasterDataNameData']['properties'] ?? [])->toHaveKeys(['cif', 'nama_cif']);
 
     $accountDtoKeys = array_keys((new MasterDataAccount('100', 'T', 'Tabungan', '1001000101', '000101', 'Budi', 'Budi', 'Budi', '2020-03-15', '5000000.00'))->toArray());
     expect($schemas['MasterDataAccountData']['required'] ?? [])->toBe($accountDtoKeys)

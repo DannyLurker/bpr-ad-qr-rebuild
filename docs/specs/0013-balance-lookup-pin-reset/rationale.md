@@ -6,18 +6,19 @@
 
 Bank lobby customers who forget their six digit kiosk PIN or exceed the five attempt lockout need counter staff (`admin` or `super_admin`) to check their PIN lock state and restore kiosk access without exposing customer PINs. Only Super Admin may inspect customer balances, and every returned balance view must be logged.
 
-Three constraints govern this design. First, the bank's master data API (`0004`) lives on a private LAN and can occasionally lag or fail (`502` or `504`), whereas `customer_pins` lives in local MySQL (`0002`) and must remain inspectable and resettable during brief upstream outages. Second, only Super Admin may receive bank data or balances; Admin lookup requests must return a clear success envelope with no data and must not reach the bank API. Every returned Super Admin balance view produces one accurate `master_data.balance_viewed` entry, while PIN resets must never store or return hashes or plaintext PINs. Third, the back office UI runs on desktop browsers inside `AppLayout` (`0006`) using Indonesian copy and light only `design.md` tokens.
+Three constraints govern this design. First, the bank's master data API (`0004`) lives on a private LAN and can occasionally lag or fail (`502` or `504`), whereas `customer_pins` lives in local MySQL (`0002`) and must remain inspectable and resettable during brief upstream outages. Second, Admin needs the customer name to confirm the CIF, but must not receive account rows or balances. Customer name access needs its own minimal audit record. Third, the back office UI runs on desktop browsers inside `AppLayout` (`0006`) using Indonesian copy and light only `design.md` tokens. PIN resets must never store or return hashes or plaintext PINs.
 
 ## Options considered
 
 ### Option 1: Reuse existing `POST /bff/master-data/lookup-cif` plus dedicated `GET /bff/customer-pins/{cif}` and `POST /bff/customer-pins/{cif}/reset` endpoints (chosen)
 
-Reuse spec `0004`'s audited `lookup-cif` endpoint for Super Admin. Have the BFF return a fixed `200` success envelope with `data: null` to Admin before making any bank call. Add two focused `customer-pins` BFF endpoints for local PIN status and atomic PIN reset using `TempPinGenerator`, and fire the role appropriate bank lookup request plus `customer-pins/{cif}` in parallel from `BalancePinLookup.vue`.
+Reuse spec `0004`'s `lookup-cif` endpoint for both staff roles. Super Admin receives its existing full staff projection. Admin receives a name only projection with no account rows or balances, and a separate audit event records that name access without storing the name. Add two focused `customer-pins` BFF endpoints for local PIN status and atomic PIN reset using `TempPinGenerator`, and fire the role appropriate bank lookup request plus `customer-pins/{cif}` in parallel from `BalancePinLookup.vue`.
 
 **Pros**:
 
 - Super Admin balance lookup continues through `MasterDataLookupService` authorization, projection, and `master_data.balance_viewed` audit logic.
-- Admin receives an explicit successful response without any bank lookup, customer data, balances, or balance view audit.
+- Admin receives the customer name needed to confirm the CIF without receiving account rows or balances.
+- A `master_data.customer_name_viewed` audit event records Admin name access without storing the name.
 - Local PIN status and PIN reset stay fully available even when the bank master API returns `502`, `504`, or `404` (provided a `customer_pins` row exists).
 - Refreshing the PIN card after a reset does not emit a second `master_data.balance_viewed` audit record.
 
@@ -53,7 +54,7 @@ Replace `TempPinGenerator` CIF derivation with a cryptographically random six di
 
 ## Rationale
 
-Option 1 fits all three constraints in Context with minimal moving parts. Reusing `POST /bff/master-data/lookup-cif` preserves spec `0004`'s single audited path for Super Admin `Staff` balances without duplicating master data projections or inflating `master_data.balance_viewed` logs after a PIN reset. Returning a fixed successful, data free response to Admin avoids both balance exposure and ambiguity about whether a CIF exists in the bank. Isolating `GET /bff/customer-pins/{cif}` and `POST /bff/customer-pins/{cif}/reset` lets counter staff unlock or reset a customer's PIN during bank API outages (`502` or `504`) or stale `404` situations whenever a local `customer_pins` row exists.
+Option 1 fits the updated constraints with a narrow allowlisted response. The Admin path returns only `cif` and `nama_cif`, while Super Admin keeps the existing staff projection. A separate name view audit avoids describing a name only lookup as a balance view and keeps customer names out of audit metadata. Isolating `GET /bff/customer-pins/{cif}` and `POST /bff/customer-pins/{cif}/reset` lets counter staff unlock or reset a customer's PIN during bank API outages (`502` or `504`) or stale `404` situations whenever a local `customer_pins` row exists.
 
 Four supporting design calls follow directly from existing codebase patterns:
 

@@ -134,6 +134,9 @@ export type MasterDataDepositOnlyData =
 export type MasterDataAccountData =
     components['schemas']['MasterDataAccountData'];
 export type MasterDataFullData = components['schemas']['MasterDataFullData'];
+export type MasterDataNameData = components['schemas']['MasterDataNameData'];
 export type MasterDataLookupData =
     components['schemas']['MasterDataLookupData'];
-export type MasterDataLookupResponseData = MasterDataLookupData | null;
+export type MasterDataCifLookupData =
+    components['schemas']['MasterDataCifLookupData'];
+export type MasterDataLookupResponseData = MasterDataCifLookupData;

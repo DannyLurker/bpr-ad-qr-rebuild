@@ -6,6 +6,7 @@ import type {
     ApiSuccessResult,
     CustomerPinStatusData,
     MasterDataFullData,
+    MasterDataNameData,
 } from '@/types/api';
 
 const authState = vi.hoisted(() => ({ isSuperAdmin: false }));
@@ -90,6 +91,13 @@ function customerData(): MasterDataFullData {
     };
 }
 
+function customerNameData(): MasterDataNameData {
+    return {
+        cif: '000655',
+        nama_cif: 'Budi Santoso',
+    };
+}
+
 function createLookup() {
     const scope = effectScope();
     const lookup = scope.run(() => useCustomerBalancePinLookup());
@@ -107,12 +115,12 @@ describe('useCustomerBalancePinLookup', () => {
         mockedApiRequest.mockReset();
     });
 
-    it('shows the fixed access message and local PIN status for Admin', async () => {
+    it('shows the customer name and local PIN status without account data for Admin', async () => {
         mockedApiRequest.mockImplementation(async (route) => {
             if (route.url === '/bff/master-data/lookup-cif') {
                 return successResult(
-                    null,
-                    'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.',
+                    customerNameData(),
+                    'Nama nasabah ditemukan. Data rekening dan saldo hanya dapat dilihat oleh Super Admin.',
                 );
             }
 
@@ -129,11 +137,52 @@ describe('useCustomerBalancePinLookup', () => {
 
         expect(lookup.submittedCif.value).toBe('000655');
         expect(lookup.customer.value).toBeNull();
+        expect(lookup.customerNameOnly.value).toEqual(customerNameData());
+        expect(lookup.customerName.value).toBe('Budi Santoso');
         expect(lookup.bankAccessMessage.value).toBe(
-            'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.',
+            'Nama nasabah ditemukan. Data rekening dan saldo hanya dapat dilihat oleh Super Admin.',
         );
         expect(lookup.pinStatus.value?.status).toBe('active');
         expect(mockedApiRequest).toHaveBeenCalledTimes(2);
+        scope.stop();
+    });
+
+    it('keeps an existing Admin PIN resettable when the CIF is missing from bank data', async () => {
+        mockedApiRequest.mockImplementation(async (route) => {
+            if (route.url === '/bff/master-data/lookup-cif') {
+                return failureResult(404);
+            }
+
+            if (route.url === '/bff/customer-pins/000655') {
+                return successResult(pinStatus());
+            }
+
+            if (route.url === '/bff/customer-pins/000655/reset') {
+                return successResult(
+                    pinStatus({
+                        status: 'temp_pin',
+                        must_change_pin: true,
+                        last_reset_at: '2026-12-16T10:00:00Z',
+                        last_reset_by_name: 'Petugas',
+                    }),
+                );
+            }
+
+            throw new Error(`Unexpected route ${route.url}`);
+        });
+        const { lookup, scope } = createLookup();
+        lookup.cifInput.value = '000655';
+
+        await lookup.search();
+
+        expect(lookup.showSingleNotFound.value).toBe(false);
+        expect(lookup.canResetPin.value).toBe(true);
+        lookup.openResetDialog();
+        await lookup.resetPin();
+
+        expect(lookup.pinStatus.value?.status).toBe('temp_pin');
+        expect(lookup.canResetPin.value).toBe(true);
+        expect(mockedApiRequest).toHaveBeenCalledTimes(3);
         scope.stop();
     });
 

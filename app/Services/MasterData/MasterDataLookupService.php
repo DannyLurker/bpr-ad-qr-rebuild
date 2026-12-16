@@ -25,6 +25,8 @@ final class MasterDataLookupService
 {
     public const AUDIT_ACTION_BALANCE_VIEWED = 'master_data.balance_viewed';
 
+    public const AUDIT_ACTION_CUSTOMER_NAME_VIEWED = 'master_data.customer_name_viewed';
+
     public function __construct(
         private readonly MasterDataClientInterface $client,
         private readonly CustomerNameMasker $nameMasker = new CustomerNameMasker,
@@ -52,6 +54,29 @@ final class MasterDataLookupService
         }
 
         return $payload;
+    }
+
+    /**
+     * Return the name only projection available to Admin staff.
+     *
+     * @return array{cif: string, nama_cif: string}
+     *
+     * @throws HttpException
+     */
+    public function lookupCustomerNameByCif(?User $actor, string $cif, ?Request $request = null): array
+    {
+        if ($actor?->role?->code !== RoleCode::Admin) {
+            throw new HttpException(403, '');
+        }
+
+        $customer = $this->client->findByCif(trim($cif));
+
+        $this->recordCustomerNameViewAudit($actor, $customer, $request);
+
+        return [
+            'cif' => $customer->cif,
+            'nama_cif' => $customer->namaCif,
+        ];
     }
 
     /**
@@ -538,6 +563,24 @@ final class MasterDataLookupService
             'ip_address' => $request?->ip(),
             'user_agent' => Str::limit((string) ($request?->userAgent() ?? ''), 512, ''),
             'metadata' => $metadata,
+        ]);
+    }
+
+    private function recordCustomerNameViewAudit(User $actor, MasterDataCustomer $customer, ?Request $request): void
+    {
+        ActivityLog::query()->create([
+            'actor_user_id' => $actor->id,
+            'actor_role_id' => $actor->role_id,
+            'lobby_device_id' => null,
+            'action' => self::AUDIT_ACTION_CUSTOMER_NAME_VIEWED,
+            'target_type' => 'customer',
+            'target_id' => Str::limit($customer->cif, 100, ''),
+            'ip_address' => $request?->ip(),
+            'user_agent' => Str::limit((string) ($request?->userAgent() ?? ''), 512, ''),
+            'metadata' => [
+                'request_id' => AssignRequestId::resolve($request),
+                'description' => "Melihat nama nasabah untuk CIF {$customer->cif}.",
+            ],
         ]);
     }
 }

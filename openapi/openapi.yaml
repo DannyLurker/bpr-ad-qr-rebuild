@@ -117,7 +117,7 @@ paths:
     /bff/master-data/lookup-cif:
         post:
             operationId: lookupCustomerByCif
-            summary: Look up customer and accounts by CIF with Super Admin only bank data access
+            summary: Look up customer by CIF with a role limited customer projection
             tags:
                 - Master Data
             security:
@@ -134,7 +134,7 @@ paths:
                             cif: '000655'
             responses:
                 '200':
-                    description: Super Admin receives the requested projection. Admin receives HTTP 200 with success true, message 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.', and data null, without a bank call or balance audit.
+                    description: Super Admin receives the requested projection. Admin receives only the CIF and customer name, with no account or balance data. Admin name access is audited separately.
                     headers:
                         X-Request-Id:
                             $ref: '#/components/headers/XRequestId'
@@ -151,17 +151,13 @@ paths:
                                       properties:
                                           data:
                                               oneOf:
-                                                  - $ref: '#/components/schemas/MasterDataLookupData'
-                                                  - type: 'null'
+                                                  - $ref: '#/components/schemas/MasterDataCifLookupData'
                             example:
                                 success: true
-                                message: Data nasabah ditemukan.
+                                message: Nama nasabah ditemukan. Data rekening dan saldo hanya dapat dilihat oleh Super Admin.
                                 data:
                                     cif: '000655'
-                                    exists: true
-                                    masked_name: g*
-                                    account_count: 3
-                                    allowed_transactions: []
+                                    nama_cif: Budi Santoso
                                 meta:
                                     request_id: 550e8400-e29b-41d4-a716-446655440000
                 '401':
@@ -2078,6 +2074,22 @@ components:
                 - $ref: '#/components/schemas/MasterDataPrePinData'
                 - $ref: '#/components/schemas/MasterDataDepositOnlyData'
                 - $ref: '#/components/schemas/MasterDataFullData'
+        MasterDataNameData:
+            type: object
+            additionalProperties: false
+            required: [cif, nama_cif]
+            properties:
+                cif:
+                    type: string
+                    minLength: 6
+                    maxLength: 6
+                    pattern: '^\d{6}$'
+                nama_cif:
+                    type: string
+        MasterDataCifLookupData:
+            oneOf:
+                - $ref: '#/components/schemas/MasterDataLookupData'
+                - $ref: '#/components/schemas/MasterDataNameData'
         CustomerPinStatus:
             type: string
             description: Current local kiosk PIN lifecycle state for a customer CIF.

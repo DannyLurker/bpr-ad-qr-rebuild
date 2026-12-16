@@ -20,6 +20,7 @@ import type { MasterDataFullData } from '@/types/api';
 
 defineProps<{
     customer: MasterDataFullData | null;
+    customerName: string | null;
     isSearching: boolean;
     isRefreshing: boolean;
     isBusy: boolean;
@@ -89,7 +90,7 @@ const accountBalance = (value: string): string => {
                     class="flex items-center gap-3 text-sm text-muted-foreground"
                 >
                     <Spinner aria-hidden="true" />
-                    Memuat saldo nasabah…
+                    Memuat data nasabah…
                 </div>
             </div>
 
@@ -102,7 +103,19 @@ const accountBalance = (value: string): string => {
                     class="size-5 shrink-0 text-success"
                     aria-hidden="true"
                 />
-                <p class="font-medium">{{ accessMessage }}</p>
+                <div class="space-y-3">
+                    <p class="font-medium">{{ accessMessage }}</p>
+                    <div v-if="customerName" class="space-y-1">
+                        <p
+                            class="font-label text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase"
+                        >
+                            Nama nasabah
+                        </p>
+                        <p class="font-semibold text-foreground">
+                            {{ customerName }}
+                        </p>
+                    </div>
+                </div>
             </div>
 
             <div
@@ -134,7 +147,11 @@ const accountBalance = (value: string): string => {
                     />
                     <div class="space-y-1">
                         <p class="font-semibold text-foreground">
-                            Saldo belum tersedia
+                            {{
+                                canViewBalance
+                                    ? 'Saldo belum tersedia'
+                                    : 'Data nasabah belum tersedia'
+                            }}
                         </p>
                         <p class="text-sm text-muted-foreground">
                             {{ bankMessage }}

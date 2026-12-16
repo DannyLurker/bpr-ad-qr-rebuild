@@ -47,7 +47,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Look up customer and accounts by CIF with Super Admin only bank data access */
+        /** Look up customer by CIF with a role limited customer projection */
         post: operations["lookupCustomerByCif"];
         delete?: never;
         options?: never;
@@ -707,6 +707,11 @@ export interface components {
             matched_norek?: string;
         };
         MasterDataLookupData: components["schemas"]["MasterDataPrePinData"] | components["schemas"]["MasterDataDepositOnlyData"] | components["schemas"]["MasterDataFullData"];
+        MasterDataNameData: {
+            cif: string;
+            nama_cif: string;
+        };
+        MasterDataCifLookupData: components["schemas"]["MasterDataLookupData"] | components["schemas"]["MasterDataNameData"];
         /**
          * @description Current local kiosk PIN lifecycle state for a customer CIF.
          * @enum {string}
@@ -1165,7 +1170,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Super Admin receives the requested projection. Admin receives HTTP 200 with success true, message 'Pencarian berhasil diproses. Data nasabah dari server bank hanya dapat dilihat oleh Super Admin.', and data null, without a bank call or balance audit. */
+            /** @description Super Admin receives the requested projection. Admin receives only the CIF and customer name, with no account or balance data. Admin name access is audited separately. */
             200: {
                 headers: {
                     "X-Request-Id": components["headers"]["XRequestId"];
@@ -1176,13 +1181,10 @@ export interface operations {
                     /**
                      * @example {
                      *       "success": true,
-                     *       "message": "Data nasabah ditemukan.",
+                     *       "message": "Nama nasabah ditemukan. Data rekening dan saldo hanya dapat dilihat oleh Super Admin.",
                      *       "data": {
                      *         "cif": "000655",
-                     *         "exists": true,
-                     *         "masked_name": "g*",
-                     *         "account_count": 3,
-                     *         "allowed_transactions": []
+                     *         "nama_cif": "Budi Santoso"
                      *       },
                      *       "meta": {
                      *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
@@ -1190,7 +1192,7 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
-                        data: components["schemas"]["MasterDataLookupData"] | null;
+                        data: components["schemas"]["MasterDataCifLookupData"];
                     };
                 };
             };

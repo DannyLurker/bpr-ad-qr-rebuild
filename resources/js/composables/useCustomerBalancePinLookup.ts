@@ -10,6 +10,7 @@ import type {
     ApiFailureResult,
     CustomerPinStatusData,
     MasterDataFullData,
+    MasterDataNameData,
     MasterDataLookupResponseData,
 } from '@/types/api';
 
@@ -26,6 +27,7 @@ export function useCustomerBalancePinLookup() {
     const cifInput = ref('');
     const submittedCif = ref<string | null>(null);
     const customer = ref<MasterDataFullData | null>(null);
+    const customerNameOnly = ref<MasterDataNameData | null>(null);
     const pinStatus = ref<CustomerPinStatusData | null>(null);
     const masterFailure = ref<ApiFailureResult | null>(null);
     const pinFailure = ref<ApiFailureResult | null>(null);
@@ -46,7 +48,10 @@ export function useCustomerBalancePinLookup() {
     );
 
     const customerName = computed(
-        () => customer.value?.nama_cif ?? 'Nama nasabah tidak tersedia',
+        () =>
+            customer.value?.nama_cif ??
+            customerNameOnly.value?.nama_cif ??
+            'Nama nasabah tidak tersedia',
     );
 
     const canResetPin = computed(
@@ -68,11 +73,13 @@ export function useCustomerBalancePinLookup() {
             masterFailure.value?.status === 502 ||
             masterFailure.value?.status === 504
         ) {
-            return 'Server bank sedang tidak tersedia. Saldo belum dapat dimuat, tetapi status PIN lokal tetap bisa diperiksa.';
+            return isSuperAdmin.value
+                ? 'Server bank sedang tidak tersedia. Saldo belum dapat dimuat, tetapi status PIN lokal tetap bisa diperiksa.'
+                : 'Server bank sedang tidak tersedia. Status PIN lokal tetap bisa diperiksa dan direset jika data PIN lokal tersedia.';
         }
 
         if (masterFailure.value?.status === 404) {
-            return 'Data saldo nasabah tidak ditemukan di server bank. Status PIN lokal tetap tersedia.';
+            return 'Data nasabah tidak ditemukan di server bank. Status PIN lokal tetap tersedia.';
         }
 
         return masterFailure.value?.message ?? null;
@@ -91,6 +98,7 @@ export function useCustomerBalancePinLookup() {
 
         if (!result.ok) {
             customer.value = null;
+            customerNameOnly.value = null;
             masterFailure.value = result;
             bankAccessMessage.value = null;
 
@@ -99,29 +107,43 @@ export function useCustomerBalancePinLookup() {
 
         if (result.data === null) {
             customer.value = null;
-            if (isSuperAdmin.value) {
-                masterFailure.value = INVALID_MASTER_RESPONSE;
-                bankAccessMessage.value = null;
-
-                return;
-            }
-
-            masterFailure.value = null;
-            bankAccessMessage.value = result.message;
-
-            return;
-        }
-
-        if (!('accounts' in result.data)) {
-            customer.value = null;
+            customerNameOnly.value = null;
             masterFailure.value = INVALID_MASTER_RESPONSE;
             bankAccessMessage.value = null;
 
             return;
         }
 
-        customer.value = result.data;
-        masterFailure.value = null;
+        if ('accounts' in result.data) {
+            if (!isSuperAdmin.value) {
+                customer.value = null;
+                customerNameOnly.value = null;
+                masterFailure.value = INVALID_MASTER_RESPONSE;
+                bankAccessMessage.value = null;
+
+                return;
+            }
+
+            customer.value = result.data;
+            customerNameOnly.value = null;
+            masterFailure.value = null;
+            bankAccessMessage.value = null;
+
+            return;
+        }
+
+        if (!isSuperAdmin.value && 'nama_cif' in result.data) {
+            customer.value = null;
+            customerNameOnly.value = result.data;
+            masterFailure.value = null;
+            bankAccessMessage.value = result.message;
+
+            return;
+        }
+
+        customer.value = null;
+        customerNameOnly.value = null;
+        masterFailure.value = INVALID_MASTER_RESPONSE;
         bankAccessMessage.value = null;
     };
 
@@ -143,6 +165,7 @@ export function useCustomerBalancePinLookup() {
         bankAccessMessage.value = null;
         submittedCif.value = cif;
         customer.value = null;
+        customerNameOnly.value = null;
         pinStatus.value = null;
         masterFailure.value = null;
         pinFailure.value = null;
@@ -227,6 +250,7 @@ export function useCustomerBalancePinLookup() {
         cifInput,
         submittedCif,
         customer,
+        customerNameOnly,
         pinStatus,
         pinFailure,
         fieldError,

@@ -74,7 +74,7 @@ const {
                 {{
                     isSuperAdmin
                         ? 'Cari CIF untuk melihat saldo rekening dan status PIN kiosk. Setiap pencarian saldo tercatat dalam audit.'
-                        : 'Cari CIF untuk memeriksa status PIN kiosk. Informasi rekening dan saldo hanya dapat dilihat oleh Super Admin.'
+                        : 'Cari CIF untuk melihat nama dan status PIN kiosk. Informasi rekening dan saldo hanya dapat dilihat oleh Super Admin.'
                 }}
             </p>
         </header>
@@ -151,6 +151,7 @@ const {
         >
             <CustomerBalanceCard
                 :customer="customer"
+                :customer-name="customerName"
                 :is-searching="isSearching"
                 :is-refreshing="isRefreshingBalance"
                 :is-busy="isBusy"
