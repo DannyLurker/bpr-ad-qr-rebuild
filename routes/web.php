@@ -77,10 +77,12 @@ Route::prefix('bff')
             });
 
         Route::get('/customer-pins/{cif}', ShowCustomerPinController::class)
+            ->middleware('role:super_admin,admin')
             ->where('cif', '[0-9]{6}')
             ->name('customer-pins.show');
 
         Route::post('/customer-pins/{cif}/reset', ResetCustomerPinController::class)
+            ->middleware('role:super_admin,admin')
             ->where('cif', '[0-9]{6}')
             ->name('customer-pins.reset');
 

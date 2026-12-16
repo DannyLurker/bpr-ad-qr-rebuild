@@ -252,14 +252,14 @@ spec [0012](../specs/0012-bulk-qr-upload/index.md) · code in `app/Services/Qr/B
 
 Let Super Admin look up read only customer balances via the BFF, while Admin receives a clear success response without bank data. Admin and Super Admin can inspect PIN status and reset forgotten or locked customer PINs without staff viewing or picking a PIN.
 **Done when:** Super Admin balance lookups show read only account details and log each view in `activity_logs`; Admin lookups return success with no customer data and do not call the bank API. Both roles can reset PINs into a forced `temp_pin` state resolved safely on the next kiosk scan. `temp_pin` is CIF value
-spec [0013](../specs/0013-balance-lookup-pin-reset/index.md)
+spec [0013](../specs/0013-balance-lookup-pin-reset/index.md) · code in `app/Services/Kiosk/`, `app/Http/Controllers/Bff/`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/pages/customers/`, `resources/js/composables/`, `tests/Feature/CustomerPinBffEndpointsTest.php`, `resources/js/composables/useCustomerBalancePinLookup.test.ts`
 
 - [x] Design it (spec): `/architect balance lookup & pin reset`
-- [ ] Build it: `/develop balance lookup & pin reset`
-    - [ ] Staff PIN status and atomic reset service, BFF controllers, and route guards (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
-    - [ ] OpenAPI contract, TypeScript wrappers, and Wayfinder route generation (`AC-3`, `AC-4`, `AC-9`)
-    - [ ] Back office Saldo & PIN page, sidebar entry, confirmation modal, and offline bank fallbacks (`AC-1`, `AC-2`, `AC-7`, `AC-8`)
-    - [ ] Pest and Vitest coverage plus OpenAPI, type, lint, and full CI gates (`AC-1` through `AC-9`)
+- [x] Build it: `/develop balance lookup & pin reset`
+    - [x] Staff PIN status and atomic reset service, BFF controllers, and route guards (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
+    - [x] OpenAPI contract, TypeScript wrappers, and Wayfinder route generation (`AC-3`, `AC-4`, `AC-9`)
+    - [x] Back office Saldo & PIN page, sidebar entry, confirmation modal, and offline bank fallbacks (`AC-1`, `AC-2`, `AC-7`, `AC-8`)
+    - [x] Pest and Vitest coverage plus OpenAPI, type, lint, and full CI gates (`AC-1` through `AC-9`)
 - [ ] Verify it: `/check verify balance lookup & pin reset`
 - [ ] Test it: `/test balance lookup & pin reset`
 - [ ] Review it (fresh model): `/check review balance lookup & pin reset`

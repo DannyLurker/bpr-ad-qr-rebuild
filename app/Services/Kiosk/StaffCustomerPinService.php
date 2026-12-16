@@ -2,6 +2,7 @@
 
 namespace App\Services\Kiosk;
 
+use App\Exceptions\InvalidTemporaryPinException;
 use App\Http\Middleware\AssignRequestId;
 use App\Models\ActivityLog;
 use App\Models\CustomerPin;
@@ -13,7 +14,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use RuntimeException;
 
 final class StaffCustomerPinService
 {
@@ -39,7 +39,7 @@ final class StaffCustomerPinService
 
     /**
      * @throws ModelNotFoundException<CustomerPin>
-     * @throws RuntimeException
+     * @throws InvalidTemporaryPinException
      */
     public function reset(Request $request, User $actor, string $cif): CustomerPinStatusData
     {
@@ -58,7 +58,7 @@ final class StaffCustomerPinService
             $tempPin = $this->tempPinGenerator->generate($cif);
 
             if ($tempPin === null) {
-                throw new RuntimeException('CIF tidak valid untuk pembuatan PIN sementara.');
+                throw new InvalidTemporaryPinException('CIF tidak valid untuk pembuatan PIN sementara.');
             }
 
             $now = CarbonImmutable::now();

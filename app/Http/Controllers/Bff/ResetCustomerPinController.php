@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Bff;
 
 use App\Enums\ApiErrorCode;
+use App\Exceptions\InvalidTemporaryPinException;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Kiosk\StaffCustomerPinService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use RuntimeException;
 
 final class ResetCustomerPinController extends Controller
 {
@@ -35,7 +35,7 @@ final class ResetCustomerPinController extends Controller
                 message: 'Data PIN nasabah belum tersedia.',
                 status: 404,
             );
-        } catch (RuntimeException) {
+        } catch (InvalidTemporaryPinException) {
             return $this->apiError(
                 code: ApiErrorCode::Conflict,
                 message: 'CIF tidak valid untuk pembuatan PIN sementara.',
