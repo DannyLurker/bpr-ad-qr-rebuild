@@ -203,6 +203,22 @@ it('rolls back the settings update when the audit insert fails', function () {
         ->and(ActivityLog::query()->count())->toBe(0);
 });
 
+it('rate limits settings reads after sixty requests per minute', function () {
+    Setting::factory()->create();
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.settings.show'))->assertOk();
+
+    for ($attempt = 1; $attempt < 60; $attempt++) {
+        getJson(route('bff.settings.show'))->assertOk();
+    }
+
+    getJson(route('bff.settings.show'))
+        ->assertTooManyRequests()
+        ->assertHeader('Retry-After')
+        ->assertJsonPath('error.code', 'RATE_LIMITED');
+});
+
 it('serves the system settings page only to super admins', function () {
     get(route('system-settings.edit'))->assertRedirect('/login');
 

@@ -169,6 +169,8 @@ it('terminates an active session remotely, audits it, and rejects the kiosk afte
     getJson(route('bff.kiosk.customer'))
         ->assertUnauthorized()
         ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+
+    get('/receipt-generator')->assertRedirect('/login');
 });
 
 it('returns 409 for an already ended session without changing state', function () {
