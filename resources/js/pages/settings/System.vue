@@ -1,11 +1,24 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import { Activity, Save } from '@lucide/vue';
 import { computed, onMounted } from 'vue';
+import AlertError from '@/components/AlertError.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardAction,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { useSystemSettings } from '@/composables/useSystemSettings';
 import type { SystemSettingField } from '@/composables/useSystemSettings';
 import { formatDateId, formatTimeWib } from '@/lib/formatters';
@@ -61,11 +74,15 @@ const fields: SettingFieldConfig[] = [
     },
 ];
 
+const labelClass =
+    'font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase';
+
 const {
     settings,
     form,
     fieldErrors,
     pageError,
+    pageErrorRequestId,
     successMessage,
     isLoading,
     isSaving,
@@ -74,6 +91,10 @@ const {
 } = useSystemSettings();
 
 const isBusy = computed(() => isLoading.value || isSaving.value);
+
+const pageErrors = computed(() =>
+    pageError.value !== null ? [pageError.value] : [],
+);
 
 const deviceUsage = computed(() => {
     if (settings.value === null) {
@@ -111,132 +132,183 @@ onMounted(() => {
 
     <h1 class="sr-only">Pengaturan Sistem</h1>
 
-    <div class="flex flex-col space-y-6">
+    <div class="flex flex-col gap-6">
         <Heading
             variant="small"
             title="Pengaturan Sistem"
             description="Atur batas perangkat kios, waktu idle sesi, dan kebijakan kunci PIN. Perubahan langsung berlaku untuk semua permintaan berikutnya."
         />
 
-        <p
+        <Card
             v-if="isLoading && settings === null"
-            class="text-sm text-muted-foreground"
-            role="status"
+            class="border-border bg-card"
         >
-            Memuat pengaturan sistem...
-        </p>
+            <CardContent>
+                <p class="py-6 text-sm text-muted-foreground" role="status">
+                    Memuat pengaturan sistem...
+                </p>
+            </CardContent>
+        </Card>
 
-        <div
-            v-else-if="pageError !== null && settings === null"
-            class="rounded-lg border border-[rgba(185,28,28,0.25)] bg-[rgba(185,28,28,0.08)] p-4"
-            role="alert"
-        >
-            <p class="text-sm font-medium text-danger">{{ pageError }}</p>
-            <Button
-                type="button"
-                variant="outline"
-                class="mt-3 min-h-11"
-                :disabled="isBusy"
-                @click="load"
-            >
-                Coba Lagi
-            </Button>
-        </div>
+        <template v-else-if="pageError !== null && settings === null">
+            <AlertError :errors="pageErrors" :request-id="pageErrorRequestId" />
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="min-h-11"
+                    :disabled="isBusy"
+                    @click="load"
+                >
+                    Coba Lagi
+                </Button>
+            </div>
+        </template>
 
         <template v-else>
+            <Card v-if="deviceUsage !== null" class="border-border bg-card">
+                <CardHeader>
+                    <CardTitle class="text-lg">
+                        Perangkat kios terdaftar
+                    </CardTitle>
+                    <CardDescription>
+                        Penggunaan batas perangkat kios saat ini.
+                    </CardDescription>
+                    <CardAction v-if="deviceUsage.overLimit">
+                        <Badge
+                            variant="outline"
+                            class="border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] text-warning"
+                        >
+                            Melebihi batas
+                        </Badge>
+                    </CardAction>
+                </CardHeader>
+                <CardContent>
+                    <p class="text-2xl font-bold tabular-nums">
+                        {{ deviceUsage.current }} dari {{ deviceUsage.max }}
+                        <span
+                            class="text-base font-medium text-muted-foreground"
+                        >
+                            perangkat
+                        </span>
+                    </p>
+                    <p
+                        v-if="deviceUsage.overLimit"
+                        class="mt-2 text-sm text-warning"
+                    >
+                        Jumlah perangkat saat ini melebihi batas yang tersimpan.
+                        Perangkat yang ada tetap dapat digunakan, tetapi
+                        perangkat baru tidak dapat ditambahkan sampai jumlahnya
+                        turun di bawah batas.
+                    </p>
+                </CardContent>
+            </Card>
+
+            <AlertError
+                v-if="pageError !== null"
+                :errors="pageErrors"
+                :request-id="pageErrorRequestId"
+            />
+
+            <Card class="border-border bg-card">
+                <form @submit.prevent="save">
+                    <CardHeader>
+                        <CardTitle class="text-lg">Nilai pengaturan</CardTitle>
+                        <CardDescription>
+                            Berlaku langsung untuk semua perangkat kios dan
+                            permintaan berikutnya.
+                        </CardDescription>
+                    </CardHeader>
+
+                    <CardContent class="space-y-6">
+                        <div
+                            v-for="field in fields"
+                            :key="field.key"
+                            class="grid gap-2"
+                        >
+                            <Label :for="field.key" :class="labelClass">
+                                {{ field.label }}
+                            </Label>
+                            <Input
+                                :id="field.key"
+                                v-model.number="form[field.key]"
+                                class="block min-h-11 w-full tabular-nums"
+                                type="number"
+                                :min="field.min"
+                                :max="field.max"
+                                step="1"
+                                inputmode="numeric"
+                                required
+                                :disabled="isBusy"
+                                :aria-describedby="`${field.key}-hint ${field.key}-error`"
+                                :aria-invalid="
+                                    fieldErrors[field.key] !== undefined
+                                        ? 'true'
+                                        : undefined
+                                "
+                            />
+                            <p
+                                :id="`${field.key}-hint`"
+                                class="text-sm text-muted-foreground"
+                            >
+                                {{ field.hint }}
+                            </p>
+                            <InputError
+                                :id="`${field.key}-error`"
+                                :message="fieldErrors[field.key] ?? ''"
+                            />
+                        </div>
+
+                        <p
+                            v-if="successMessage !== null"
+                            class="rounded-lg border border-[rgba(21,128,61,0.25)] bg-[rgba(21,128,61,0.08)] p-3 text-sm font-medium text-success"
+                            role="status"
+                        >
+                            {{ successMessage }}
+                        </p>
+                    </CardContent>
+
+                    <CardFooter
+                        class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
+                    >
+                        <p
+                            v-if="lastUpdatedText !== null"
+                            class="text-sm text-muted-foreground tabular-nums"
+                        >
+                            {{ lastUpdatedText }}
+                        </p>
+                        <p v-else class="text-sm text-muted-foreground">
+                            Belum pernah diubah.
+                        </p>
+                        <Button
+                            type="submit"
+                            class="min-h-11 w-full sm:w-auto"
+                            :disabled="isBusy"
+                            :aria-busy="isSaving"
+                            data-test="save-system-settings-button"
+                        >
+                            <Spinner v-if="isSaving" aria-hidden="true" />
+                            <Save v-else aria-hidden="true" />
+                            {{
+                                isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'
+                            }}
+                        </Button>
+                    </CardFooter>
+                </form>
+            </Card>
+
             <div
-                v-if="deviceUsage !== null"
-                class="rounded-lg border bg-card p-4"
+                class="flex items-start gap-3 rounded-lg border-l-4 border-brand-orange bg-[rgba(249,250,251,0.4)] p-4"
             >
+                <Activity
+                    class="mt-0.5 size-5 shrink-0 text-brand-red"
+                    aria-hidden="true"
+                />
                 <p class="text-sm text-muted-foreground">
-                    Perangkat kios terdaftar
-                </p>
-                <p class="mt-1 text-base font-medium tabular-nums">
-                    {{ deviceUsage.current }} dari
-                    {{ deviceUsage.max }} perangkat
-                </p>
-                <p
-                    v-if="deviceUsage.overLimit"
-                    class="mt-2 text-sm text-warning"
-                >
-                    Jumlah perangkat saat ini melebihi batas yang tersimpan.
-                    Perangkat yang ada tetap dapat digunakan, tetapi perangkat
-                    baru tidak dapat ditambahkan sampai jumlahnya turun di bawah
-                    batas.
+                    Setiap perubahan pengaturan dicatat di log aktivitas beserta
+                    nilai sebelumnya dan nilai baru.
                 </p>
             </div>
-
-            <p
-                v-if="pageError !== null"
-                class="rounded-lg border border-[rgba(185,28,28,0.25)] bg-[rgba(185,28,28,0.08)] p-4 text-sm font-medium text-danger"
-                role="alert"
-            >
-                {{ pageError }}
-            </p>
-
-            <form class="space-y-6" @submit.prevent="save">
-                <div
-                    v-for="field in fields"
-                    :key="field.key"
-                    class="grid gap-2"
-                >
-                    <Label :for="field.key">{{ field.label }}</Label>
-                    <Input
-                        :id="field.key"
-                        v-model.number="form[field.key]"
-                        class="mt-1 block min-h-11 w-full tabular-nums"
-                        type="number"
-                        :min="field.min"
-                        :max="field.max"
-                        step="1"
-                        inputmode="numeric"
-                        required
-                        :disabled="isBusy"
-                        :aria-describedby="`${field.key}-hint`"
-                        :aria-invalid="
-                            fieldErrors[field.key] !== undefined
-                                ? 'true'
-                                : undefined
-                        "
-                    />
-                    <p
-                        :id="`${field.key}-hint`"
-                        class="text-sm text-muted-foreground"
-                    >
-                        {{ field.hint }}
-                    </p>
-                    <InputError
-                        class="mt-1"
-                        :message="fieldErrors[field.key]"
-                    />
-                </div>
-
-                <p
-                    v-if="successMessage !== null"
-                    class="text-sm font-medium text-success"
-                    role="status"
-                >
-                    {{ successMessage }}
-                </p>
-
-                <p
-                    v-if="lastUpdatedText !== null"
-                    class="text-sm text-muted-foreground tabular-nums"
-                >
-                    {{ lastUpdatedText }}
-                </p>
-
-                <div class="flex items-center gap-4">
-                    <Button
-                        type="submit"
-                        class="min-h-11"
-                        :disabled="isBusy"
-                        data-test="save-system-settings-button"
-                    >
-                        {{ isSaving ? 'Menyimpan...' : 'Simpan Pengaturan' }}
-                    </Button>
-                </div>
-            </form>
         </template>
     </div>
 </template>

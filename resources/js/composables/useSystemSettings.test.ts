@@ -86,6 +86,7 @@ describe('useSystemSettings', () => {
         expect(composable.pageError.value).toBe(
             'Pengaturan sistem gagal dimuat.',
         );
+        expect(composable.pageErrorRequestId.value).toBe('settings-test');
     });
 
     it('saves and applies the returned settings', async () => {

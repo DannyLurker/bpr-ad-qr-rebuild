@@ -1291,6 +1291,166 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/lobby-device-sessions:
+        get:
+            operationId: listLobbyDeviceSessions
+            summary: List active kiosk sessions with client IPs and paginated ended history for staff
+            tags:
+                - Lobby Device Sessions
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - name: page
+                  in: query
+                  required: false
+                  description: Page of ended session history, 15 rows per page.
+                  schema:
+                      type: integer
+                      minimum: 1
+                      default: 1
+            responses:
+                '200':
+                    description: Active sessions ordered by start time descending and ended sessions paginated by end time descending; pagination describes recent_sessions in meta
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LobbyDeviceSessionsData'
+                            example:
+                                success: true
+                                message: Sesi kios berhasil dimuat.
+                                data:
+                                    active_sessions:
+                                        - id: 2
+                                          lobby_device_id: 1
+                                          device_code: LOBBY-01
+                                          device_name: Kios Lobi Utama
+                                          location: Lobi Utama
+                                          account_email: lobby-01@bprad.local
+                                          ip_address: 192.168.1.50
+                                          user_agent: Mozilla/5.0
+                                          started_at: '2026-12-16T10:00:00+07:00'
+                                          last_activity_at: '2026-12-16T10:14:00+07:00'
+                                          ended_at: null
+                                          termination_reason: null
+                                          termination_reason_label: null
+                                          terminated_by_name: null
+                                    recent_sessions:
+                                        - id: 1
+                                          lobby_device_id: 1
+                                          device_code: LOBBY-01
+                                          device_name: Kios Lobi Utama
+                                          location: Lobi Utama
+                                          account_email: lobby-01@bprad.local
+                                          ip_address: 192.168.1.50
+                                          user_agent: Mozilla/5.0
+                                          started_at: '2026-12-16T08:00:00+07:00'
+                                          last_activity_at: '2026-12-16T09:00:00+07:00'
+                                          ended_at: '2026-12-16T09:00:00+07:00'
+                                          termination_reason: expired
+                                          termination_reason_label: Sesi Kedaluwarsa
+                                          terminated_by_name: null
+                                meta:
+                                    pagination:
+                                        current_page: 1
+                                        per_page: 15
+                                        total: 1
+                                        last_page: 1
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/lobby-device-sessions/{lobbyDeviceSession}/terminate:
+        post:
+            operationId: terminateLobbyDeviceSession
+            summary: Remotely end an active kiosk session and revoke its Laravel session
+            tags:
+                - Lobby Device Sessions
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - name: lobbyDeviceSession
+                  in: path
+                  required: true
+                  description: Lobby device session primary key.
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                '200':
+                    description: Session ended as remote_admin, device unlocked, staff action audited, and Laravel session destroyed
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LobbyDeviceSessionData'
+                            example:
+                                success: true
+                                message: Sesi kios berhasil diakhiri.
+                                data:
+                                    id: 2
+                                    lobby_device_id: 1
+                                    device_code: LOBBY-01
+                                    device_name: Kios Lobi Utama
+                                    location: Lobi Utama
+                                    account_email: lobby-01@bprad.local
+                                    ip_address: 192.168.1.50
+                                    user_agent: Mozilla/5.0
+                                    started_at: '2026-12-16T10:00:00+07:00'
+                                    last_activity_at: '2026-12-16T10:14:00+07:00'
+                                    ended_at: '2026-12-16T10:15:00+07:00'
+                                    termination_reason: remote_admin
+                                    termination_reason_label: Dihentikan Admin
+                                    terminated_by_name: Admin Cabang
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '409':
+                    $ref: '#/components/responses/SessionAlreadyEndedError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
 components:
     securitySchemes:
         sessionCookie:
@@ -2779,3 +2939,102 @@ components:
                     description: IPv4 or IPv6 address; blank is normalized to null.
                 is_active:
                     type: boolean
+        TerminationReason:
+            type: string
+            description: Why a lobby device session ended.
+            enum:
+                - remote_admin
+                - kiosk_exit_modal
+                - expired
+                - system
+        LobbyDeviceSessionData:
+            type: object
+            additionalProperties: false
+            required:
+                - id
+                - lobby_device_id
+                - device_code
+                - device_name
+                - location
+                - account_email
+                - ip_address
+                - user_agent
+                - started_at
+                - last_activity_at
+                - ended_at
+                - termination_reason
+                - termination_reason_label
+                - terminated_by_name
+            properties:
+                id:
+                    type: integer
+                    minimum: 1
+                lobby_device_id:
+                    type: integer
+                    minimum: 1
+                device_code:
+                    type:
+                        - string
+                        - 'null'
+                device_name:
+                    type:
+                        - string
+                        - 'null'
+                location:
+                    type:
+                        - string
+                        - 'null'
+                account_email:
+                    type:
+                        - string
+                        - 'null'
+                    format: email
+                ip_address:
+                    type: string
+                    description: Proxy resolved client IP recorded when the kiosk logged in.
+                user_agent:
+                    type:
+                        - string
+                        - 'null'
+                started_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                last_activity_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                ended_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                termination_reason:
+                    oneOf:
+                        - $ref: '#/components/schemas/TerminationReason'
+                        - type: 'null'
+                termination_reason_label:
+                    type:
+                        - string
+                        - 'null'
+                terminated_by_name:
+                    type:
+                        - string
+                        - 'null'
+        LobbyDeviceSessionsData:
+            type: object
+            additionalProperties: false
+            required:
+                - active_sessions
+                - recent_sessions
+            properties:
+                active_sessions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/LobbyDeviceSessionData'
+                recent_sessions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/LobbyDeviceSessionData'

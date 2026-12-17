@@ -394,6 +394,40 @@ export interface paths {
         patch: operations["updateLobbyDevice"];
         trace?: never;
     };
+    "/bff/lobby-device-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active kiosk sessions with client IPs and paginated ended history for staff */
+        get: operations["listLobbyDeviceSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/lobby-device-sessions/{lobbyDeviceSession}/terminate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remotely end an active kiosk session and revoke its Laravel session */
+        post: operations["terminateLobbyDeviceSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -870,6 +904,36 @@ export interface components {
              */
             printer_ip?: string | null;
             is_active: boolean;
+        };
+        /**
+         * @description Why a lobby device session ended.
+         * @enum {string}
+         */
+        TerminationReason: "remote_admin" | "kiosk_exit_modal" | "expired" | "system";
+        LobbyDeviceSessionData: {
+            id: number;
+            lobby_device_id: number;
+            device_code: string | null;
+            device_name: string | null;
+            location: string | null;
+            /** Format: email */
+            account_email: string | null;
+            /** @description Proxy resolved client IP recorded when the kiosk logged in. */
+            ip_address: string;
+            user_agent: string | null;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            last_activity_at: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+            termination_reason: components["schemas"]["TerminationReason"] | null;
+            termination_reason_label: string | null;
+            terminated_by_name: string | null;
+        };
+        LobbyDeviceSessionsData: {
+            active_sessions: components["schemas"]["LobbyDeviceSessionData"][];
+            recent_sessions: components["schemas"]["LobbyDeviceSessionData"][];
         };
     };
     responses: {
@@ -2442,6 +2506,157 @@ export interface operations {
             404: components["responses"]["NotFoundError"];
             405: components["responses"]["MethodNotAllowedError"];
             422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    listLobbyDeviceSessions: {
+        parameters: {
+            query?: {
+                /** @description Page of ended session history, 15 rows per page. */
+                page?: number;
+            };
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active sessions ordered by start time descending and ended sessions paginated by end time descending; pagination describes recent_sessions in meta */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Sesi kios berhasil dimuat.",
+                     *       "data": {
+                     *         "active_sessions": [
+                     *           {
+                     *             "id": 2,
+                     *             "lobby_device_id": 1,
+                     *             "device_code": "LOBBY-01",
+                     *             "device_name": "Kios Lobi Utama",
+                     *             "location": "Lobi Utama",
+                     *             "account_email": "lobby-01@bprad.local",
+                     *             "ip_address": "192.168.1.50",
+                     *             "user_agent": "Mozilla/5.0",
+                     *             "started_at": "2026-12-16T10:00:00+07:00",
+                     *             "last_activity_at": "2026-12-16T10:14:00+07:00",
+                     *             "ended_at": null,
+                     *             "termination_reason": null,
+                     *             "termination_reason_label": null,
+                     *             "terminated_by_name": null
+                     *           }
+                     *         ],
+                     *         "recent_sessions": [
+                     *           {
+                     *             "id": 1,
+                     *             "lobby_device_id": 1,
+                     *             "device_code": "LOBBY-01",
+                     *             "device_name": "Kios Lobi Utama",
+                     *             "location": "Lobi Utama",
+                     *             "account_email": "lobby-01@bprad.local",
+                     *             "ip_address": "192.168.1.50",
+                     *             "user_agent": "Mozilla/5.0",
+                     *             "started_at": "2026-12-16T08:00:00+07:00",
+                     *             "last_activity_at": "2026-12-16T09:00:00+07:00",
+                     *             "ended_at": "2026-12-16T09:00:00+07:00",
+                     *             "termination_reason": "expired",
+                     *             "termination_reason_label": "Sesi Kedaluwarsa",
+                     *             "terminated_by_name": null
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "pagination": {
+                     *           "current_page": 1,
+                     *           "per_page": 15,
+                     *           "total": 1,
+                     *           "last_page": 1
+                     *         },
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["LobbyDeviceSessionsData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    terminateLobbyDeviceSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Lobby device session primary key. */
+                lobbyDeviceSession: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session ended as remote_admin, device unlocked, staff action audited, and Laravel session destroyed */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Sesi kios berhasil diakhiri.",
+                     *       "data": {
+                     *         "id": 2,
+                     *         "lobby_device_id": 1,
+                     *         "device_code": "LOBBY-01",
+                     *         "device_name": "Kios Lobi Utama",
+                     *         "location": "Lobi Utama",
+                     *         "account_email": "lobby-01@bprad.local",
+                     *         "ip_address": "192.168.1.50",
+                     *         "user_agent": "Mozilla/5.0",
+                     *         "started_at": "2026-12-16T10:00:00+07:00",
+                     *         "last_activity_at": "2026-12-16T10:14:00+07:00",
+                     *         "ended_at": "2026-12-16T10:15:00+07:00",
+                     *         "termination_reason": "remote_admin",
+                     *         "termination_reason_label": "Dihentikan Admin",
+                     *         "terminated_by_name": "Admin Cabang"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["LobbyDeviceSessionData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            409: components["responses"]["SessionAlreadyEndedError"];
             429: components["responses"]["RateLimitedError"];
             500: components["responses"]["InternalServerError"];
         };

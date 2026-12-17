@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import InputError from '@/components/InputError.vue';
 
 export interface LobbyDeviceFormValues {
@@ -39,13 +40,16 @@ const emit = defineEmits<{
 }>();
 
 const isCreate = props.mode === 'create';
+
+const labelClass =
+    'font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase';
 </script>
 
 <template>
     <Dialog :open="open" @update:open="emit('update:open', $event)">
         <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
-                <DialogTitle>
+                <DialogTitle class="text-lg font-bold text-foreground">
                     {{
                         isCreate
                             ? 'Tambah Perangkat Kios'
@@ -78,7 +82,9 @@ const isCreate = props.mode === 'create';
 
             <form class="space-y-5" @submit.prevent="emit('submit')">
                 <div class="grid gap-2">
-                    <Label for="device_code">Kode perangkat</Label>
+                    <Label for="device_code" :class="labelClass"
+                        >Kode perangkat</Label
+                    >
                     <Input
                         id="device_code"
                         v-model="form.device_code"
@@ -107,7 +113,9 @@ const isCreate = props.mode === 'create';
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="device_name">Nama perangkat</Label>
+                    <Label for="device_name" :class="labelClass"
+                        >Nama perangkat</Label
+                    >
                     <Input
                         id="device_name"
                         v-model="form.device_name"
@@ -128,7 +136,9 @@ const isCreate = props.mode === 'create';
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="location">Lokasi (opsional)</Label>
+                    <Label for="location" :class="labelClass"
+                        >Lokasi (opsional)</Label
+                    >
                     <Input
                         id="location"
                         v-model="form.location"
@@ -146,7 +156,9 @@ const isCreate = props.mode === 'create';
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="printer_ip">IP printer (opsional)</Label>
+                    <Label for="printer_ip" :class="labelClass"
+                        >IP printer (opsional)</Label
+                    >
                     <Input
                         id="printer_ip"
                         v-model="form.printer_ip"
@@ -172,7 +184,9 @@ const isCreate = props.mode === 'create';
                 </div>
 
                 <div v-if="isCreate" class="grid gap-2">
-                    <Label for="email">Email akun kios</Label>
+                    <Label for="email" :class="labelClass"
+                        >Email akun kios</Label
+                    >
                     <Input
                         id="email"
                         v-model="form.email"
@@ -191,7 +205,9 @@ const isCreate = props.mode === 'create';
                 </div>
 
                 <div v-if="isCreate" class="grid gap-2">
-                    <Label for="password">Kata sandi sementara</Label>
+                    <Label for="password" :class="labelClass"
+                        >Kata sandi sementara</Label
+                    >
                     <Input
                         id="password"
                         v-model="form.password"
@@ -244,6 +260,7 @@ const isCreate = props.mode === 'create';
                         :disabled="isSubmitting"
                         :aria-busy="isSubmitting"
                     >
+                        <Spinner v-if="isSubmitting" aria-hidden="true" />
                         {{
                             isSubmitting
                                 ? 'Menyimpan...'

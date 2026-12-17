@@ -50,6 +50,7 @@ export function useSystemSettings() {
         {},
     );
     const pageError = ref<string | null>(null);
+    const pageErrorRequestId = ref<string | null>(null);
     const successMessage = ref<string | null>(null);
     const isLoading = ref(false);
     const isSaving = ref(false);
@@ -72,6 +73,7 @@ export function useSystemSettings() {
         }
 
         pageError.value = null;
+        pageErrorRequestId.value = null;
         successMessage.value = null;
         isLoading.value = true;
 
@@ -82,6 +84,7 @@ export function useSystemSettings() {
 
             if (!result.ok) {
                 pageError.value = result.message;
+                pageErrorRequestId.value = result.meta?.request_id ?? null;
 
                 return;
             }
@@ -98,6 +101,7 @@ export function useSystemSettings() {
         }
 
         pageError.value = null;
+        pageErrorRequestId.value = null;
         successMessage.value = null;
 
         for (const field of SYSTEM_SETTING_FIELDS) {
@@ -125,6 +129,7 @@ export function useSystemSettings() {
 
                 if (Object.keys(errors).length === 0) {
                     pageError.value = result.message;
+                    pageErrorRequestId.value = result.meta?.request_id ?? null;
                 }
 
                 return;
@@ -143,6 +148,7 @@ export function useSystemSettings() {
         form,
         fieldErrors,
         pageError,
+        pageErrorRequestId,
         successMessage,
         isLoading,
         isSaving,

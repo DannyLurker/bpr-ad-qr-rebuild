@@ -63,11 +63,11 @@ const {
     <main class="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <header class="space-y-2">
             <p
-                class="font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase"
+                class="font-label text-xs font-bold tracking-[0.15em] text-brand-red uppercase"
             >
                 LAYANAN NASABAH
             </p>
-            <h1 class="text-3xl font-bold tracking-tight text-brand-red">
+            <h1 class="text-3xl font-bold tracking-tight text-black">
                 Saldo & PIN
             </h1>
             <p class="max-w-2xl text-base text-muted-foreground">

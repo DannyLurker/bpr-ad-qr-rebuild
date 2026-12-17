@@ -1,6 +1,6 @@
 # Verify: Settings and Lobby Device Session Control · spec 0014 · updated 2026-12-17
 
-_Steps derived from spec 0014 acceptance criteria. `/check verify` runs these; `/test` can later lock the durable ones. Slice 1 (system settings) and slice 2 (lobby devices) steps below; slice 3 appends its steps._
+_Steps derived from spec 0014 acceptance criteria. `/check verify` runs these; `/test` can later lock the durable ones. Slice 1 (system settings), slice 2 (lobby devices), and slice 3 (kiosk sessions) steps below._
 
 ## UI / manual
 
@@ -43,3 +43,23 @@ _Steps derived from spec 0014 acceptance criteria. `/check verify` runs these; `
 ### Slice 2 coverage
 
 - AC-1 covered by the page access manual step and LobbyDevicesBffTest page cases · AC-3 covered by the create, quota, and validation manual steps and service cases · AC-4 covered by the edit, deactivate, and delete manual steps and lifecycle cases · AC-7 covered by envelope, role, quota, validation, and rollback cases · AC-8 covered by the manual steps and the useLobbyDevices Vitest cases · AC-9 covered by the command steps.
+
+## Slice 3: kiosk sessions
+
+### UI / manual
+
+- [ ] Sign in as Admin and open `Sesi Kios` from the sidebar, then press `Muat Ulang` → active sessions list device code and name, location, client IP address, user agent summary, start time, and last activity time → AC-1, AC-5, AC-8
+- [ ] Scroll to recent ended sessions → end time, reason label, and terminating staff name show per row, and the page controls move through history at 15 rows per page → AC-5
+- [ ] Terminate an active session from the confirmation modal (device name and active IP shown, no password prompt) → success message appears, the session leaves the active table and appears in history as `Dihentikan Admin`, and the kiosk terminal returns to the login screen → AC-6, AC-8
+- [ ] Terminate the same session again through the API → `409 SESSION_ALREADY_ENDED` with no state change → AC-6, AC-7
+- [ ] Sign in as a lobby device → `403` on `/kiosk-sessions` and on both `/bff/lobby-device-sessions*` routes; as guest → `/login`; as `must_change_password` staff → `/password/force-change` → AC-1, AC-7
+
+### Commands
+
+- [ ] `php artisan test --compact tests/Feature/LobbyDeviceSessionsBffTest.php` → all tests pass → AC-5, AC-6, AC-7
+- [ ] `pnpm test resources/js/composables/useLobbyDeviceSessions.test.ts` → all tests pass → AC-8
+- [ ] `pnpm run api:check && pnpm run build && composer ci:check` → all gates pass → AC-9
+
+### Slice 3 coverage
+
+- AC-1 covered by the page access manual step and LobbyDeviceSessionsBffTest page cases · AC-5 covered by the list and pagination manual steps and service cases · AC-6 covered by the terminate, repeat terminate, and rollback cases · AC-7 covered by envelope, role, validation, and rollback cases · AC-8 covered by the manual steps and the useLobbyDeviceSessions Vitest cases · AC-9 covered by the command steps.

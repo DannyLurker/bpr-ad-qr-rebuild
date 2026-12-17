@@ -97,6 +97,21 @@ describe('useLobbyDevices', () => {
         expect(composable.pageError.value).toBeNull();
     });
 
+    it('shows a page error with request id when loading fails', async () => {
+        mockedApiRequest.mockResolvedValueOnce(
+            failureResult('INTERNAL_ERROR', 'Terjadi kesalahan pada sistem.'),
+        );
+        const composable = useLobbyDevices();
+
+        await composable.load();
+
+        expect(composable.pageError.value).toBe(
+            'Terjadi kesalahan pada sistem.',
+        );
+        expect(composable.pageErrorRequestId.value).toBe('devices-test');
+        expect(composable.devices.value).toHaveLength(0);
+    });
+
     it('creates a device, closes the dialog, and reloads the list', async () => {
         mockedApiRequest
             .mockResolvedValueOnce(successResult(listData()))

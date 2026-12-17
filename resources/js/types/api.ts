@@ -130,6 +130,11 @@ export type StoreLobbyDeviceRequest =
     components['schemas']['StoreLobbyDeviceRequest'];
 export type UpdateLobbyDeviceRequest =
     components['schemas']['UpdateLobbyDeviceRequest'];
+export type TerminationReason = components['schemas']['TerminationReason'];
+export type LobbyDeviceSessionData =
+    components['schemas']['LobbyDeviceSessionData'];
+export type LobbyDeviceSessionsData =
+    components['schemas']['LobbyDeviceSessionsData'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

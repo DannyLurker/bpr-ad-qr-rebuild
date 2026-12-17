@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { onMounted } from 'vue';
+import { Activity, MonitorSmartphone, Pencil, Plus, Trash2 } from '@lucide/vue';
+import { computed, onMounted } from 'vue';
+import AlertError from '@/components/AlertError.vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardAction,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { useLobbyDevices } from '@/composables/useLobbyDevices';
 import { formatDateId, formatTimeWib } from '@/lib/formatters';
 import { index } from '@/routes/lobby-devices';
@@ -27,6 +37,7 @@ const {
     maxLobbyDevices,
     isLoading,
     pageError,
+    pageErrorRequestId,
     successMessage,
     pendingAction,
     mutationError,
@@ -50,6 +61,10 @@ const {
     confirmDelete,
 } = useLobbyDevices();
 
+const pageErrors = computed(() =>
+    pageError.value !== null ? [pageError.value] : [],
+);
+
 function lastSeenText(device: {
     last_ip_address: string | null;
     last_seen_at: string | null;
@@ -64,6 +79,10 @@ function lastSeenText(device: {
     return `${ipText}${formatDateId(device.last_seen_at)}, ${formatTimeWib(device.last_seen_at)}`;
 }
 
+const thClass =
+    'px-4 py-3 font-label text-xs font-bold tracking-[0.15em] text-white uppercase';
+const tdClass = 'px-4 py-3';
+
 onMounted(() => {
     void load();
 });
@@ -74,7 +93,7 @@ onMounted(() => {
 
     <h1 class="sr-only">Perangkat Kios</h1>
 
-    <div class="flex flex-col space-y-6">
+    <div class="flex flex-col gap-6">
         <Heading
             variant="small"
             title="Perangkat Kios"
@@ -82,12 +101,6 @@ onMounted(() => {
         />
 
         <div class="flex flex-wrap items-center gap-3">
-            <Badge variant="secondary" class="tabular-nums">
-                {{ currentDeviceCount }} dari {{ maxLobbyDevices }} perangkat
-            </Badge>
-            <Badge v-if="isAtCapacity" variant="destructive">
-                Batas tercapai
-            </Badge>
             <Button
                 type="button"
                 class="min-h-11"
@@ -95,158 +108,218 @@ onMounted(() => {
                 data-test="create-lobby-device-button"
                 @click="openCreateDialog"
             >
+                <Plus aria-hidden="true" />
                 Tambah Perangkat
             </Button>
+            <p v-if="isAtCapacity" class="text-sm text-warning" role="note">
+                Batas jumlah perangkat telah tercapai. Perangkat baru tidak
+                dapat ditambahkan sampai jumlahnya turun di bawah batas.
+            </p>
         </div>
-        <p v-if="isAtCapacity" class="-mt-3 text-sm text-warning" role="note">
-            Batas jumlah perangkat telah tercapai. Perangkat baru tidak dapat
-            ditambahkan sampai jumlahnya turun di bawah batas.
-        </p>
 
         <p
             v-if="successMessage !== null"
-            class="text-sm font-medium text-success"
+            class="rounded-lg border border-[rgba(21,128,61,0.25)] bg-[rgba(21,128,61,0.08)] p-3 text-sm font-medium text-success"
             role="status"
         >
             {{ successMessage }}
         </p>
 
-        <p
+        <Card
             v-if="isLoading && devices.length === 0"
-            class="text-sm text-muted-foreground"
-            role="status"
+            class="border-border bg-card"
         >
-            Memuat perangkat kios...
-        </p>
+            <CardContent>
+                <p class="py-6 text-sm text-muted-foreground" role="status">
+                    Memuat perangkat kios...
+                </p>
+            </CardContent>
+        </Card>
 
-        <div
-            v-else-if="pageError !== null && devices.length === 0"
-            class="rounded-lg border border-[rgba(185,28,28,0.25)] bg-[rgba(185,28,28,0.08)] p-4"
-            role="alert"
-        >
-            <p class="text-sm font-medium text-danger">{{ pageError }}</p>
-            <Button
-                type="button"
-                variant="outline"
-                class="mt-3 min-h-11"
-                :disabled="isBusy"
-                @click="load"
-            >
-                Coba Lagi
-            </Button>
-        </div>
+        <template v-else-if="pageError !== null && devices.length === 0">
+            <AlertError :errors="pageErrors" :request-id="pageErrorRequestId" />
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="min-h-11"
+                    :disabled="isBusy"
+                    @click="load"
+                >
+                    Coba Lagi
+                </Button>
+            </div>
+        </template>
 
         <template v-else>
-            <p
+            <AlertError
                 v-if="pageError !== null"
-                class="rounded-lg border border-[rgba(185,28,28,0.25)] bg-[rgba(185,28,28,0.08)] p-4 text-sm font-medium text-danger"
-                role="alert"
-            >
-                {{ pageError }}
-            </p>
+                :errors="pageErrors"
+                :request-id="pageErrorRequestId"
+            />
 
-            <p
-                v-if="devices.length === 0"
-                class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground"
-            >
-                Belum ada perangkat kios terdaftar. Tambahkan perangkat pertama
-                untuk mulai menghubungkan terminal kios.
-            </p>
+            <Card class="border-border bg-card">
+                <CardHeader>
+                    <CardTitle class="text-lg">Daftar perangkat</CardTitle>
+                    <CardDescription>
+                        Semua perangkat kios terdaftar beserta akun login
+                        kiosnya.
+                    </CardDescription>
+                    <CardAction>
+                        <Badge
+                            v-if="isAtCapacity"
+                            variant="outline"
+                            class="border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] text-warning tabular-nums"
+                        >
+                            {{ currentDeviceCount }} dari {{ maxLobbyDevices }}
+                            perangkat · Batas tercapai
+                        </Badge>
+                        <Badge v-else variant="secondary" class="tabular-nums">
+                            {{ currentDeviceCount }} dari {{ maxLobbyDevices }}
+                            perangkat
+                        </Badge>
+                    </CardAction>
+                </CardHeader>
 
-            <div v-else class="overflow-x-auto rounded-lg border">
-                <table class="w-full min-w-160 text-left text-sm">
-                    <thead>
-                        <tr
-                            class="border-b bg-muted/50 text-xs tracking-wide text-muted-foreground uppercase"
-                        >
-                            <th class="px-4 py-3 font-semibold">Kode</th>
-                            <th class="px-4 py-3 font-semibold">Nama</th>
-                            <th class="px-4 py-3 font-semibold">Lokasi</th>
-                            <th class="px-4 py-3 font-semibold">IP printer</th>
-                            <th class="px-4 py-3 font-semibold">Email akun</th>
-                            <th class="px-4 py-3 font-semibold">Status</th>
-                            <th class="px-4 py-3 font-semibold">
-                                Terakhir terlihat
-                            </th>
-                            <th class="px-4 py-3 font-semibold">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr
-                            v-for="device in devices"
-                            :key="device.id"
-                            class="border-b last:border-b-0"
-                        >
-                            <td
-                                class="px-4 py-3 font-mono font-semibold tabular-nums"
-                            >
-                                {{ device.device_code }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <span class="font-medium">{{
-                                    device.device_name
-                                }}</span>
-                                <span
-                                    v-if="device.has_active_session"
-                                    class="mt-1 block"
+                <CardContent>
+                    <div
+                        v-if="devices.length === 0"
+                        class="flex flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center"
+                    >
+                        <MonitorSmartphone
+                            class="size-10 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        <p class="max-w-xs text-sm text-muted-foreground">
+                            Belum ada perangkat kios terdaftar. Tambahkan
+                            perangkat pertama untuk mulai menghubungkan terminal
+                            kios.
+                        </p>
+                    </div>
+
+                    <div v-else class="overflow-x-auto">
+                        <table class="w-full min-w-160 text-left text-sm">
+                            <thead>
+                                <tr class="bg-brand-red">
+                                    <th :class="thClass">Kode</th>
+                                    <th :class="thClass">Nama</th>
+                                    <th :class="thClass">Lokasi</th>
+                                    <th :class="thClass">IP printer</th>
+                                    <th :class="thClass">Email akun</th>
+                                    <th :class="thClass">Status</th>
+                                    <th :class="thClass">Terakhir terlihat</th>
+                                    <th :class="thClass">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr
+                                    v-for="device in devices"
+                                    :key="device.id"
+                                    class="border-b border-gray-200 last:border-b-0 even:bg-gray-50"
                                 >
-                                    <Badge variant="outline">
-                                        Sesi aktif
-                                    </Badge>
-                                </span>
-                            </td>
-                            <td class="px-4 py-3 text-muted-foreground">
-                                {{ device.location ?? '-' }}
-                            </td>
-                            <td class="px-4 py-3 tabular-nums">
-                                {{ device.printer_ip ?? '-' }}
-                            </td>
-                            <td class="px-4 py-3 tabular-nums">
-                                {{ device.user_email ?? '-' }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <Badge
-                                    :variant="
-                                        device.is_active
-                                            ? 'default'
-                                            : 'secondary'
-                                    "
-                                >
-                                    {{
-                                        device.is_active ? 'Aktif' : 'Nonaktif'
-                                    }}
-                                </Badge>
-                            </td>
-                            <td
-                                class="px-4 py-3 whitespace-nowrap tabular-nums"
-                            >
-                                {{ lastSeenText(device) }}
-                            </td>
-                            <td class="px-4 py-3">
-                                <div class="flex gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        class="min-h-11"
-                                        :disabled="isBusy"
-                                        @click="openEditDialog(device)"
+                                    <td
+                                        :class="[
+                                            tdClass,
+                                            'font-mono font-semibold tabular-nums',
+                                        ]"
                                     >
-                                        Ubah
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        class="min-h-11 text-danger"
-                                        :disabled="isBusy"
-                                        @click="openDeleteDialog(device)"
+                                        {{ device.device_code }}
+                                    </td>
+                                    <td :class="tdClass">
+                                        <span class="font-medium">{{
+                                            device.device_name
+                                        }}</span>
+                                        <span
+                                            v-if="device.has_active_session"
+                                            class="mt-1 block"
+                                        >
+                                            <Badge
+                                                variant="outline"
+                                                class="border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] text-warning"
+                                            >
+                                                Sesi aktif
+                                            </Badge>
+                                        </span>
+                                    </td>
+                                    <td
+                                        :class="[
+                                            tdClass,
+                                            'text-muted-foreground',
+                                        ]"
                                     >
-                                        Hapus
-                                    </Button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                                        {{ device.location ?? '-' }}
+                                    </td>
+                                    <td :class="[tdClass, 'tabular-nums']">
+                                        {{ device.printer_ip ?? '-' }}
+                                    </td>
+                                    <td :class="[tdClass, 'tabular-nums']">
+                                        {{ device.user_email ?? '-' }}
+                                    </td>
+                                    <td :class="tdClass">
+                                        <Badge
+                                            v-if="device.is_active"
+                                            variant="outline"
+                                            class="border-[rgba(21,128,61,0.2)] bg-[rgba(21,128,61,0.1)] text-success"
+                                        >
+                                            Aktif
+                                        </Badge>
+                                        <Badge v-else variant="secondary">
+                                            Nonaktif
+                                        </Badge>
+                                    </td>
+                                    <td
+                                        :class="[
+                                            tdClass,
+                                            'whitespace-nowrap tabular-nums',
+                                        ]"
+                                    >
+                                        {{ lastSeenText(device) }}
+                                    </td>
+                                    <td :class="tdClass">
+                                        <div class="flex gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                class="min-h-11"
+                                                :disabled="isBusy"
+                                                @click="openEditDialog(device)"
+                                            >
+                                                <Pencil aria-hidden="true" />
+                                                Ubah
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                class="min-h-11 text-danger"
+                                                :disabled="isBusy"
+                                                @click="
+                                                    openDeleteDialog(device)
+                                                "
+                                            >
+                                                <Trash2 aria-hidden="true" />
+                                                Hapus
+                                            </Button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <div
+                class="flex items-start gap-3 rounded-lg border-l-4 border-brand-orange bg-[rgba(249,250,251,0.4)] p-4"
+            >
+                <Activity
+                    class="mt-0.5 size-5 shrink-0 text-brand-red"
+                    aria-hidden="true"
+                />
+                <p class="text-sm text-muted-foreground">
+                    Pembuatan, perubahan, dan penghapusan perangkat dicatat di
+                    log aktivitas. Kode perangkat dan email yang terhapus tetap
+                    tersimpan untuk keperluan audit.
+                </p>
             </div>
         </template>
 

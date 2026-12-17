@@ -102,6 +102,7 @@ export function useLobbyDevices() {
     const maxLobbyDevices = ref(0);
     const isLoading = ref(false);
     const pageError = ref<string | null>(null);
+    const pageErrorRequestId = ref<string | null>(null);
     const successMessage = ref<string | null>(null);
     const pendingAction = ref<'create' | 'update' | 'delete' | null>(null);
     const mutationError = ref<string | null>(null);
@@ -139,6 +140,7 @@ export function useLobbyDevices() {
         }
 
         pageError.value = null;
+        pageErrorRequestId.value = null;
         isLoading.value = true;
 
         try {
@@ -148,6 +150,7 @@ export function useLobbyDevices() {
 
             if (!result.ok) {
                 pageError.value = result.message;
+                pageErrorRequestId.value = result.meta?.request_id ?? null;
 
                 return;
             }
@@ -318,6 +321,7 @@ export function useLobbyDevices() {
         maxLobbyDevices,
         isLoading,
         pageError,
+        pageErrorRequestId,
         successMessage,
         pendingAction,
         mutationError,

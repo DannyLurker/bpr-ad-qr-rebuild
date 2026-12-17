@@ -6,6 +6,7 @@ use App\Http\Controllers\Bff\DestroyLobbyDeviceController;
 use App\Http\Controllers\Bff\DownloadBulkQrPdfController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
 use App\Http\Controllers\Bff\IndexLobbyDevicesController;
+use App\Http\Controllers\Bff\IndexLobbyDeviceSessionsController;
 use App\Http\Controllers\Bff\KioskController;
 use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Bff\ShowCustomerPinController;
 use App\Http\Controllers\Bff\ShowSystemSettingsController;
 use App\Http\Controllers\Bff\StoreLobbyDeviceController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
+use App\Http\Controllers\Bff\TerminateLobbyDeviceSessionController;
 use App\Http\Controllers\Bff\UpdateLobbyDeviceController;
 use App\Http\Controllers\Bff\UpdateSystemSettingsController;
 use App\Http\Controllers\Bff\ValidateBulkQrController;
@@ -35,6 +37,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin
     Route::inertia('qr-generator', 'qr/QrGenerator')->name('qr-generator');
     Route::inertia('qr-generator/bulk', 'qr/BulkQrGenerator')->name('qr-generator.bulk');
     Route::inertia('customer-lookup', 'customers/BalancePinLookup')->name('customer-lookup');
+    Route::inertia('kiosk-sessions', 'kiosk-sessions/Index')->name('kiosk-sessions.index');
 });
 
 Route::middleware(['auth', 'active', 'lobby.lock'])->group(function (): void {
@@ -127,6 +130,14 @@ Route::prefix('bff')
         Route::delete('/lobby-devices/{lobbyDevice}', DestroyLobbyDeviceController::class)
             ->middleware('role:super_admin')
             ->name('lobby-devices.destroy');
+
+        Route::get('/lobby-device-sessions', IndexLobbyDeviceSessionsController::class)
+            ->middleware('role:super_admin,admin')
+            ->name('lobby-device-sessions.index');
+
+        Route::post('/lobby-device-sessions/{lobbyDeviceSession}/terminate', TerminateLobbyDeviceSessionController::class)
+            ->middleware('role:super_admin,admin')
+            ->name('lobby-device-sessions.terminate');
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')

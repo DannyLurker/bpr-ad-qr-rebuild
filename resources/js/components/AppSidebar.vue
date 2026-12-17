@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { LayoutGrid, QrCode, Settings, WalletCards } from '@lucide/vue';
+import {
+    LayoutGrid,
+    MonitorSmartphone,
+    QrCode,
+    Settings,
+    WalletCards,
+} from '@lucide/vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -14,6 +20,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { customerLookup, dashboard, qrGenerator } from '@/routes';
+import { index as kioskSessionsIndex } from '@/routes/kiosk-sessions';
 import { edit as editProfile } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
@@ -32,6 +39,11 @@ const mainNavItems: NavItem[] = [
         title: 'Saldo & PIN',
         href: customerLookup(),
         icon: WalletCards,
+    },
+    {
+        title: 'Sesi Kios',
+        href: kioskSessionsIndex(),
+        icon: MonitorSmartphone,
     },
     {
         title: 'Pengaturan',
