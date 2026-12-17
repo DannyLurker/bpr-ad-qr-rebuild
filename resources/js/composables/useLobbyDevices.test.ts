@@ -31,6 +31,7 @@ const mockedApiRequest = vi.mocked(apiRequest);
 function deviceData(overrides: Partial<LobbyDeviceData> = {}): LobbyDeviceData {
     return {
         id: 1,
+        user_id: 3,
         device_code: 'LOBBY-01',
         device_name: 'Kios Lobi Utama',
         location: 'Lobi Utama',

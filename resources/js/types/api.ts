@@ -135,6 +135,14 @@ export type LobbyDeviceSessionData =
     components['schemas']['LobbyDeviceSessionData'];
 export type LobbyDeviceSessionsData =
     components['schemas']['LobbyDeviceSessionsData'];
+export type UserListMeta = components['schemas']['UserListMeta'];
+export type UserRoleData = components['schemas']['UserRoleData'];
+export type UserSummaryData = components['schemas']['UserSummaryData'];
+export type UserDeletedData = components['schemas']['UserDeletedData'];
+export type StoreUserRequest = components['schemas']['StoreUserRequest'];
+export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
+export type ResetUserPasswordRequest =
+    components['schemas']['ResetUserPasswordRequest'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

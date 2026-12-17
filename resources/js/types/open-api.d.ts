@@ -349,6 +349,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List user accounts and their session status for Super Admin
+         * @description Returns non deleted accounts ordered newest first. Search matches name or email without case sensitivity. Database session status is loaded in one batch for the current page.
+         */
+        get: operations["listUsers"];
+        put?: never;
+        /** Create an Admin account and require a password change at next login */
+        post: operations["createUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/users/{user}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description User primary key. Soft deleted users resolve as not found. */
+                user: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft delete an Admin account and revoke its sessions */
+        delete: operations["deleteUser"];
+        options?: never;
+        head?: never;
+        /** Update an Admin account without changing its role */
+        patch: operations["updateUser"];
+        trace?: never;
+    };
+    "/bff/users/{user}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Admin or Lobby Device user primary key. Soft deleted users resolve as not found. */
+                user: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a temporary password and revoke the target account sessions */
+        post: operations["resetUserPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/lobby-devices": {
         parameters: {
             query?: never;
@@ -846,8 +914,81 @@ export interface components {
             pin_max_failed_attempts: number;
             pin_lockout_minutes: number;
         };
+        UserListMeta: components["schemas"]["ApiMeta"] & {
+            pagination: components["schemas"]["PaginationMeta"];
+            /** @constant */
+            super_admin_count: 1;
+        };
+        UserRoleData: {
+            /** @enum {string} */
+            code: "super_admin" | "admin" | "lobby_device";
+            /** @enum {string} */
+            label: "Super Admin" | "Admin" | "Perangkat Lobi";
+        };
+        UserSummaryData: {
+            id: number;
+            name: string;
+            /** Format: email */
+            email: string;
+            role: components["schemas"]["UserRoleData"];
+            is_active: boolean;
+            must_change_password: boolean;
+            has_active_session: boolean;
+            /** Format: ip */
+            last_login_ip: string | null;
+            /** Format: date-time */
+            last_login_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            created_by_name: string | null;
+            device_code: string | null;
+            device_name: string | null;
+        };
+        UserDeletedData: {
+            /** @constant */
+            deleted: true;
+        };
+        StoreUserRequest: {
+            /** @description Trimmed before validation. */
+            name: string;
+            /**
+             * Format: email
+             * @description Lowercased and trimmed before validation; globally unique including soft deleted users.
+             */
+            email: string;
+            /**
+             * Format: password
+             * @description Temporary password validated with Password defaults; never returned or logged.
+             */
+            password: string;
+            /** @default true */
+            is_active: boolean;
+            /**
+             * @description The only assignable role. Super Admin and Lobby Device assignment is rejected.
+             * @enum {string}
+             */
+            role?: "admin";
+        };
+        UpdateUserRequest: {
+            /** @description Trimmed before validation. */
+            name: string;
+            /**
+             * Format: email
+             * @description Lowercased and trimmed before validation; globally unique including soft deleted users.
+             */
+            email: string;
+            is_active: boolean;
+        };
+        ResetUserPasswordRequest: {
+            /**
+             * Format: password
+             * @description Temporary password validated with Password defaults; never returned or logged.
+             */
+            password: string;
+        };
         LobbyDeviceData: {
             id: number;
+            user_id: number;
             device_code: string;
             device_name: string;
             location: string | null;
@@ -2260,6 +2401,234 @@ export interface operations {
             500: components["responses"]["InternalServerError"];
         };
     };
+    listUsers: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description Trimmed case insensitive search across user name and email. */
+                search?: string;
+                role?: "super_admin" | "admin" | "lobby_device";
+                is_active?: boolean;
+            };
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated non deleted user summaries and the current Super Admin count */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Pengguna berhasil dimuat.",
+                     *       "data": [
+                     *         {
+                     *           "id": 1,
+                     *           "name": "Super Admin",
+                     *           "email": "superadmin@bprad.local",
+                     *           "role": {
+                     *             "code": "super_admin",
+                     *             "label": "Super Admin"
+                     *           },
+                     *           "is_active": true,
+                     *           "must_change_password": false,
+                     *           "has_active_session": true,
+                     *           "last_login_ip": "192.168.1.20",
+                     *           "last_login_at": "2026-12-16T10:15:00+07:00",
+                     *           "created_at": "2026-12-01T08:00:00+07:00",
+                     *           "created_by_name": null,
+                     *           "device_code": null,
+                     *           "device_name": null
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "pagination": {
+                     *           "current_page": 1,
+                     *           "per_page": 15,
+                     *           "total": 1,
+                     *           "last_page": 1
+                     *         },
+                     *         "super_admin_count": 1,
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["UserSummaryData"][];
+                        meta: components["schemas"]["UserListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    createUser: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Admin account created and audited in one transaction */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["UserSummaryData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    deleteUser: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description User primary key. Soft deleted users resolve as not found. */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Admin account soft deleted and audited in one transaction */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["UserDeletedData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            409: components["responses"]["ConflictError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    updateUser: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description User primary key. Soft deleted users resolve as not found. */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Admin account updated and audited in one transaction */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["UserSummaryData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            409: components["responses"]["ConflictError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Admin or Lobby Device user primary key. Soft deleted users resolve as not found. */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetUserPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Temporary password set, sessions revoked, and reset audited in one transaction */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["UserSummaryData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
     listLobbyDevices: {
         parameters: {
             query?: never;
@@ -2290,6 +2659,7 @@ export interface operations {
                      *         "devices": [
                      *           {
                      *             "id": 1,
+                     *             "user_id": 3,
                      *             "device_code": "LOBBY-01",
                      *             "device_name": "Kios Lobi Utama",
                      *             "location": "Lobi Utama",
@@ -2361,6 +2731,7 @@ export interface operations {
                      *       "message": "Perangkat kios berhasil dibuat.",
                      *       "data": {
                      *         "id": 1,
+                     *         "user_id": 3,
                      *         "device_code": "LOBBY-01",
                      *         "device_name": "Kios Lobi Utama",
                      *         "location": "Lobi Utama",
@@ -2480,6 +2851,7 @@ export interface operations {
                      *       "message": "Perangkat kios berhasil diperbarui.",
                      *       "data": {
                      *         "id": 1,
+                     *         "user_id": 3,
                      *         "device_code": "LOBBY-01",
                      *         "device_name": "Kios Lobi Utama Baru",
                      *         "location": "Lobi Utama",

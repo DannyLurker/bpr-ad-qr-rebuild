@@ -1036,6 +1036,283 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/users:
+        get:
+            operationId: listUsers
+            summary: List user accounts and their session status for Super Admin
+            description: Returns non deleted accounts ordered newest first. Search matches name or email without case sensitivity. Database session status is loaded in one batch for the current page.
+            tags:
+                - Users
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - name: page
+                  in: query
+                  required: false
+                  schema:
+                      type: integer
+                      minimum: 1
+                      default: 1
+                - name: search
+                  in: query
+                  required: false
+                  description: Trimmed case insensitive search across user name and email.
+                  schema:
+                      type: string
+                      maxLength: 255
+                - name: role
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      enum: [super_admin, admin, lobby_device]
+                - name: is_active
+                  in: query
+                  required: false
+                  schema:
+                      type: boolean
+            responses:
+                '200':
+                    description: Paginated non deleted user summaries and the current Super Admin count
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data, meta]
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/UserSummaryData'
+                                          meta:
+                                              $ref: '#/components/schemas/UserListMeta'
+                            example:
+                                success: true
+                                message: Pengguna berhasil dimuat.
+                                data:
+                                    - id: 1
+                                      name: Super Admin
+                                      email: superadmin@bprad.local
+                                      role: { code: super_admin, label: Super Admin }
+                                      is_active: true
+                                      must_change_password: false
+                                      has_active_session: true
+                                      last_login_ip: 192.168.1.20
+                                      last_login_at: '2026-12-16T10:15:00+07:00'
+                                      created_at: '2026-12-01T08:00:00+07:00'
+                                      created_by_name: null
+                                      device_code: null
+                                      device_name: null
+                                meta:
+                                    pagination: { current_page: 1, per_page: 15, total: 1, last_page: 1 }
+                                    super_admin_count: 1
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+        post:
+            operationId: createUser
+            summary: Create an Admin account and require a password change at next login
+            tags:
+                - Users
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/StoreUserRequest'
+            responses:
+                '201':
+                    description: Admin account created and audited in one transaction
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data]
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/UserSummaryData'
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/users/{user}:
+        parameters:
+            - $ref: '#/components/parameters/XRequestIdHeader'
+            - name: user
+              in: path
+              required: true
+              description: User primary key. Soft deleted users resolve as not found.
+              schema:
+                  type: integer
+                  minimum: 1
+        patch:
+            operationId: updateUser
+            summary: Update an Admin account without changing its role
+            tags:
+                - Users
+            security:
+                - sessionCookie: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateUserRequest'
+            responses:
+                '200':
+                    description: Admin account updated and audited in one transaction
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data]
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/UserSummaryData'
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '409':
+                    $ref: '#/components/responses/ConflictError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+        delete:
+            operationId: deleteUser
+            summary: Soft delete an Admin account and revoke its sessions
+            tags:
+                - Users
+            security:
+                - sessionCookie: []
+            responses:
+                '200':
+                    description: Admin account soft deleted and audited in one transaction
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data]
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/UserDeletedData'
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '409':
+                    $ref: '#/components/responses/ConflictError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/users/{user}/reset-password:
+        parameters:
+            - $ref: '#/components/parameters/XRequestIdHeader'
+            - name: user
+              in: path
+              required: true
+              description: Admin or Lobby Device user primary key. Soft deleted users resolve as not found.
+              schema:
+                  type: integer
+                  minimum: 1
+        post:
+            operationId: resetUserPassword
+            summary: Set a temporary password and revoke the target account sessions
+            tags:
+                - Users
+            security:
+                - sessionCookie: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ResetUserPasswordRequest'
+            responses:
+                '200':
+                    description: Temporary password set, sessions revoked, and reset audited in one transaction
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data]
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/UserSummaryData'
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /bff/lobby-devices:
         get:
             operationId: listLobbyDevices
@@ -1073,6 +1350,7 @@ paths:
                                     max_lobby_devices: 10
                                     devices:
                                         - id: 1
+                                          user_id: 3
                                           device_code: LOBBY-01
                                           device_name: Kios Lobi Utama
                                           location: Lobi Utama
@@ -1143,6 +1421,7 @@ paths:
                                 message: Perangkat kios berhasil dibuat.
                                 data:
                                     id: 1
+                                    user_id: 3
                                     device_code: LOBBY-01
                                     device_name: Kios Lobi Utama
                                     location: Lobi Utama
@@ -1220,6 +1499,7 @@ paths:
                                 message: Perangkat kios berhasil diperbarui.
                                 data:
                                     id: 1
+                                    user_id: 3
                                     device_code: LOBBY-01
                                     device_name: Kios Lobi Utama Baru
                                     location: Lobi Utama
@@ -2786,11 +3066,155 @@ components:
                     type: integer
                     minimum: 1
                     maximum: 1440
+        UserListMeta:
+            allOf:
+                - $ref: '#/components/schemas/ApiMeta'
+                - type: object
+                  required: [pagination, super_admin_count]
+                  properties:
+                      pagination:
+                          $ref: '#/components/schemas/PaginationMeta'
+                      super_admin_count:
+                          type: integer
+                          const: 1
+        UserRoleData:
+            type: object
+            additionalProperties: false
+            required: [code, label]
+            properties:
+                code:
+                    type: string
+                    enum: [super_admin, admin, lobby_device]
+                label:
+                    type: string
+                    enum: [Super Admin, Admin, Perangkat Lobi]
+        UserSummaryData:
+            type: object
+            additionalProperties: false
+            required:
+                - id
+                - name
+                - email
+                - role
+                - is_active
+                - must_change_password
+                - has_active_session
+                - last_login_ip
+                - last_login_at
+                - created_at
+                - created_by_name
+                - device_code
+                - device_name
+            properties:
+                id:
+                    type: integer
+                    minimum: 1
+                name:
+                    type: string
+                    maxLength: 255
+                email:
+                    type: string
+                    format: email
+                    maxLength: 255
+                role:
+                    $ref: '#/components/schemas/UserRoleData'
+                is_active:
+                    type: boolean
+                must_change_password:
+                    type: boolean
+                has_active_session:
+                    type: boolean
+                last_login_ip:
+                    type:
+                        - string
+                        - 'null'
+                    format: ip
+                last_login_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                created_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                created_by_name:
+                    type:
+                        - string
+                        - 'null'
+                device_code:
+                    type:
+                        - string
+                        - 'null'
+                device_name:
+                    type:
+                        - string
+                        - 'null'
+        UserDeletedData:
+            type: object
+            additionalProperties: false
+            required: [deleted]
+            properties:
+                deleted:
+                    type: boolean
+                    const: true
+        StoreUserRequest:
+            type: object
+            additionalProperties: false
+            required: [name, email, password]
+            properties:
+                name:
+                    type: string
+                    maxLength: 255
+                    description: Trimmed before validation.
+                email:
+                    type: string
+                    format: email
+                    maxLength: 255
+                    description: Lowercased and trimmed before validation; globally unique including soft deleted users.
+                password:
+                    type: string
+                    format: password
+                    description: Temporary password validated with Password defaults; never returned or logged.
+                is_active:
+                    type: boolean
+                    default: true
+                role:
+                    type: string
+                    enum: [admin]
+                    description: The only assignable role. Super Admin and Lobby Device assignment is rejected.
+        UpdateUserRequest:
+            type: object
+            additionalProperties: false
+            required: [name, email, is_active]
+            properties:
+                name:
+                    type: string
+                    maxLength: 255
+                    description: Trimmed before validation.
+                email:
+                    type: string
+                    format: email
+                    maxLength: 255
+                    description: Lowercased and trimmed before validation; globally unique including soft deleted users.
+                is_active:
+                    type: boolean
+        ResetUserPasswordRequest:
+            type: object
+            additionalProperties: false
+            required: [password]
+            properties:
+                password:
+                    type: string
+                    format: password
+                    description: Temporary password validated with Password defaults; never returned or logged.
         LobbyDeviceData:
             type: object
             additionalProperties: false
             required:
                 - id
+                - user_id
                 - device_code
                 - device_name
                 - location
@@ -2803,6 +3227,9 @@ components:
                 - created_at
             properties:
                 id:
+                    type: integer
+                    minimum: 1
+                user_id:
                     type: integer
                     minimum: 1
                 device_code:
