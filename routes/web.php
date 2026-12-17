@@ -3,22 +3,27 @@
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Bff\ContractPingController;
 use App\Http\Controllers\Bff\DestroyLobbyDeviceController;
+use App\Http\Controllers\Bff\DestroyUserController;
 use App\Http\Controllers\Bff\DownloadBulkQrPdfController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
 use App\Http\Controllers\Bff\IndexLobbyDevicesController;
 use App\Http\Controllers\Bff\IndexLobbyDeviceSessionsController;
+use App\Http\Controllers\Bff\IndexUsersController;
 use App\Http\Controllers\Bff\KioskController;
 use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
 use App\Http\Controllers\Bff\ResetCustomerPinController;
+use App\Http\Controllers\Bff\ResetUserPasswordController;
 use App\Http\Controllers\Bff\ShowCustomerPinController;
 use App\Http\Controllers\Bff\ShowSystemSettingsController;
 use App\Http\Controllers\Bff\StoreLobbyDeviceController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
+use App\Http\Controllers\Bff\StoreUserController;
 use App\Http\Controllers\Bff\TerminateLobbyDeviceSessionController;
 use App\Http\Controllers\Bff\UpdateLobbyDeviceController;
 use App\Http\Controllers\Bff\UpdateSystemSettingsController;
+use App\Http\Controllers\Bff\UpdateUserController;
 use App\Http\Controllers\Bff\ValidateBulkQrController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Kiosk\KioskExitController;
@@ -114,6 +119,26 @@ Route::prefix('bff')
         Route::put('/settings', UpdateSystemSettingsController::class)
             ->middleware('role:super_admin')
             ->name('settings.update');
+
+        Route::get('/users', IndexUsersController::class)
+            ->middleware('role:super_admin')
+            ->name('users.index');
+
+        Route::post('/users', StoreUserController::class)
+            ->middleware('role:super_admin')
+            ->name('users.store');
+
+        Route::patch('/users/{user}', UpdateUserController::class)
+            ->middleware('role:super_admin')
+            ->name('users.update');
+
+        Route::delete('/users/{user}', DestroyUserController::class)
+            ->middleware('role:super_admin')
+            ->name('users.destroy');
+
+        Route::post('/users/{user}/reset-password', ResetUserPasswordController::class)
+            ->middleware('role:super_admin')
+            ->name('users.reset-password');
 
         Route::get('/lobby-devices', IndexLobbyDevicesController::class)
             ->middleware('role:super_admin')

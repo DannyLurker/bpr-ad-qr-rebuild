@@ -9,6 +9,7 @@ final readonly class LobbyDeviceData
 {
     public function __construct(
         public int $id,
+        public int $userId,
         public string $deviceCode,
         public string $deviceName,
         public ?string $location,
@@ -25,6 +26,7 @@ final readonly class LobbyDeviceData
     {
         return new self(
             id: (int) $device->id,
+            userId: (int) $device->user_id,
             deviceCode: $device->device_code,
             deviceName: $device->device_name,
             location: $device->location,
@@ -41,6 +43,7 @@ final readonly class LobbyDeviceData
     /**
      * @return array{
      *     id: int,
+     *     user_id: int,
      *     device_code: string,
      *     device_name: string,
      *     location: string|null,
@@ -57,6 +60,7 @@ final readonly class LobbyDeviceData
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->userId,
             'device_code' => $this->deviceCode,
             'device_name' => $this->deviceName,
             'location' => $this->location,

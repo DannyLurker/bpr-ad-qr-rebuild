@@ -1,7 +1,7 @@
 # 0015. Admin CRUD and Forced Password Reset
 
 **Date**: 2026-12-17
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -113,7 +113,7 @@ Reuses existing tables from Spec 0002 and Spec 0011 with zero new database migra
 
 Following **Tracer Bullet**, deliver end to end vertical slices from backend user governance and OpenAPI contracts through Vue UI and full verification (zero schema migration needed):
 
-1. Build `UserManagementService` (with `lockForUpdate()` single Super Admin guard, Admin CRUD, email normalization, session revocation across `sessions` and `KioskSessionService`, and transactional `activity_logs` auditing), `UserSummaryData`, `LobbyDeviceData.user_id` addition, Form Requests (`IndexUsersRequest`, `StoreUserRequest`, `UpdateUserRequest`, `ResetUserPasswordRequest`), and BFF controllers (`IndexUsersController`, `StoreUserController`, `UpdateUserController`, `DestroyUserController`, `ResetUserPasswordController`) registered under `role:super_admin` in `routes/web.php` plus `/settings/users` in `routes/settings.php`, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**.
+- [x] 1. Build `UserManagementService` (with `lockForUpdate()` single Super Admin guard, Admin CRUD, email normalization, session revocation across `sessions` and `KioskSessionService`, and transactional `activity_logs` auditing), `UserSummaryData`, `LobbyDeviceData.user_id` addition, Form Requests (`IndexUsersRequest`, `StoreUserRequest`, `UpdateUserRequest`, `ResetUserPasswordRequest`), and BFF controllers (`IndexUsersController`, `StoreUserController`, `UpdateUserController`, `DestroyUserController`, `ResetUserPasswordController`) registered under `role:super_admin` in `routes/web.php` plus `/settings/users` in `routes/settings.php`, satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**.
 2. Update `openapi/openapi.yaml` with `/bff/users*` endpoints, pagination/error envelopes, and `LobbyDeviceData.user_id`; regenerate `resources/js/types/open-api.d.ts` (`pnpm run api:types`) and Wayfinder helpers; and export matching TypeScript types in `resources/js/types/api.ts`, satisfies **AC-7**, **AC-9**.
 3. Build `resources/js/composables/useUserManagement.ts`, add the Super Admin `Pengguna` tab in `resources/js/layouts/settings/Layout.vue`, build `resources/js/pages/settings/Users.vue` (filters, paginated table with protected Super Admin and read only Lobby Device rows, create/edit Admin modal, client random password helper, and reset/deactivate/delete confirmations), and add the `Reset Kata Sandi` modal and active session warning to `resources/js/pages/settings/LobbyDevices.vue` / `useLobbyDevices.ts` following `design.md` and `antislop`, satisfies **AC-1**, **AC-8**.
 4. Write Pest feature tests (`UserManagementBffTest`) and Vitest composable/UI tests (`useUserManagement.test.ts`), then run `pnpm run api:check`, `pnpm run check`, `pnpm run types:check`, `pnpm run build`, `pnpm test`, and `composer ci:check`, satisfies **AC-1** through **AC-9**.

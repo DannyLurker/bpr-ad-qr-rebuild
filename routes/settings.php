@@ -25,4 +25,5 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin
 Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin'])->group(function () {
     Route::inertia('settings/system', 'settings/System')->name('system-settings.edit');
     Route::inertia('settings/lobby-devices', 'settings/LobbyDevices')->name('lobby-devices.index');
+    Route::inertia('settings/users', 'settings/Users')->name('users.index');
 });

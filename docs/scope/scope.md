@@ -31,7 +31,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 12  | Bulk QR upload & batch PDF export           | Slice 2    | done     |
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | done     |
 | 14  | Settings & lobby device session control     | Slice 3    | done     |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | planned  |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | in-progress |
 | 16  | Activity & transaction log viewers          | Slice 3    | planned  |
 | 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
 
@@ -285,12 +285,23 @@ spec [0014](../specs/0014-settings-session-control/index.md)
 - [x] Review it (fresh model): `/check review settings & session control`
 - [x] Document it: `/document settings & session control`
 
-### 15. Admin CRUD & forced password reset · needs a decision
+### 15. Admin CRUD & forced password reset · in-progress
 
 Let Super Admin create, edit, deactivate, or delete Admin and Lobby Device accounts, set temporary passwords that trigger `must_change_password`, and protect the last active Super Admin.
 **Done when:** Super Admin manages accounts cleanly, password resets revoke active sessions and force a password update on next login, and deleting or demoting the last Super Admin is blocked.
 
+spec [0015](../specs/0015-admin-crud-password-reset/index.md)
+
 - [ ] Design it (spec): `/architect admin crud & password reset`
+- [ ] Build it: `/develop admin crud & password reset`
+    - [x] User lifecycle service, validation requests, response data, session revocation, audit records, and protected routes (`AC-1` through `AC-7`)
+    - [ ] OpenAPI contract, generated types, and Wayfinder helpers (`AC-7`, `AC-9`)
+    - [ ] Super Admin account screens and Lobby Device password reset controls (`AC-1`, `AC-8`)
+    - [ ] Feature verification and quality gates (`AC-1` through `AC-9`)
+- [ ] Verify it: `/check verify admin crud & password reset`
+- [ ] Test it: `/test admin crud & password reset`
+- [ ] Review it (fresh model): `/check review admin crud & password reset`
+- [ ] Document it: `/document admin crud & password reset`
 
 ### 16. Activity & transaction log viewers · needs a decision
 
