@@ -277,6 +277,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md`, with `rationa
 - Don't use outline offset for styling
 - For file like controllers, services, or even the files that are meant for frontend, don't make it across to 500 lines if it's not important, always try to put something into component.
 - always differentiate the code position between UI and state. Put state on composables folder
+- Just sse shadcn UI if there's a component of it instead of building with native syntax
 
 ## Agent skills
 

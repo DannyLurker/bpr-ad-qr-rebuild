@@ -1,11 +1,15 @@
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { apiRequest } from '@/lib/apiClient';
+import { generateTemporaryPassword } from '@/lib/temporaryPassword';
 import { destroy, index, store, update } from '@/routes/bff/lobby-devices';
+import { resetPassword as resetUserPassword } from '@/routes/bff/users';
 import type {
     ApiFailureResult,
     LobbyDeviceData,
     LobbyDeviceDeletedData,
     LobbyDevicesData,
+    ResetUserPasswordRequest,
+    UserSummaryData,
 } from '@/types/api';
 
 export const CREATE_DEVICE_FIELDS = [
@@ -104,20 +108,30 @@ export function useLobbyDevices() {
     const pageError = ref<string | null>(null);
     const pageErrorRequestId = ref<string | null>(null);
     const successMessage = ref<string | null>(null);
-    const pendingAction = ref<'create' | 'update' | 'delete' | null>(null);
+    const pendingAction = ref<
+        'create' | 'update' | 'delete' | 'reset-password' | null
+    >(null);
     const mutationError = ref<string | null>(null);
     const capacityError = ref<string | null>(null);
 
     const isCreateDialogOpen = ref(false);
     const isEditDialogOpen = ref(false);
     const isDeleteDialogOpen = ref(false);
+    const isResetPasswordDialogOpen = ref(false);
     const editingDevice = ref<LobbyDeviceData | null>(null);
     const deletingDevice = ref<LobbyDeviceData | null>(null);
+    const resettingDevice = ref<LobbyDeviceData | null>(null);
 
     const createForm = reactive<CreateLobbyDeviceForm>(blankCreateForm());
     const editForm = reactive<EditLobbyDeviceForm>(blankEditForm());
+    const resetPasswordForm = reactive<ResetUserPasswordRequest>({
+        password: '',
+    });
     const createErrors = reactive<Record<string, string>>({});
     const editErrors = reactive<Record<string, string>>({});
+    const resetPasswordFieldError = ref<string | null>(null);
+    const resetPasswordError = ref<string | null>(null);
+    const isResetPasswordVisible = ref(false);
 
     const isBusy = computed(
         () => isLoading.value || pendingAction.value !== null,
@@ -127,6 +141,16 @@ export function useLobbyDevices() {
             maxLobbyDevices.value > 0 &&
             currentDeviceCount.value >= maxLobbyDevices.value,
     );
+
+    watch(isResetPasswordDialogOpen, (isOpen) => {
+        if (!isOpen) {
+            resettingDevice.value = null;
+            resetPasswordForm.password = '';
+            resetPasswordError.value = null;
+            resetPasswordFieldError.value = null;
+            isResetPasswordVisible.value = false;
+        }
+    });
 
     function applyList(data: LobbyDevicesData): void {
         devices.value = data.devices;
@@ -187,6 +211,21 @@ export function useLobbyDevices() {
         deletingDevice.value = device;
         mutationError.value = null;
         isDeleteDialogOpen.value = true;
+    }
+
+    function openResetPasswordDialog(device: LobbyDeviceData): void {
+        resettingDevice.value = device;
+        resetPasswordForm.password = '';
+        resetPasswordError.value = null;
+        resetPasswordFieldError.value = null;
+        isResetPasswordVisible.value = false;
+        isResetPasswordDialogOpen.value = true;
+    }
+
+    function generateResetPassword(): void {
+        resetPasswordForm.password = generateTemporaryPassword();
+        resetPasswordError.value = null;
+        resetPasswordFieldError.value = null;
     }
 
     async function submitCreate(): Promise<boolean> {
@@ -315,6 +354,50 @@ export function useLobbyDevices() {
         }
     }
 
+    async function submitResetPassword(): Promise<boolean> {
+        if (pendingAction.value !== null || resettingDevice.value === null) {
+            return false;
+        }
+
+        const device = resettingDevice.value;
+        resetPasswordError.value = null;
+        resetPasswordFieldError.value = null;
+        pendingAction.value = 'reset-password';
+
+        try {
+            const result = await apiRequest<UserSummaryData>(
+                resetUserPassword({ user: device.user_id }),
+                {
+                    body: { ...resetPasswordForm },
+                    suppressErrorToast: true,
+                },
+            );
+
+            if (!result.ok) {
+                const errors = firstFieldErrors(result.error.details, [
+                    'password',
+                ]);
+                resetPasswordFieldError.value = errors.password ?? null;
+                resetPasswordError.value =
+                    resetPasswordFieldError.value === null
+                        ? result.message
+                        : null;
+
+                return false;
+            }
+
+            isResetPasswordDialogOpen.value = false;
+            pendingAction.value = null;
+            await load();
+            successMessage.value =
+                result.message ?? 'Kata sandi sementara berhasil ditetapkan.';
+
+            return true;
+        } finally {
+            pendingAction.value = null;
+        }
+    }
+
     return {
         devices,
         currentDeviceCount,
@@ -329,20 +412,29 @@ export function useLobbyDevices() {
         isCreateDialogOpen,
         isEditDialogOpen,
         isDeleteDialogOpen,
+        isResetPasswordDialogOpen,
         editingDevice,
         deletingDevice,
+        resettingDevice,
         createForm,
         editForm,
+        resetPasswordForm,
         createErrors,
         editErrors,
+        resetPasswordFieldError,
+        resetPasswordError,
+        isResetPasswordVisible,
         isBusy,
         isAtCapacity,
         load,
         openCreateDialog,
         openEditDialog,
         openDeleteDialog,
+        openResetPasswordDialog,
+        generateResetPassword,
         submitCreate,
         submitEdit,
         confirmDelete,
+        submitResetPassword,
     };
 }

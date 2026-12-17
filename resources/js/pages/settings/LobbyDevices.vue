@@ -1,6 +1,21 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { Activity, MonitorSmartphone, Pencil, Plus, Trash2 } from '@lucide/vue';
+import {
+    Activity,
+    EllipsisVertical,
+    KeyRound,
+    MonitorSmartphone,
+    Pencil,
+    Plus,
+    Trash2,
+} from '@lucide/vue';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { computed, onMounted } from 'vue';
 import AlertError from '@/components/AlertError.vue';
 import Heading from '@/components/Heading.vue';
@@ -19,6 +34,7 @@ import { formatDateId, formatTimeWib } from '@/lib/formatters';
 import { index } from '@/routes/lobby-devices';
 import DeleteLobbyDeviceDialog from './DeleteLobbyDeviceDialog.vue';
 import LobbyDeviceFormDialog from './LobbyDeviceFormDialog.vue';
+import PasswordResetDialog from './PasswordResetDialog.vue';
 
 defineOptions({
     layout: {
@@ -45,20 +61,29 @@ const {
     isCreateDialogOpen,
     isEditDialogOpen,
     isDeleteDialogOpen,
+    isResetPasswordDialogOpen,
     deletingDevice,
+    resettingDevice,
     createForm,
     editForm,
+    resetPasswordForm,
     createErrors,
     editErrors,
+    resetPasswordFieldError,
+    resetPasswordError,
+    isResetPasswordVisible,
     isBusy,
     isAtCapacity,
     load,
     openCreateDialog,
     openEditDialog,
     openDeleteDialog,
+    openResetPasswordDialog,
+    generateResetPassword,
     submitCreate,
     submitEdit,
     confirmDelete,
+    submitResetPassword,
 } = useLobbyDevices();
 
 const pageErrors = computed(() =>
@@ -276,30 +301,66 @@ onMounted(() => {
                                         {{ lastSeenText(device) }}
                                     </td>
                                     <td :class="tdClass">
-                                        <div class="flex gap-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                class="min-h-11"
-                                                :disabled="isBusy"
-                                                @click="openEditDialog(device)"
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger as-child>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    class="min-h-11 min-w-11"
+                                                    :disabled="isBusy"
+                                                    :aria-label="`Aksi untuk ${device.device_name}`"
+                                                >
+                                                    <EllipsisVertical
+                                                        aria-hidden="true"
+                                                    />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent
+                                                align="end"
+                                                class="w-48"
                                             >
-                                                <Pencil aria-hidden="true" />
-                                                Ubah
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                class="min-h-11 text-danger"
-                                                :disabled="isBusy"
-                                                @click="
-                                                    openDeleteDialog(device)
-                                                "
-                                            >
-                                                <Trash2 aria-hidden="true" />
-                                                Hapus
-                                            </Button>
-                                        </div>
+                                                <DropdownMenuItem
+                                                    class="min-h-11 cursor-pointer"
+                                                    :disabled="isBusy"
+                                                    @select="
+                                                        openResetPasswordDialog(
+                                                            device,
+                                                        )
+                                                    "
+                                                >
+                                                    <KeyRound
+                                                        aria-hidden="true"
+                                                    />
+                                                    Reset Kata Sandi
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    class="min-h-11 cursor-pointer"
+                                                    :disabled="isBusy"
+                                                    @select="
+                                                        openEditDialog(device)
+                                                    "
+                                                >
+                                                    <Pencil
+                                                        aria-hidden="true"
+                                                    />
+                                                    Ubah
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    class="min-h-11 cursor-pointer text-danger focus:text-danger"
+                                                    :disabled="isBusy"
+                                                    @select="
+                                                        openDeleteDialog(device)
+                                                    "
+                                                >
+                                                    <Trash2
+                                                        aria-hidden="true"
+                                                    />
+                                                    Hapus
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </td>
                                 </tr>
                             </tbody>
@@ -351,6 +412,24 @@ onMounted(() => {
             :error="mutationError"
             :is-deleting="pendingAction === 'delete'"
             @confirm="confirmDelete"
+        />
+
+        <PasswordResetDialog
+            v-model:open="isResetPasswordDialogOpen"
+            :name="resettingDevice?.device_name ?? null"
+            :email="resettingDevice?.user_email ?? null"
+            :has-active-session="resettingDevice?.has_active_session ?? false"
+            :password="resetPasswordForm.password"
+            :password-error="resetPasswordFieldError"
+            :error="resetPasswordError"
+            :is-submitting="pendingAction === 'reset-password'"
+            :is-password-visible="isResetPasswordVisible"
+            @update:password="resetPasswordForm.password = $event"
+            @generate-password="generateResetPassword"
+            @toggle-password-visibility="
+                isResetPasswordVisible = !isResetPasswordVisible
+            "
+            @submit="submitResetPassword"
         />
     </div>
 </template>

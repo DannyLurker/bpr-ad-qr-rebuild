@@ -14,26 +14,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status   |
-| --- | ------------------------------------------- | ---------- | -------- |
-| A   | Starter kit & auth base                     | Existing   | existing |
-| 1   | Coding standards & tooling                  | Foundation | done     |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
-| 3   | Core data model & migrations                | Foundation | done     |
-| 4   | API contract & response envelope            | Foundation | done     |
-| 5   | Master data BFF bridge                      | Foundation | done     |
-| 6   | RBAC, closed auth & session security        | Foundation | done     |
-| 7   | Indonesian UI & kiosk design system         | Foundation | done     |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | done     |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | done     |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done     |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | done     |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | done     |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | done     |
-| 14  | Settings & lobby device session control     | Slice 3    | done     |
+| #   | Feature                                     | Phase      | Status      |
+| --- | ------------------------------------------- | ---------- | ----------- |
+| A   | Starter kit & auth base                     | Existing   | existing    |
+| 1   | Coding standards & tooling                  | Foundation | done        |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
+| 3   | Core data model & migrations                | Foundation | done        |
+| 4   | API contract & response envelope            | Foundation | done        |
+| 5   | Master data BFF bridge                      | Foundation | done        |
+| 6   | RBAC, closed auth & session security        | Foundation | done        |
+| 7   | Indonesian UI & kiosk design system         | Foundation | done        |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | done        |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | done        |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done        |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | done        |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | done        |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | done        |
+| 14  | Settings & lobby device session control     | Slice 3    | done        |
 | 15  | Admin CRUD & forced password reset          | Slice 3    | in-progress |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned  |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned  |
+| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
+| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
 
 ## Existing context
 
@@ -292,11 +292,11 @@ Let Super Admin create, edit, deactivate, or delete Admin and Lobby Device accou
 
 spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 
-- [ ] Design it (spec): `/architect admin crud & password reset`
+- [x] Design it (spec): `/architect admin crud & password reset`
 - [ ] Build it: `/develop admin crud & password reset`
     - [x] User lifecycle service, validation requests, response data, session revocation, audit records, and protected routes (`AC-1` through `AC-7`)
     - [x] OpenAPI contract, generated types, and Wayfinder helpers (`AC-7`, `AC-9`)
-    - [ ] Super Admin account screens and Lobby Device password reset controls (`AC-1`, `AC-8`)
+    - [x] Super Admin account screens and Lobby Device password reset controls (`AC-1`, `AC-8`)
     - [ ] Feature verification and quality gates (`AC-1` through `AC-9`)
 - [ ] Verify it: `/check verify admin crud & password reset`
 - [ ] Test it: `/test admin crud & password reset`
@@ -305,14 +305,14 @@ spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 
 ### 16. Activity & transaction log viewers · needs a decision
 
-Provide searchable and filterable back office tables for `transaction_logs` and `activity_logs` by date, actor, action, CIF, and Lobby Device while guaranteeing zero sensitive secrets ever appear in logs.
+Provide searchable and filterable back office tables for `transaction_logs` and `activity_logs` by date, actor, action, CIF, and Lobby Device while guaranteeing zero sensitive secrets ever appear in logs. Only super_admin can access actvity and transaction log
 **Done when:** staff can filter operational and transaction logs accurately in Indonesian UI tables and automated checks confirm no passwords, PINs, or exit credentials are ever logged or returned.
 
 - [ ] Design it (spec): `/architect log viewers`
 
 ### 17. Printer & master API health diagnostics · needs a decision
 
-Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action.
+Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action. Only super admin can access this feature
 **Done when:** staff can inspect live or mock bank API health and send a thermal test slip from the back office with clear Indonesian error feedback when unreachable.
 
 - [ ] Design it (spec): `/architect health diagnostics`

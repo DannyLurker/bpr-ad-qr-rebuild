@@ -11,6 +11,7 @@ import { index as lobbyDevicesIndex } from '@/routes/lobby-devices';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { edit as editSystem } from '@/routes/system-settings';
+import { index as usersIndex } from '@/routes/users';
 import type { NavItem } from '@/types';
 
 const { isSuperAdmin } = useAuth();
@@ -36,6 +37,10 @@ const sidebarNavItems = computed<NavItem[]>(() => {
             {
                 title: 'Perangkat Kios',
                 href: lobbyDevicesIndex(),
+            },
+            {
+                title: 'Pengguna',
+                href: usersIndex(),
             },
         );
     }
@@ -79,8 +84,8 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
             <Separator class="my-6 lg:hidden" />
 
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
+            <div class="flex-1 md:max-w-[85%]">
+                <section class="max-w-full space-y-12">
                     <slot />
                 </section>
             </div>
