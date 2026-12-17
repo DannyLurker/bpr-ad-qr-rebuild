@@ -122,6 +122,14 @@ export type CustomerPinStatusData =
 export type SystemSettingsData = components['schemas']['SystemSettingsData'];
 export type SystemSettingsRequest =
     components['schemas']['SystemSettingsRequest'];
+export type LobbyDeviceData = components['schemas']['LobbyDeviceData'];
+export type LobbyDevicesData = components['schemas']['LobbyDevicesData'];
+export type LobbyDeviceDeletedData =
+    components['schemas']['LobbyDeviceDeletedData'];
+export type StoreLobbyDeviceRequest =
+    components['schemas']['StoreLobbyDeviceRequest'];
+export type UpdateLobbyDeviceRequest =
+    components['schemas']['UpdateLobbyDeviceRequest'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

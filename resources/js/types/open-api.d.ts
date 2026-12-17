@@ -349,6 +349,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/lobby-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List registered lobby devices with quota counts for Super Admin */
+        get: operations["listLobbyDevices"];
+        put?: never;
+        /**
+         * Provision a lobby device and its kiosk login account atomically within the device quota
+         * @description When the non deleted device count reaches max_lobby_devices, returns 422 with error code MAX_LOBBY_DEVICES_REACHED (see MaxLobbyDevicesReachedError) and creates no rows; other payload failures return 422 VALIDATION_ERROR.
+         */
+        post: operations["createLobbyDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bff/lobby-devices/{lobbyDevice}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Lobby device primary key. */
+                lobbyDevice: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft delete a lobby device and its kiosk login account, ending any open session */
+        delete: operations["deleteLobbyDevice"];
+        options?: never;
+        head?: never;
+        /** Update a lobby device and sync its kiosk login account, ending any open session on deactivation */
+        patch: operations["updateLobbyDevice"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -766,6 +811,65 @@ export interface components {
             kiosk_idle_timeout_seconds: number;
             pin_max_failed_attempts: number;
             pin_lockout_minutes: number;
+        };
+        LobbyDeviceData: {
+            id: number;
+            device_code: string;
+            device_name: string;
+            location: string | null;
+            printer_ip: string | null;
+            is_active: boolean;
+            has_active_session: boolean;
+            last_ip_address: string | null;
+            /** Format: date-time */
+            last_seen_at: string | null;
+            /** Format: email */
+            user_email: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+        };
+        LobbyDevicesData: {
+            current_device_count: number;
+            max_lobby_devices: number;
+            devices: components["schemas"]["LobbyDeviceData"][];
+        };
+        LobbyDeviceDeletedData: {
+            deleted: boolean;
+        };
+        StoreLobbyDeviceRequest: {
+            /** @description Trimmed and uppercased before validation; globally unique including soft deleted rows. */
+            device_code: string;
+            device_name: string;
+            location?: string | null;
+            /**
+             * Format: ip
+             * @description IPv4 or IPv6 address; blank is normalized to null.
+             */
+            printer_ip?: string | null;
+            /** @default true */
+            is_active: boolean;
+            /**
+             * Format: email
+             * @description Lowercased and trimmed before validation; globally unique including soft deleted rows.
+             */
+            email: string;
+            /**
+             * Format: password
+             * @description Temporary password validated with Password defaults; never returned or logged.
+             */
+            password: string;
+        };
+        UpdateLobbyDeviceRequest: {
+            /** @description Trimmed and uppercased before validation; globally unique ignoring the current device. */
+            device_code: string;
+            device_name: string;
+            location?: string | null;
+            /**
+             * Format: ip
+             * @description IPv4 or IPv6 address; blank is normalized to null.
+             */
+            printer_ip?: string | null;
+            is_active: boolean;
         };
     };
     responses: {
@@ -2086,6 +2190,256 @@ export interface operations {
             };
             401: components["responses"]["UnauthenticatedError"];
             403: components["responses"]["ForbiddenError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    listLobbyDevices: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Non deleted lobby devices ordered by device code with device quota counts */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Perangkat kios berhasil dimuat.",
+                     *       "data": {
+                     *         "current_device_count": 1,
+                     *         "max_lobby_devices": 10,
+                     *         "devices": [
+                     *           {
+                     *             "id": 1,
+                     *             "device_code": "LOBBY-01",
+                     *             "device_name": "Kios Lobi Utama",
+                     *             "location": "Lobi Utama",
+                     *             "printer_ip": "192.168.1.50",
+                     *             "is_active": true,
+                     *             "has_active_session": false,
+                     *             "last_ip_address": null,
+                     *             "last_seen_at": null,
+                     *             "user_email": "lobby-01@bprad.local",
+                     *             "created_at": "2026-12-16T10:15:00+07:00"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["LobbyDevicesData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    createLobbyDevice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "device_code": "LOBBY-01",
+                 *       "device_name": "Kios Lobi Utama",
+                 *       "location": "Lobi Utama",
+                 *       "printer_ip": "192.168.1.50",
+                 *       "is_active": true,
+                 *       "email": "lobby-01@bprad.local",
+                 *       "password": "ContohKataSandi1!"
+                 *     }
+                 */
+                "application/json": components["schemas"]["StoreLobbyDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Lobby device and kiosk login account created and audited in one transaction */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Perangkat kios berhasil dibuat.",
+                     *       "data": {
+                     *         "id": 1,
+                     *         "device_code": "LOBBY-01",
+                     *         "device_name": "Kios Lobi Utama",
+                     *         "location": "Lobi Utama",
+                     *         "printer_ip": "192.168.1.50",
+                     *         "is_active": true,
+                     *         "has_active_session": false,
+                     *         "last_ip_address": null,
+                     *         "last_seen_at": null,
+                     *         "user_email": "lobby-01@bprad.local",
+                     *         "created_at": "2026-12-16T10:15:00+07:00"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["LobbyDeviceData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    deleteLobbyDevice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Lobby device primary key. */
+                lobbyDevice: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lobby device and linked user soft deleted and audited in one transaction */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Perangkat kios berhasil dihapus.",
+                     *       "data": {
+                     *         "deleted": true
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["LobbyDeviceDeletedData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    updateLobbyDevice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path: {
+                /** @description Lobby device primary key. */
+                lobbyDevice: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "device_code": "LOBBY-01",
+                 *       "device_name": "Kios Lobi Utama Baru",
+                 *       "location": "Lobi Utama",
+                 *       "printer_ip": "192.168.1.51",
+                 *       "is_active": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateLobbyDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description Lobby device updated, linked user name and active state synced, and audited */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Perangkat kios berhasil diperbarui.",
+                     *       "data": {
+                     *         "id": 1,
+                     *         "device_code": "LOBBY-01",
+                     *         "device_name": "Kios Lobi Utama Baru",
+                     *         "location": "Lobi Utama",
+                     *         "printer_ip": "192.168.1.51",
+                     *         "is_active": true,
+                     *         "has_active_session": false,
+                     *         "last_ip_address": null,
+                     *         "last_seen_at": null,
+                     *         "user_email": "lobby-01@bprad.local",
+                     *         "created_at": "2026-12-16T10:15:00+07:00"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["LobbyDeviceData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            404: components["responses"]["NotFoundError"];
             405: components["responses"]["MethodNotAllowedError"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimitedError"];

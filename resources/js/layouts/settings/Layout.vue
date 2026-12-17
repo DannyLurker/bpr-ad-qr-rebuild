@@ -7,6 +7,7 @@ import { computed } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
+import { index as lobbyDevicesIndex } from '@/routes/lobby-devices';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import { edit as editSystem } from '@/routes/system-settings';
@@ -27,10 +28,16 @@ const sidebarNavItems = computed<NavItem[]>(() => {
     ];
 
     if (isSuperAdmin.value) {
-        items.push({
-            title: 'Pengaturan Sistem',
-            href: editSystem(),
-        });
+        items.push(
+            {
+                title: 'Pengaturan Sistem',
+                href: editSystem(),
+            },
+            {
+                title: 'Perangkat Kios',
+                href: lobbyDevicesIndex(),
+            },
+        );
     }
 
     return items;

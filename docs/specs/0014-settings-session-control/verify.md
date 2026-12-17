@@ -1,6 +1,6 @@
 # Verify: Settings and Lobby Device Session Control · spec 0014 · updated 2026-12-17
 
-_Steps derived from spec 0014 acceptance criteria. `/check verify` runs these; `/test` can later lock the durable ones. Slice 1 (system settings) only; slices 2 and 3 append their steps._
+_Steps derived from spec 0014 acceptance criteria. `/check verify` runs these; `/test` can later lock the durable ones. Slice 1 (system settings) and slice 2 (lobby devices) steps below; slice 3 appends its steps._
 
 ## UI / manual
 
@@ -20,3 +20,26 @@ _Steps derived from spec 0014 acceptance criteria. `/check verify` runs these; `
 ## Acceptance criteria coverage
 
 - AC-1 covered by manual steps 1 to 3 and SettingsBffTest page cases · AC-2 covered by manual steps 1, 4, 5, 6 and SettingsBffTest service cases · AC-7 covered by SettingsBffTest envelope, role, validation, and rollback cases · AC-8 covered by manual step 1 and the useSystemSettings Vitest cases · AC-9 covered by the command steps.
+
+## Slice 2: lobby devices
+
+### UI / manual
+
+- [ ] Sign in as Super Admin and open `/settings/lobby-devices` via the `Perangkat Kios` tab → quota badge shows count versus maximum, and the list or empty state renders → AC-1, AC-8
+- [ ] Add a device with a lowercase code and a temporary password → success message, device appears in the list, the kiosk account requires a password change on first login, and `activity_logs` holds `lobby_device.created` with no password anywhere → AC-3
+- [ ] Fill the quota, then try to add another device → the add button is disabled with a clear limit warning, and a direct API create returns `422 MAX_LOBBY_DEVICES_REACHED` with no new rows → AC-3, AC-7
+- [ ] Submit a duplicate device code or email from a deleted device → Indonesian field errors, nothing created → AC-3
+- [ ] Edit a device code, name, and a blank printer IP → values save, the linked kiosk account name follows the device name, and the printer IP clears to empty → AC-4
+- [ ] Deactivate a device with an active kiosk session → the session ends as `remote_admin`, the terminal returns to the login screen, and the kiosk account is inactive → AC-4
+- [ ] Delete a device with an active session from the warning dialog → both the device and its user are soft deleted, the session ends, and the code and email stay reserved for audit → AC-4
+- [ ] Sign in as Admin or as a lobby device → no `Perangkat Kios` tab and `403` on the page and on every `/bff/lobby-devices*` route; as guest → `/login`; as `must_change_password` → `/password/force-change` → AC-1, AC-7
+
+### Commands
+
+- [ ] `php artisan test --compact tests/Feature/LobbyDevicesBffTest.php` → all tests pass → AC-3, AC-4, AC-7
+- [ ] `pnpm test resources/js/composables/useLobbyDevices.test.ts` → all tests pass → AC-8
+- [ ] `pnpm run api:check && pnpm run build && composer ci:check` → all gates pass → AC-9
+
+### Slice 2 coverage
+
+- AC-1 covered by the page access manual step and LobbyDevicesBffTest page cases · AC-3 covered by the create, quota, and validation manual steps and service cases · AC-4 covered by the edit, deactivate, and delete manual steps and lifecycle cases · AC-7 covered by envelope, role, quota, validation, and rollback cases · AC-8 covered by the manual steps and the useLobbyDevices Vitest cases · AC-9 covered by the command steps.

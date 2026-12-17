@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Bff\ContractPingController;
+use App\Http\Controllers\Bff\DestroyLobbyDeviceController;
 use App\Http\Controllers\Bff\DownloadBulkQrPdfController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
+use App\Http\Controllers\Bff\IndexLobbyDevicesController;
 use App\Http\Controllers\Bff\KioskController;
 use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
 use App\Http\Controllers\Bff\LookupCustomerByAccountController;
@@ -11,7 +13,9 @@ use App\Http\Controllers\Bff\LookupCustomerByCifController;
 use App\Http\Controllers\Bff\ResetCustomerPinController;
 use App\Http\Controllers\Bff\ShowCustomerPinController;
 use App\Http\Controllers\Bff\ShowSystemSettingsController;
+use App\Http\Controllers\Bff\StoreLobbyDeviceController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
+use App\Http\Controllers\Bff\UpdateLobbyDeviceController;
 use App\Http\Controllers\Bff\UpdateSystemSettingsController;
 use App\Http\Controllers\Bff\ValidateBulkQrController;
 use App\Http\Controllers\HomeController;
@@ -107,6 +111,22 @@ Route::prefix('bff')
         Route::put('/settings', UpdateSystemSettingsController::class)
             ->middleware('role:super_admin')
             ->name('settings.update');
+
+        Route::get('/lobby-devices', IndexLobbyDevicesController::class)
+            ->middleware('role:super_admin')
+            ->name('lobby-devices.index');
+
+        Route::post('/lobby-devices', StoreLobbyDeviceController::class)
+            ->middleware('role:super_admin')
+            ->name('lobby-devices.store');
+
+        Route::patch('/lobby-devices/{lobbyDevice}', UpdateLobbyDeviceController::class)
+            ->middleware('role:super_admin')
+            ->name('lobby-devices.update');
+
+        Route::delete('/lobby-devices/{lobbyDevice}', DestroyLobbyDeviceController::class)
+            ->middleware('role:super_admin')
+            ->name('lobby-devices.destroy');
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')

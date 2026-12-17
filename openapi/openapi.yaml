@@ -1036,6 +1036,261 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/lobby-devices:
+        get:
+            operationId: listLobbyDevices
+            summary: List registered lobby devices with quota counts for Super Admin
+            tags:
+                - Lobby Devices
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            responses:
+                '200':
+                    description: Non deleted lobby devices ordered by device code with device quota counts
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LobbyDevicesData'
+                            example:
+                                success: true
+                                message: Perangkat kios berhasil dimuat.
+                                data:
+                                    current_device_count: 1
+                                    max_lobby_devices: 10
+                                    devices:
+                                        - id: 1
+                                          device_code: LOBBY-01
+                                          device_name: Kios Lobi Utama
+                                          location: Lobi Utama
+                                          printer_ip: 192.168.1.50
+                                          is_active: true
+                                          has_active_session: false
+                                          last_ip_address: null
+                                          last_seen_at: null
+                                          user_email: lobby-01@bprad.local
+                                          created_at: '2026-12-16T10:15:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+        post:
+            operationId: createLobbyDevice
+            summary: Provision a lobby device and its kiosk login account atomically within the device quota
+            description: When the non deleted device count reaches max_lobby_devices, returns 422 with error code MAX_LOBBY_DEVICES_REACHED (see MaxLobbyDevicesReachedError) and creates no rows; other payload failures return 422 VALIDATION_ERROR.
+            tags:
+                - Lobby Devices
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/StoreLobbyDeviceRequest'
+                        example:
+                            device_code: LOBBY-01
+                            device_name: Kios Lobi Utama
+                            location: Lobi Utama
+                            printer_ip: 192.168.1.50
+                            is_active: true
+                            email: lobby-01@bprad.local
+                            password: ContohKataSandi1!
+            responses:
+                '201':
+                    description: Lobby device and kiosk login account created and audited in one transaction
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LobbyDeviceData'
+                            example:
+                                success: true
+                                message: Perangkat kios berhasil dibuat.
+                                data:
+                                    id: 1
+                                    device_code: LOBBY-01
+                                    device_name: Kios Lobi Utama
+                                    location: Lobi Utama
+                                    printer_ip: 192.168.1.50
+                                    is_active: true
+                                    has_active_session: false
+                                    last_ip_address: null
+                                    last_seen_at: null
+                                    user_email: lobby-01@bprad.local
+                                    created_at: '2026-12-16T10:15:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/lobby-devices/{lobbyDevice}:
+        parameters:
+            - $ref: '#/components/parameters/XRequestIdHeader'
+            - name: lobbyDevice
+              in: path
+              required: true
+              description: Lobby device primary key.
+              schema:
+                  type: integer
+                  minimum: 1
+        patch:
+            operationId: updateLobbyDevice
+            summary: Update a lobby device and sync its kiosk login account, ending any open session on deactivation
+            tags:
+                - Lobby Devices
+            security:
+                - sessionCookie: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateLobbyDeviceRequest'
+                        example:
+                            device_code: LOBBY-01
+                            device_name: Kios Lobi Utama Baru
+                            location: Lobi Utama
+                            printer_ip: 192.168.1.51
+                            is_active: true
+            responses:
+                '200':
+                    description: Lobby device updated, linked user name and active state synced, and audited
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LobbyDeviceData'
+                            example:
+                                success: true
+                                message: Perangkat kios berhasil diperbarui.
+                                data:
+                                    id: 1
+                                    device_code: LOBBY-01
+                                    device_name: Kios Lobi Utama Baru
+                                    location: Lobi Utama
+                                    printer_ip: 192.168.1.51
+                                    is_active: true
+                                    has_active_session: false
+                                    last_ip_address: null
+                                    last_seen_at: null
+                                    user_email: lobby-01@bprad.local
+                                    created_at: '2026-12-16T10:15:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+        delete:
+            operationId: deleteLobbyDevice
+            summary: Soft delete a lobby device and its kiosk login account, ending any open session
+            tags:
+                - Lobby Devices
+            security:
+                - sessionCookie: []
+            responses:
+                '200':
+                    description: Lobby device and linked user soft deleted and audited in one transaction
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/LobbyDeviceDeletedData'
+                            example:
+                                success: true
+                                message: Perangkat kios berhasil dihapus.
+                                data:
+                                    deleted: true
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '404':
+                    $ref: '#/components/responses/NotFoundError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
 components:
     securitySchemes:
         sessionCookie:
@@ -2371,3 +2626,156 @@ components:
                     type: integer
                     minimum: 1
                     maximum: 1440
+        LobbyDeviceData:
+            type: object
+            additionalProperties: false
+            required:
+                - id
+                - device_code
+                - device_name
+                - location
+                - printer_ip
+                - is_active
+                - has_active_session
+                - last_ip_address
+                - last_seen_at
+                - user_email
+                - created_at
+            properties:
+                id:
+                    type: integer
+                    minimum: 1
+                device_code:
+                    type: string
+                    maxLength: 50
+                    pattern: '^[A-Z0-9_-]+$'
+                device_name:
+                    type: string
+                    maxLength: 150
+                location:
+                    type:
+                        - string
+                        - 'null'
+                    maxLength: 150
+                printer_ip:
+                    type:
+                        - string
+                        - 'null'
+                is_active:
+                    type: boolean
+                has_active_session:
+                    type: boolean
+                last_ip_address:
+                    type:
+                        - string
+                        - 'null'
+                last_seen_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                user_email:
+                    type:
+                        - string
+                        - 'null'
+                    format: email
+                created_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+        LobbyDevicesData:
+            type: object
+            additionalProperties: false
+            required:
+                - current_device_count
+                - max_lobby_devices
+                - devices
+            properties:
+                current_device_count:
+                    type: integer
+                    minimum: 0
+                max_lobby_devices:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                devices:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/LobbyDeviceData'
+        LobbyDeviceDeletedData:
+            type: object
+            additionalProperties: false
+            required:
+                - deleted
+            properties:
+                deleted:
+                    type: boolean
+        StoreLobbyDeviceRequest:
+            type: object
+            additionalProperties: false
+            required:
+                - device_code
+                - device_name
+                - email
+                - password
+            properties:
+                device_code:
+                    type: string
+                    maxLength: 50
+                    pattern: '^[A-Z0-9_-]+$'
+                    description: Trimmed and uppercased before validation; globally unique including soft deleted rows.
+                device_name:
+                    type: string
+                    maxLength: 150
+                location:
+                    type:
+                        - string
+                        - 'null'
+                    maxLength: 150
+                printer_ip:
+                    type:
+                        - string
+                        - 'null'
+                    format: ip
+                    description: IPv4 or IPv6 address; blank is normalized to null.
+                is_active:
+                    type: boolean
+                    default: true
+                email:
+                    type: string
+                    format: email
+                    description: Lowercased and trimmed before validation; globally unique including soft deleted rows.
+                password:
+                    type: string
+                    format: password
+                    description: Temporary password validated with Password defaults; never returned or logged.
+        UpdateLobbyDeviceRequest:
+            type: object
+            additionalProperties: false
+            required:
+                - device_code
+                - device_name
+                - is_active
+            properties:
+                device_code:
+                    type: string
+                    maxLength: 50
+                    pattern: '^[A-Z0-9_-]+$'
+                    description: Trimmed and uppercased before validation; globally unique ignoring the current device.
+                device_name:
+                    type: string
+                    maxLength: 150
+                location:
+                    type:
+                        - string
+                        - 'null'
+                    maxLength: 150
+                printer_ip:
+                    type:
+                        - string
+                        - 'null'
+                    format: ip
+                    description: IPv4 or IPv6 address; blank is normalized to null.
+                is_active:
+                    type: boolean
