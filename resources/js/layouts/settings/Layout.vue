@@ -3,22 +3,38 @@ import { Link } from '@inertiajs/vue3';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { computed } from 'vue';
+import { useAuth } from '@/composables/useAuth';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { toUrl } from '@/lib/utils';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { edit as editSystem } from '@/routes/system-settings';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profil',
-        href: editProfile(),
-    },
-    {
-        title: 'Keamanan',
-        href: editSecurity(),
-    },
-];
+const { isSuperAdmin } = useAuth();
+
+const sidebarNavItems = computed<NavItem[]>(() => {
+    const items: NavItem[] = [
+        {
+            title: 'Profil',
+            href: editProfile(),
+        },
+        {
+            title: 'Keamanan',
+            href: editSecurity(),
+        },
+    ];
+
+    if (isSuperAdmin.value) {
+        items.push({
+            title: 'Pengaturan Sistem',
+            href: editSystem(),
+        });
+    }
+
+    return items;
+});
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>

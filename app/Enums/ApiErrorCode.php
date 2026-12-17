@@ -20,6 +20,8 @@ enum ApiErrorCode: string
     case BadGateway = 'BAD_GATEWAY';
     case ServiceUnavailable = 'SERVICE_UNAVAILABLE';
     case GatewayTimeout = 'GATEWAY_TIMEOUT';
+    case MaxLobbyDevicesReached = 'MAX_LOBBY_DEVICES_REACHED';
+    case SessionAlreadyEnded = 'SESSION_ALREADY_ENDED';
 
     public function defaultStatus(): int
     {
@@ -40,6 +42,8 @@ enum ApiErrorCode: string
             self::BadGateway => 502,
             self::ServiceUnavailable => 503,
             self::GatewayTimeout => 504,
+            self::MaxLobbyDevicesReached => 422,
+            self::SessionAlreadyEnded => 409,
         };
     }
 
@@ -62,6 +66,8 @@ enum ApiErrorCode: string
             self::BadGateway => 'Layanan eksternal sedang mengalami gangguan. Silakan coba lagi.',
             self::ServiceUnavailable => 'Layanan sedang tidak tersedia sementara waktu. Silakan coba lagi.',
             self::GatewayTimeout => 'Waktu tunggu layanan eksternal habis. Silakan coba lagi.',
+            self::MaxLobbyDevicesReached => 'Jumlah perangkat kios telah mencapai batas maksimum.',
+            self::SessionAlreadyEnded => 'Sesi kios sudah berakhir.',
         };
     }
 }

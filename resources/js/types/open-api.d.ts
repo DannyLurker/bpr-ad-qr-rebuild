@@ -331,6 +331,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load the single row system settings for Super Admin */
+        get: operations["showSystemSettings"];
+        /** Update the single row system settings and audit the change */
+        put: operations["updateSystemSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -339,7 +357,7 @@ export interface components {
          * @description Stable machine-readable BFF error codes emitted by App\Enums\ApiErrorCode.
          * @enum {string}
          */
-        ApiErrorCode: "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "KIOSK_SESSION_EXPIRED" | "PAYLOAD_TOO_LARGE" | "CSRF_MISMATCH" | "VALIDATION_ERROR" | "LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "BAD_GATEWAY" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
+        ApiErrorCode: "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "KIOSK_SESSION_EXPIRED" | "PAYLOAD_TOO_LARGE" | "CSRF_MISMATCH" | "VALIDATION_ERROR" | "LOCKED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "BAD_GATEWAY" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT" | "MAX_LOBBY_DEVICES_REACHED" | "SESSION_ALREADY_ENDED";
         PaginationMeta: {
             current_page: number;
             per_page: number;
@@ -733,6 +751,22 @@ export interface components {
             last_reset_at: string | null;
             last_reset_by_name: string | null;
         };
+        SystemSettingsData: {
+            max_lobby_devices: number;
+            kiosk_idle_timeout_seconds: number;
+            pin_max_failed_attempts: number;
+            pin_lockout_minutes: number;
+            current_device_count: number;
+            /** Format: date-time */
+            updated_at: string | null;
+            updated_by_name: string | null;
+        };
+        SystemSettingsRequest: {
+            max_lobby_devices: number;
+            kiosk_idle_timeout_seconds: number;
+            pin_max_failed_attempts: number;
+            pin_lockout_minutes: number;
+        };
     };
     responses: {
         /** @description Caller is not authenticated in the active Laravel session. */
@@ -1008,6 +1042,54 @@ export interface components {
             };
             content: {
                 "application/json": components["schemas"]["KioskErrorEnvelope"];
+            };
+        };
+        /** @description Creating a lobby device would exceed the configured maximum number of lobby devices. */
+        MaxLobbyDevicesReachedError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Jumlah perangkat kios telah mencapai batas maksimum.",
+                 *       "error": {
+                 *         "code": "MAX_LOBBY_DEVICES_REACHED",
+                 *         "details": null
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
+            };
+        };
+        /** @description The lobby device session has already ended and cannot be terminated again. */
+        SessionAlreadyEndedError: {
+            headers: {
+                "X-Request-Id": components["headers"]["XRequestId"];
+                "Cache-Control": components["headers"]["CacheControlNoStore"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "success": false,
+                 *       "message": "Sesi kios sudah berakhir.",
+                 *       "error": {
+                 *         "code": "SESSION_ALREADY_ENDED",
+                 *         "details": null
+                 *       },
+                 *       "meta": {
+                 *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiErrorEnvelope"];
             };
         };
         /** @description Unexpected server failure. The internal cause is logged and never returned to the caller. */
@@ -1893,6 +1975,119 @@ export interface operations {
             404: components["responses"]["NotFoundError"];
             405: components["responses"]["MethodNotAllowedError"];
             409: components["responses"]["ConflictError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    showSystemSettings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description System settings loaded with the current non deleted lobby device count */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Pengaturan sistem berhasil dimuat.",
+                     *       "data": {
+                     *         "max_lobby_devices": 10,
+                     *         "kiosk_idle_timeout_seconds": 120,
+                     *         "pin_max_failed_attempts": 5,
+                     *         "pin_lockout_minutes": 15,
+                     *         "current_device_count": 3,
+                     *         "updated_at": "2026-12-16T10:15:00+07:00",
+                     *         "updated_by_name": "Super Admin Cabang"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["SystemSettingsData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    updateSystemSettings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "max_lobby_devices": 10,
+                 *       "kiosk_idle_timeout_seconds": 120,
+                 *       "pin_max_failed_attempts": 5,
+                 *       "pin_lockout_minutes": 15
+                 *     }
+                 */
+                "application/json": components["schemas"]["SystemSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description System settings updated and recorded in activity_logs within the same transaction */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Pengaturan sistem berhasil disimpan.",
+                     *       "data": {
+                     *         "max_lobby_devices": 10,
+                     *         "kiosk_idle_timeout_seconds": 120,
+                     *         "pin_max_failed_attempts": 5,
+                     *         "pin_lockout_minutes": 15,
+                     *         "current_device_count": 3,
+                     *         "updated_at": "2026-12-16T10:15:00+07:00",
+                     *         "updated_by_name": "Super Admin Cabang"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["SystemSettingsData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            405: components["responses"]["MethodNotAllowedError"];
+            422: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimitedError"];
             500: components["responses"]["InternalServerError"];
         };

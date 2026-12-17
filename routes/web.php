@@ -10,7 +10,9 @@ use App\Http\Controllers\Bff\LookupCustomerByAccountController;
 use App\Http\Controllers\Bff\LookupCustomerByCifController;
 use App\Http\Controllers\Bff\ResetCustomerPinController;
 use App\Http\Controllers\Bff\ShowCustomerPinController;
+use App\Http\Controllers\Bff\ShowSystemSettingsController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
+use App\Http\Controllers\Bff\UpdateSystemSettingsController;
 use App\Http\Controllers\Bff\ValidateBulkQrController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Kiosk\KioskExitController;
@@ -97,6 +99,14 @@ Route::prefix('bff')
         Route::post('qr-tokens/bulk/pdf', DownloadBulkQrPdfController::class)
             ->middleware('role:super_admin,admin')
             ->name('qr-tokens.bulk.pdf');
+
+        Route::get('/settings', ShowSystemSettingsController::class)
+            ->middleware('role:super_admin')
+            ->name('settings.show');
+
+        Route::put('/settings', UpdateSystemSettingsController::class)
+            ->middleware('role:super_admin')
+            ->name('settings.update');
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')

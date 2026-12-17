@@ -1,7 +1,7 @@
 # 0014. Settings and Lobby Device Session Control
 
 **Date**: 2026-12-16
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -45,48 +45,52 @@ Reasoning and options: see [rationale.md](rationale.md).
 **Data model sketch**:
 Reuses the existing tables from spec `0002` and spec `0011` with zero new migrations:
 
-| Entity | Primary Key | Key Fields (Type, Nullability) | Foreign Keys & Relationships | Invariants & Constraints |
-| --- | --- | --- | --- | --- |
-| `settings` | `id` (`tinyint`, fixed `1`) | `max_lobby_devices` (`uint`, req), `kiosk_idle_timeout_seconds` (`uint`, req), `pin_max_failed_attempts` (`utinyint`, req), `pin_lockout_minutes` (`utinyint`, req), `updated_by` (`bigint`, null), `updated_at` (`timestamp`) | `updated_by` references `users.id` (`N:1`, `SET NULL`) | Single row invariant (`CHECK id = 1`); validated bounds in request layer |
-| `users` | `id` (`bigint`) | `role_id` (`bigint`, req, `lobby_device`), `name` (`varchar(255)`, req), `email` (`varchar(255)`, req, unique), `password` (`varchar`, hashed), `is_active` (`bool`, req), `must_change_password` (`bool`, req), `deleted_at` (`timestamp`, null) | `role_id` references `roles.id` (`N:1`, `RESTRICT`); `1:1` with `lobby_devices` | Provisioned atomically with `lobby_devices`; mirrors `is_active` and soft delete |
-| `lobby_devices` | `id` (`bigint`) | `user_id` (`bigint`, req, unique), `device_code` (`varchar(50)`, req, unique), `device_name` (`varchar(150)`, req), `location` (`varchar(150)`, null), `printer_ip` (`varchar(45)`, null), `is_active` (`bool`, req), `active_session_id` (`varchar(255)`, null, unique), `last_ip_address` (`varchar(45)`, null), `last_seen_at` (`timestamp`, null), `created_by` (`bigint`, null), `deleted_at` (`timestamp`, null) | `user_id` references `users.id` (`1:1`, `RESTRICT`); `created_by` references `users.id` (`N:1`, `SET NULL`); `1:N` to `lobby_device_sessions` | Non deleted count (`deleted_at IS NULL`) cannot exceed `settings.max_lobby_devices` when creating; `device_code` globally unique |
-| `lobby_device_sessions` | `id` (`bigint`) | `lobby_device_id` (`bigint`, req), `user_id` (`bigint`, req), `session_id` (`varchar(255)`, req, unique), `ip_address` (`varchar(45)`, req), `user_agent` (`varchar(512)`, null), `started_at` (`timestamp`, req), `last_activity_at` (`timestamp`, null), `ended_at` (`timestamp`, null), `termination_reason` (`varchar(50)`, null), `terminated_by` (`bigint`, null) | `lobby_device_id` references `lobby_devices.id` (`N:1`, `CASCADE`); `user_id` references `users.id` (`N:1`, `RESTRICT`); `terminated_by` references `users.id` (`N:1`, `SET NULL`) | Open session means `ended_at IS NULL`; remote termination sets `ended_at`, `termination_reason = remote_admin`, `terminated_by`, and clears `lobby_devices.active_session_id` |
+| Entity                  | Primary Key                 | Key Fields (Type, Nullability)                                                                                                                                                                                                                                                                                                                                                                                         | Foreign Keys & Relationships                                                                                                                                                       | Invariants & Constraints                                                                                                                                                      |
+| ----------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `settings`              | `id` (`tinyint`, fixed `1`) | `max_lobby_devices` (`uint`, req), `kiosk_idle_timeout_seconds` (`uint`, req), `pin_max_failed_attempts` (`utinyint`, req), `pin_lockout_minutes` (`utinyint`, req), `updated_by` (`bigint`, null), `updated_at` (`timestamp`)                                                                                                                                                                                         | `updated_by` references `users.id` (`N:1`, `SET NULL`)                                                                                                                             | Single row invariant (`CHECK id = 1`); validated bounds in request layer                                                                                                      |
+| `users`                 | `id` (`bigint`)             | `role_id` (`bigint`, req, `lobby_device`), `name` (`varchar(255)`, req), `email` (`varchar(255)`, req, unique), `password` (`varchar`, hashed), `is_active` (`bool`, req), `must_change_password` (`bool`, req), `deleted_at` (`timestamp`, null)                                                                                                                                                                      | `role_id` references `roles.id` (`N:1`, `RESTRICT`); `1:1` with `lobby_devices`                                                                                                    | Provisioned atomically with `lobby_devices`; mirrors `is_active` and soft delete                                                                                              |
+| `lobby_devices`         | `id` (`bigint`)             | `user_id` (`bigint`, req, unique), `device_code` (`varchar(50)`, req, unique), `device_name` (`varchar(150)`, req), `location` (`varchar(150)`, null), `printer_ip` (`varchar(45)`, null), `is_active` (`bool`, req), `active_session_id` (`varchar(255)`, null, unique), `last_ip_address` (`varchar(45)`, null), `last_seen_at` (`timestamp`, null), `created_by` (`bigint`, null), `deleted_at` (`timestamp`, null) | `user_id` references `users.id` (`1:1`, `RESTRICT`); `created_by` references `users.id` (`N:1`, `SET NULL`); `1:N` to `lobby_device_sessions`                                      | Non deleted count (`deleted_at IS NULL`) cannot exceed `settings.max_lobby_devices` when creating; `device_code` globally unique                                              |
+| `lobby_device_sessions` | `id` (`bigint`)             | `lobby_device_id` (`bigint`, req), `user_id` (`bigint`, req), `session_id` (`varchar(255)`, req, unique), `ip_address` (`varchar(45)`, req), `user_agent` (`varchar(512)`, null), `started_at` (`timestamp`, req), `last_activity_at` (`timestamp`, null), `ended_at` (`timestamp`, null), `termination_reason` (`varchar(50)`, null), `terminated_by` (`bigint`, null)                                                | `lobby_device_id` references `lobby_devices.id` (`N:1`, `CASCADE`); `user_id` references `users.id` (`N:1`, `RESTRICT`); `terminated_by` references `users.id` (`N:1`, `SET NULL`) | Open session means `ended_at IS NULL`; remote termination sets `ended_at`, `termination_reason = remote_admin`, `terminated_by`, and clears `lobby_devices.active_session_id` |
 
 **State transitions**:
+
 - `lobby_device_sessions`: Open (`ended_at = null`, `lobby_devices.active_session_id = session_id`) transitions to Closed (`ended_at = now()`, `termination_reason = remote_admin`, `terminated_by = actor.id`, `lobby_devices.active_session_id = null`, Laravel session destroyed). Attempting to terminate an already Closed session fails with `409 SESSION_ALREADY_ENDED`.
 - `lobby_devices` and linked `users`: Active (`is_active = true`, `deleted_at = null`) can toggle to Inactive (`is_active = false` on both models; any open session closes as `remote_admin`) or Soft Deleted (`is_active = false` and `deleted_at = now()` on both models; any open session closes as `remote_admin`).
 
 **API surface**:
-| Endpoint | Method | Key inputs | Key outputs | Auth | Key errors |
-| --- | --- | --- | --- | --- | --- |
-| `/kiosk-sessions` | `GET` | none | Inertia page `kiosk-sessions/Index` | `auth`, `active`, `password.changed`, `role:super_admin,admin` | `302 /login`, `403` |
-| `/settings/system` | `GET` | none | Inertia page `settings/System` | `auth`, `active`, `password.changed`, `role:super_admin` | `302 /login`, `403` |
-| `/settings/lobby-devices` | `GET` | none | Inertia page `settings/LobbyDevices` | `auth`, `active`, `password.changed`, `role:super_admin` | `302 /login`, `403` |
-| `/bff/settings` | `GET` | none | `SystemSettingsData` + `current_device_count` | `bff` + `role:super_admin` | `401`, `403`, `429`, `500` |
-| `/bff/settings` | `PUT` | `max_lobby_devices`, `kiosk_idle_timeout_seconds`, `pin_max_failed_attempts`, `pin_lockout_minutes` (int, req) | Updated `SystemSettingsData` | `bff` + `role:super_admin` | `401`, `403`, `422`, `429`, `500` |
-| `/bff/lobby-devices` | `GET` | none | `current_device_count`, `max_lobby_devices`, `devices[]` | `bff` + `role:super_admin` | `401`, `403`, `429`, `500` |
-| `/bff/lobby-devices` | `POST` | `device_code`, `device_name`, `location` (opt), `printer_ip` (opt), `is_active` (opt), `email`, `password` | Created `LobbyDeviceData` (`201`) | `bff` + `role:super_admin` | `401`, `403`, `422` (`MAX_LOBBY_DEVICES_REACHED`, `VALIDATION_ERROR`), `429`, `500` |
-| `/bff/lobby-devices/{lobbyDevice}` | `PATCH` | `device_code`, `device_name`, `location` (opt), `printer_ip` (opt), `is_active` | Updated `LobbyDeviceData` | `bff` + `role:super_admin` | `401`, `403`, `404`, `422`, `429`, `500` |
-| `/bff/lobby-devices/{lobbyDevice}` | `DELETE` | none | `{ deleted: true }` (`200`) | `bff` + `role:super_admin` | `401`, `403`, `404`, `429`, `500` |
-| `/bff/lobby-device-sessions` | `GET` | `page` (int, opt, default `1`) | `active_sessions[]`, `recent_sessions` (paginated `15` per page) | `bff` + `role:super_admin,admin` | `401`, `403`, `422`, `429`, `500` |
-| `/bff/lobby-device-sessions/{lobbyDeviceSession}/terminate` | `POST` | none | Updated closed `LobbyDeviceSessionData` | `bff` + `role:super_admin,admin` | `401`, `403`, `404`, `409` (`SESSION_ALREADY_ENDED`), `429`, `500` |
+
+| Endpoint                                                    | Method   | Key inputs                                                                                                     | Key outputs                                                      | Auth                                                           | Key errors                                                                          |
+| ----------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `/kiosk-sessions`                                           | `GET`    | none                                                                                                           | Inertia page `kiosk-sessions/Index`                              | `auth`, `active`, `password.changed`, `role:super_admin,admin` | `302 /login`, `403`                                                                 |
+| `/settings/system`                                          | `GET`    | none                                                                                                           | Inertia page `settings/System`                                   | `auth`, `active`, `password.changed`, `role:super_admin`       | `302 /login`, `403`                                                                 |
+| `/settings/lobby-devices`                                   | `GET`    | none                                                                                                           | Inertia page `settings/LobbyDevices`                             | `auth`, `active`, `password.changed`, `role:super_admin`       | `302 /login`, `403`                                                                 |
+| `/bff/settings`                                             | `GET`    | none                                                                                                           | `SystemSettingsData` + `current_device_count`                    | `bff` + `role:super_admin`                                     | `401`, `403`, `429`, `500`                                                          |
+| `/bff/settings`                                             | `PUT`    | `max_lobby_devices`, `kiosk_idle_timeout_seconds`, `pin_max_failed_attempts`, `pin_lockout_minutes` (int, req) | Updated `SystemSettingsData`                                     | `bff` + `role:super_admin`                                     | `401`, `403`, `422`, `429`, `500`                                                   |
+| `/bff/lobby-devices`                                        | `GET`    | none                                                                                                           | `current_device_count`, `max_lobby_devices`, `devices[]`         | `bff` + `role:super_admin`                                     | `401`, `403`, `429`, `500`                                                          |
+| `/bff/lobby-devices`                                        | `POST`   | `device_code`, `device_name`, `location` (opt), `printer_ip` (opt), `is_active` (opt), `email`, `password`     | Created `LobbyDeviceData` (`201`)                                | `bff` + `role:super_admin`                                     | `401`, `403`, `422` (`MAX_LOBBY_DEVICES_REACHED`, `VALIDATION_ERROR`), `429`, `500` |
+| `/bff/lobby-devices/{lobbyDevice}`                          | `PATCH`  | `device_code`, `device_name`, `location` (opt), `printer_ip` (opt), `is_active`                                | Updated `LobbyDeviceData`                                        | `bff` + `role:super_admin`                                     | `401`, `403`, `404`, `422`, `429`, `500`                                            |
+| `/bff/lobby-devices/{lobbyDevice}`                          | `DELETE` | none                                                                                                           | `{ deleted: true }` (`200`)                                      | `bff` + `role:super_admin`                                     | `401`, `403`, `404`, `429`, `500`                                                   |
+| `/bff/lobby-device-sessions`                                | `GET`    | `page` (int, opt, default `1`)                                                                                 | `active_sessions[]`, `recent_sessions` (paginated `15` per page) | `bff` + `role:super_admin,admin`                               | `401`, `403`, `422`, `429`, `500`                                                   |
+| `/bff/lobby-device-sessions/{lobbyDeviceSession}/terminate` | `POST`   | none                                                                                                           | Updated closed `LobbyDeviceSessionData`                          | `bff` + `role:super_admin,admin`                               | `401`, `403`, `404`, `409` (`SESSION_ALREADY_ENDED`), `429`, `500`                  |
 
 **Value sourcing**:
-| Action | Value produced / displayed | Source |
-| --- | --- | --- |
-| Load/update settings | `max_lobby_devices`, `kiosk_idle_timeout_seconds`, `pin_max_failed_attempts`, `pin_lockout_minutes` | `Setting::current()` columns (`settings` table row `id = 1`) |
-| Load/update settings | `updated_at`, `updated_by_name` | `settings.updated_at` and `settings.updatedBy?->name` |
-| Load settings / devices | `current_device_count` | `LobbyDevice::query()->count()` (all rows where `deleted_at IS NULL`) |
-| List lobby devices | `device_code`, `device_name`, `location`, `printer_ip`, `is_active`, `last_ip_address`, `last_seen_at`, `created_at` | `lobby_devices` columns |
-| List lobby devices | `has_active_session`, `user_email` | Derived (`active_session_id !== null`) and `lobby_devices.user->email` (`withTrashed` safety if needed, normally active user) |
-| Provision lobby device | `role_id` for new `User` | `Role::query()->where('code', RoleCode::LobbyDevice->value)->firstOrFail()` |
-| Provision lobby device | `must_change_password` on new `User` | Fixed `true` on initial provisioning (per spec `0005` closed auth policy) |
-| List active sessions | `ip_address`, `user_agent`, `started_at`, `last_activity_at` | `lobby_device_sessions` columns (client IP originally captured via `TrustProxies` on kiosk login) |
-| List active/recent sessions | `device_code`, `device_name`, `location`, `account_email` | `session.lobbyDevice` (`withTrashed()`) and `session.user->email` |
-| List recent ended sessions | `ended_at`, `termination_reason`, `termination_reason_label`, `terminated_by_name` | `session.ended_at`, `TerminationReason` enum value + `label()`, and `session.terminatedBy?->name` |
-| Audit logs | `ip_address`, `user_agent`, `request_id` | Acting staff `$request->ip()`, truncated `$request->userAgent()`, and `AssignRequestId::resolve($request)` |
+
+| Action                      | Value produced / displayed                                                                                           | Source                                                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Load/update settings        | `max_lobby_devices`, `kiosk_idle_timeout_seconds`, `pin_max_failed_attempts`, `pin_lockout_minutes`                  | `Setting::current()` columns (`settings` table row `id = 1`)                                                                  |
+| Load/update settings        | `updated_at`, `updated_by_name`                                                                                      | `settings.updated_at` and `settings.updatedBy?->name`                                                                         |
+| Load settings / devices     | `current_device_count`                                                                                               | `LobbyDevice::query()->count()` (all rows where `deleted_at IS NULL`)                                                         |
+| List lobby devices          | `device_code`, `device_name`, `location`, `printer_ip`, `is_active`, `last_ip_address`, `last_seen_at`, `created_at` | `lobby_devices` columns                                                                                                       |
+| List lobby devices          | `has_active_session`, `user_email`                                                                                   | Derived (`active_session_id !== null`) and `lobby_devices.user->email` (`withTrashed` safety if needed, normally active user) |
+| Provision lobby device      | `role_id` for new `User`                                                                                             | `Role::query()->where('code', RoleCode::LobbyDevice->value)->firstOrFail()`                                                   |
+| Provision lobby device      | `must_change_password` on new `User`                                                                                 | Fixed `true` on initial provisioning (per spec `0005` closed auth policy)                                                     |
+| List active sessions        | `ip_address`, `user_agent`, `started_at`, `last_activity_at`                                                         | `lobby_device_sessions` columns (client IP originally captured via `TrustProxies` on kiosk login)                             |
+| List active/recent sessions | `device_code`, `device_name`, `location`, `account_email`                                                            | `session.lobbyDevice` (`withTrashed()`) and `session.user->email`                                                             |
+| List recent ended sessions  | `ended_at`, `termination_reason`, `termination_reason_label`, `terminated_by_name`                                   | `session.ended_at`, `TerminationReason` enum value + `label()`, and `session.terminatedBy?->name`                             |
+| Audit logs                  | `ip_address`, `user_agent`, `request_id`                                                                             | Acting staff `$request->ip()`, truncated `$request->userAgent()`, and `AssignRequestId::resolve($request)`                    |
 
 **Key invariants**:
+
 - `settings` remains a single row (`id = 1`); concurrent `POST /bff/lobby-devices` calls serialize on `Setting::query()->whereKey(1)->lockForUpdate()` before checking `LobbyDevice::query()->count() < $setting->max_lobby_devices`.
 - `device_code` on `lobby_devices` and `email` on `users` remain globally unique across all rows including soft deleted records.
 - `lobby_devices.is_active` and `lobby_devices.deleted_at` stay synchronized with the linked `User` row (`is_active`, `deleted_at`).
@@ -94,12 +98,14 @@ Reuses the existing tables from spec `0002` and spec `0011` with zero new migrat
 - No plaintext temporary password or secret ever appears in API responses or `activity_logs` metadata.
 
 **Security model**:
+
 - `GET /settings/system`, `GET /settings/lobby-devices`, `/bff/settings*`, and `/bff/lobby-devices*` are strictly restricted to `super_admin` (`role:super_admin`). `admin` and `lobby_device` receive `403`.
 - `GET /kiosk-sessions` and `/bff/lobby-device-sessions*` allow `super_admin` and `admin` (`role:super_admin,admin`). `lobby_device` receives `403`.
 - All routes enforce `auth`, `active`, and `password.changed`; BFF endpoints also enforce `throttle:60,1` and `Cache-Control: no-store, private` (or standard BFF JSON envelope headers).
 - Every mutation writes an append only `activity_logs` row inside its database transaction (`settings.updated`, `lobby_device.created`, `lobby_device.updated`, `lobby_device.deleted`, `kiosk.session_terminated_remote`), rolling back the mutation if the audit write fails.
 
 **Critical test scenarios**:
+
 - Happy path: Super Admin updates `settings` within bounds and immediately sees updated values applied to `Setting::current()`, verifies **AC-2**.
 - Happy path: Super Admin provisions a new lobby device with `POST /bff/lobby-devices` within `max_lobby_devices`, creating both `User` (`lobby_device`, `must_change_password = true`) and `LobbyDevice` plus audit log, verifies **AC-3**.
 - Failure case: Super Admin attempts to create a lobby device when `current_device_count >= max_lobby_devices` and receives `422 MAX_LOBBY_DEVICES_REACHED` with zero rows created, verifies **AC-3**, **AC-7**.
@@ -119,15 +125,18 @@ Ordered vertical Tracer Bullet slices delivering end to end working increments a
 ## Consequences
 
 **Positive**:
+
 - Super Admin can adjust operational limits and onboard or retire kiosk stations completely through the back office without database seeding or waiting on Feature 15.
 - Admin staff gain one click visibility into which LAN IP address holds each kiosk account and can immediately clear crashed or hung terminals.
 - Serializing device creation on the singleton `settings` row lock closes concurrent quota bypasses cleanly on both MySQL and SQLite.
 
 **Negative / tradeoffs**:
+
 - Provisioning `lobby_device` accounts here while deferring Admin/Staff account CRUD and password resets to Feature 15 means Feature 14 supports creating kiosk credentials, while rotating a forgotten kiosk password waits for Feature 15.
 - Manual refresh on `Sesi Kios` avoids background BFF request noise, so staff must click `Muat Ulang` to see a newly connected kiosk or updated heartbeat timestamp.
 
 **Neutral**:
+
 - Existing `Setting::current()` callers (`CustomerPinService`, `KioskCustomerSession`, `StaffCustomerPinService`, `ReceiptGeneratorController`) already read live values from the database on each request, so no cache invalidation layer is introduced.
 - Soft deleted `device_code` and `email` values stay globally reserved to preserve historical `transaction_logs` and `activity_logs` integrity.
 

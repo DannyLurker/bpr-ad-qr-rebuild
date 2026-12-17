@@ -21,3 +21,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });
+
+Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin'])->group(function () {
+    Route::inertia('settings/system', 'settings/System')->name('system-settings.edit');
+});

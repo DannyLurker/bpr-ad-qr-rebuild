@@ -920,6 +920,122 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/settings:
+        get:
+            operationId: showSystemSettings
+            summary: Load the single row system settings for Super Admin
+            tags:
+                - System Settings
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            responses:
+                '200':
+                    description: System settings loaded with the current non deleted lobby device count
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/SystemSettingsData'
+                            example:
+                                success: true
+                                message: Pengaturan sistem berhasil dimuat.
+                                data:
+                                    max_lobby_devices: 10
+                                    kiosk_idle_timeout_seconds: 120
+                                    pin_max_failed_attempts: 5
+                                    pin_lockout_minutes: 15
+                                    current_device_count: 3
+                                    updated_at: '2026-12-16T10:15:00+07:00'
+                                    updated_by_name: Super Admin Cabang
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+        put:
+            operationId: updateSystemSettings
+            summary: Update the single row system settings and audit the change
+            tags:
+                - System Settings
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SystemSettingsRequest'
+                        example:
+                            max_lobby_devices: 10
+                            kiosk_idle_timeout_seconds: 120
+                            pin_max_failed_attempts: 5
+                            pin_lockout_minutes: 15
+            responses:
+                '200':
+                    description: System settings updated and recorded in activity_logs within the same transaction
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required:
+                                          - data
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/SystemSettingsData'
+                            example:
+                                success: true
+                                message: Pengaturan sistem berhasil disimpan.
+                                data:
+                                    max_lobby_devices: 10
+                                    kiosk_idle_timeout_seconds: 120
+                                    pin_max_failed_attempts: 5
+                                    pin_lockout_minutes: 15
+                                    current_device_count: 3
+                                    updated_at: '2026-12-16T10:15:00+07:00'
+                                    updated_by_name: Super Admin Cabang
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '405':
+                    $ref: '#/components/responses/MethodNotAllowedError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
 components:
     securitySchemes:
         sessionCookie:
@@ -1213,6 +1329,44 @@ components:
             content:
                 application/json:
                     schema: { $ref: '#/components/schemas/KioskErrorEnvelope' }
+        MaxLobbyDevicesReachedError:
+            description: Creating a lobby device would exceed the configured maximum number of lobby devices.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Jumlah perangkat kios telah mencapai batas maksimum.
+                        error:
+                            code: MAX_LOBBY_DEVICES_REACHED
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
+        SessionAlreadyEndedError:
+            description: The lobby device session has already ended and cannot be terminated again.
+            headers:
+                X-Request-Id:
+                    $ref: '#/components/headers/XRequestId'
+                Cache-Control:
+                    $ref: '#/components/headers/CacheControlNoStore'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ApiErrorEnvelope'
+                    example:
+                        success: false
+                        message: Sesi kios sudah berakhir.
+                        error:
+                            code: SESSION_ALREADY_ENDED
+                            details: null
+                        meta:
+                            request_id: 550e8400-e29b-41d4-a716-446655440000
         InternalServerError:
             description: Unexpected server failure. The internal cause is logged and never returned to the caller.
             headers:
@@ -1253,6 +1407,8 @@ components:
                 - BAD_GATEWAY
                 - SERVICE_UNAVAILABLE
                 - GATEWAY_TIMEOUT
+                - MAX_LOBBY_DEVICES_REACHED
+                - SESSION_ALREADY_ENDED
         PaginationMeta:
             type: object
             additionalProperties: false
@@ -2150,3 +2306,68 @@ components:
                     type:
                         - string
                         - 'null'
+        SystemSettingsData:
+            type: object
+            additionalProperties: false
+            required:
+                - max_lobby_devices
+                - kiosk_idle_timeout_seconds
+                - pin_max_failed_attempts
+                - pin_lockout_minutes
+                - current_device_count
+                - updated_at
+                - updated_by_name
+            properties:
+                max_lobby_devices:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                kiosk_idle_timeout_seconds:
+                    type: integer
+                    minimum: 30
+                    maximum: 3600
+                pin_max_failed_attempts:
+                    type: integer
+                    minimum: 1
+                    maximum: 20
+                pin_lockout_minutes:
+                    type: integer
+                    minimum: 1
+                    maximum: 1440
+                current_device_count:
+                    type: integer
+                    minimum: 0
+                updated_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                updated_by_name:
+                    type:
+                        - string
+                        - 'null'
+        SystemSettingsRequest:
+            type: object
+            additionalProperties: false
+            required:
+                - max_lobby_devices
+                - kiosk_idle_timeout_seconds
+                - pin_max_failed_attempts
+                - pin_lockout_minutes
+            properties:
+                max_lobby_devices:
+                    type: integer
+                    minimum: 1
+                    maximum: 100
+                kiosk_idle_timeout_seconds:
+                    type: integer
+                    minimum: 30
+                    maximum: 3600
+                pin_max_failed_attempts:
+                    type: integer
+                    minimum: 1
+                    maximum: 20
+                pin_lockout_minutes:
+                    type: integer
+                    minimum: 1
+                    maximum: 1440

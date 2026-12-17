@@ -119,6 +119,9 @@ export type BulkQrPdfRequest = components['schemas']['BulkQrPdfRequest'];
 export type CustomerPinStatus = components['schemas']['CustomerPinStatus'];
 export type CustomerPinStatusData =
     components['schemas']['CustomerPinStatusData'];
+export type SystemSettingsData = components['schemas']['SystemSettingsData'];
+export type SystemSettingsRequest =
+    components['schemas']['SystemSettingsRequest'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

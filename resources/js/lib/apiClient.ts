@@ -36,6 +36,8 @@ const VALID_SERVER_ERROR_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
     'BAD_GATEWAY',
     'SERVICE_UNAVAILABLE',
     'GATEWAY_TIMEOUT',
+    'MAX_LOBBY_DEVICES_REACHED',
+    'SESSION_ALREADY_ENDED',
 ]);
 
 let globalUnauthorizedHandler: UnauthorizedHandler | undefined;
