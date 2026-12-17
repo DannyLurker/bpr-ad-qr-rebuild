@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.0] - 2026-12-17
+
+### Added
+
+- System settings page at `/settings/system` (`settings/System.vue`, `Pengaturan Sistem` tab) for `super_admin` users, backed by `GET` and `PUT /bff/settings` and `SystemSettingsService`. Super Admin can set the lobby device cap (`1` to `100`), kiosk idle timeout (`30` to `3600` seconds), maximum failed PIN attempts (`1` to `20`), and PIN lockout duration (`1` to `1440` minutes), see current device usage beside the inputs, and lower the device cap below the current count without deleting existing devices (see spec 0014).
+- Lobby device management page at `/settings/lobby-devices` (`settings/LobbyDevices.vue`, `Perangkat Kios` tab) for `super_admin` users, backed by `GET`, `POST`, `PATCH`, and `DELETE /bff/lobby-devices` and `LobbyDeviceManagementService`. Creating a device provisions the device record and its kiosk login account together in one transaction under a lock on the settings row, so concurrent requests cannot exceed `max_lobby_devices`; at the cap the API returns `422 MAX_LOBBY_DEVICES_REACHED` and creates nothing. Editing syncs the linked user name and active state, deactivating or deleting a device ends any open kiosk session, and deletion soft deletes both records while keeping the device code and email reserved for audit.
+- Kiosk session monitoring page at `/kiosk-sessions` (`kiosk-sessions/Index.vue`, `Sesi Kios` sidebar entry) for `super_admin` and `admin` users, backed by `GET /bff/lobby-device-sessions` and `POST /bff/lobby-device-sessions/{id}/terminate` and `LobbyDeviceSessionService`. Staff see active sessions with device code, name, location, client IP address, user agent summary, start time, and last activity time, plus paginated ended history at `15` rows per page. Refresh is manual via `Muat Ulang` (no background polling). Remote termination from the confirmation modal ends the session as `remote_admin`, destroys the kiosk Laravel session, unlocks the account for a new login, and returns `409 SESSION_ALREADY_ENDED` when called on an already closed session.
+- OpenAPI contract additions in `openapi/openapi.yaml` (seven Feature 14 BFF endpoints, `SystemSettingsData`, `LobbyDeviceData`, and `LobbyDeviceSessionData` schemas, and the `MAX_LOBBY_DEVICES_REACHED` and `SESSION_ALREADY_ENDED` error codes), regenerated TypeScript definitions, matching types in `resources/js/types/api.ts`, and Wayfinder helpers for the new web and BFF routes.
+- Pest feature suites (`SettingsBffTest`, `LobbyDevicesBffTest`, `LobbyDeviceSessionsBffTest`) and Vitest composable suites (`useSystemSettings`, `useLobbyDevices`, `useLobbyDeviceSessions`) covering quota enforcement, session termination and revocation, IP display, role isolation, validation, rollback on audit failure, and error envelopes including `429 RATE_LIMITED`.
+
+### Security
+
+- Settings and lobby device routes allow `super_admin` only; kiosk session routes allow `super_admin` and `admin`. All Feature 14 routes keep `auth`, `active`, `password.changed`, and BFF `throttle:60,1`. Guests receive `401 UNAUTHENTICATED` on BFF routes or a redirect to `/login` on pages, `lobby_device` accounts receive `403` on every Feature 14 route, and `must_change_password` accounts are redirected to `/password/force-change`.
+- Every mutation writes an append only `activity_logs` row inside its transaction (`settings.updated` with previous and new values, `lobby_device.created`, `lobby_device.updated`, `lobby_device.deleted`, `kiosk.session_terminated_remote` with device code, session record id, kiosk IP, and reason). Temporary passwords are hashed on creation and never appear in API responses or audit metadata. A terminated kiosk is rejected on its next request with `401` on `/bff/*` and a redirect to `/login` on web pages.
+
+### Upgrade notes
+
+- No database migrations, environment variables, or new dependencies are required. The feature reuses the `settings`, `users`, `lobby_devices`, and `lobby_device_sessions` tables from specs 0002 and 0011.
+- Run `pnpm run build` after pulling to generate Wayfinder helpers and compile the new pages, then run `composer ci:check` and `pnpm run check` before deploying.
+
 ## [0.11.0] - 2026-12-16
 
 ### Added

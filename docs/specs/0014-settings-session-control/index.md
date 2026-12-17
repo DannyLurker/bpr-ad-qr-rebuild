@@ -1,7 +1,7 @@
 # 0014. Settings and Lobby Device Session Control
 
 **Date**: 2026-12-16
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
