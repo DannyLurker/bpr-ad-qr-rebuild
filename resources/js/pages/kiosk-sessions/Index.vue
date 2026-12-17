@@ -77,14 +77,13 @@ onMounted(() => {
 </script>
 
 <template>
+
     <Head title="Sesi Kios" />
 
     <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <header class="flex flex-wrap items-start justify-between gap-4">
             <div class="space-y-2">
-                <p
-                    class="font-label text-xs font-bold tracking-[0.15em] text-brand-red uppercase"
-                >
+                <p class="font-label text-xs font-bold tracking-[0.15em] text-brand-red uppercase">
                     Operasional
                 </p>
                 <h1 class="text-3xl font-bold tracking-tight text-foreground">
@@ -95,32 +94,20 @@ onMounted(() => {
                     yang dipakai, dan akhiri sesi yang macet.
                 </p>
             </div>
-            <Button
-                type="button"
-                variant="outline"
-                class="min-h-11"
-                :disabled="isBusy"
-                :aria-busy="isLoading"
-                data-test="reload-kiosk-sessions-button"
-                @click="load(currentPage)"
-            >
+            <Button type="button" variant="outline" class="min-h-11" :disabled="isBusy" :aria-busy="isLoading"
+                data-test="reload-kiosk-sessions-button" @click="load(currentPage)">
                 <Spinner v-if="isLoading" aria-hidden="true" />
                 {{ isLoading ? 'Memuat...' : 'Muat Ulang' }}
             </Button>
         </header>
 
-        <p
-            v-if="successMessage !== null"
+        <p v-if="successMessage !== null"
             class="rounded-lg border border-[rgba(21,128,61,0.25)] bg-[rgba(21,128,61,0.08)] p-3 text-sm font-medium text-success"
-            role="status"
-        >
+            role="status">
             {{ successMessage }}
         </p>
 
-        <Card
-            v-if="isLoading && activeSessions.length === 0"
-            class="border-border bg-card"
-        >
+        <Card v-if="isLoading && activeSessions.length === 0" class="border-border bg-card">
             <CardContent>
                 <p class="py-6 text-sm text-muted-foreground" role="status">
                     Memuat sesi kios...
@@ -131,24 +118,14 @@ onMounted(() => {
         <template v-else-if="pageError !== null && activeSessions.length === 0">
             <AlertError :errors="pageErrors" :request-id="pageErrorRequestId" />
             <div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    class="min-h-11"
-                    :disabled="isBusy"
-                    @click="load(1)"
-                >
+                <Button type="button" variant="outline" class="min-h-11" :disabled="isBusy" @click="load(1)">
                     Coba Lagi
                 </Button>
             </div>
         </template>
 
         <template v-else>
-            <AlertError
-                v-if="pageError !== null"
-                :errors="pageErrors"
-                :request-id="pageErrorRequestId"
-            />
+            <AlertError v-if="pageError !== null" :errors="pageErrors" :request-id="pageErrorRequestId" />
 
             <Card class="border-border bg-card">
                 <CardHeader>
@@ -164,14 +141,9 @@ onMounted(() => {
                 </CardHeader>
 
                 <CardContent>
-                    <div
-                        v-if="activeSessions.length === 0"
-                        class="flex flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center"
-                    >
-                        <MonitorSmartphone
-                            class="size-10 text-muted-foreground"
-                            aria-hidden="true"
-                        />
+                    <div v-if="activeSessions.length === 0"
+                        class="flex flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center">
+                        <MonitorSmartphone class="size-10 text-muted-foreground" aria-hidden="true" />
                         <p class="max-w-xs text-sm text-muted-foreground">
                             Tidak ada sesi kios yang sedang berjalan.
                         </p>
@@ -190,65 +162,48 @@ onMounted(() => {
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr
-                                    v-for="session in activeSessions"
-                                    :key="session.id"
-                                    class="border-b border-gray-200 last:border-b-0 even:bg-gray-50"
-                                >
+                                <tr v-for="session in activeSessions" :key="session.id"
+                                    class="border-b border-gray-200 last:border-b-0 even:bg-gray-50">
                                     <td :class="tdClass">
                                         <span class="font-medium">{{
                                             session.device_name ?? '-'
-                                        }}</span>
-                                        <span
-                                            class="mt-0.5 block font-mono text-xs text-muted-foreground tabular-nums"
-                                        >
+                                            }}</span>
+                                        <span class="mt-0.5 block font-mono text-xs text-muted-foreground tabular-nums">
                                             {{ session.device_code ?? '-' }}
                                         </span>
-                                        <span
-                                            v-if="session.location !== null"
-                                            class="block text-xs text-muted-foreground"
-                                        >
+                                        <span v-if="session.location !== null"
+                                            class="block text-xs text-muted-foreground">
                                             {{ session.location }}
                                         </span>
                                     </td>
-                                    <td
-                                        :class="[
-                                            tdClass,
-                                            'font-mono tabular-nums',
-                                        ]"
-                                        :title="session.ip_address"
-                                    >
+                                    <td :class="[
+                                        tdClass,
+                                        'font-mono tabular-nums',
+                                    ]" :title="session.ip_address">
                                         {{ session.ip_address }}
                                     </td>
-                                    <td
-                                        :class="[
-                                            tdClass,
-                                            'text-muted-foreground',
-                                        ]"
-                                        :title="session.user_agent ?? undefined"
-                                    >
+                                    <td :class="[
+                                        tdClass,
+                                        'text-muted-foreground',
+                                    ]" :title="session.user_agent ?? undefined">
                                         {{
                                             truncateUserAgent(
                                                 session.user_agent,
                                             )
                                         }}
                                     </td>
-                                    <td
-                                        :class="[
-                                            tdClass,
-                                            'whitespace-nowrap tabular-nums',
-                                        ]"
-                                    >
+                                    <td :class="[
+                                        tdClass,
+                                        'whitespace-nowrap tabular-nums',
+                                    ]">
                                         {{
                                             formatTimestamp(session.started_at)
                                         }}
                                     </td>
-                                    <td
-                                        :class="[
-                                            tdClass,
-                                            'whitespace-nowrap tabular-nums',
-                                        ]"
-                                    >
+                                    <td :class="[
+                                        tdClass,
+                                        'whitespace-nowrap tabular-nums',
+                                    ]">
                                         {{
                                             formatTimestamp(
                                                 session.last_activity_at,
@@ -256,32 +211,16 @@ onMounted(() => {
                                         }}
                                     </td>
                                     <td :class="tdClass">
-                                        <Button
-                                            type="button"
-                                            variant="destructive"
-                                            class="min-h-11"
-                                            :disabled="
-                                                isBusy ||
-                                                terminatingId === session.id
-                                            "
-                                            :aria-busy="
-                                                terminatingId === session.id
-                                            "
-                                            :data-test="`terminate-session-${session.id}`"
-                                            @click="
+                                        <Button type="button" variant="destructive" class="min-h-11" :disabled="isBusy ||
+                                            terminatingId === session.id
+                                            " :aria-busy="terminatingId === session.id
+                                                " :data-test="`terminate-session-${session.id}`" @click="
                                                 openTerminateDialog(session)
-                                            "
-                                        >
-                                            <Spinner
-                                                v-if="
-                                                    terminatingId === session.id
-                                                "
-                                                aria-hidden="true"
-                                            />
-                                            <OctagonX
-                                                v-else
-                                                aria-hidden="true"
-                                            />
+                                                ">
+                                            <Spinner v-if="
+                                                terminatingId === session.id
+                                            " aria-hidden="true" />
+                                            <OctagonX v-else aria-hidden="true" />
                                             {{
                                                 terminatingId === session.id
                                                     ? 'Mengakhiri...'
@@ -307,14 +246,9 @@ onMounted(() => {
                 </CardHeader>
 
                 <CardContent>
-                    <div
-                        v-if="recentSessions.length === 0"
-                        class="flex flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center"
-                    >
-                        <History
-                            class="size-10 text-muted-foreground"
-                            aria-hidden="true"
-                        />
+                    <div v-if="recentSessions.length === 0"
+                        class="flex flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center">
+                        <History class="size-10 text-muted-foreground" aria-hidden="true" />
                         <p class="max-w-xs text-sm text-muted-foreground">
                             Belum ada sesi kios yang berakhir.
                         </p>
@@ -326,52 +260,41 @@ onMounted(() => {
                                 <tr class="bg-brand-red">
                                     <th :class="thClass">Perangkat</th>
                                     <th :class="thClass">Alamat IP</th>
-                                    <th :class="thClass">Muali</th>
+                                    <th :class="thClass">Mulai</th>
                                     <th :class="thClass">Berakhir</th>
                                     <th :class="thClass">Alasan</th>
                                     <th :class="thClass">Diakhiri oleh</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr
-                                    v-for="session in recentSessions"
-                                    :key="session.id"
-                                    class="border-b border-gray-200 last:border-b-0 even:bg-gray-50"
-                                >
+                                <tr v-for="session in recentSessions" :key="session.id"
+                                    class="border-b border-gray-200 last:border-b-0 even:bg-gray-50">
                                     <td :class="tdClass">
                                         <span class="font-medium">{{
                                             session.device_name ?? '-'
-                                        }}</span>
-                                        <span
-                                            class="mt-0.5 block font-mono text-xs text-muted-foreground tabular-nums"
-                                        >
+                                            }}</span>
+                                        <span class="mt-0.5 block font-mono text-xs text-muted-foreground tabular-nums">
                                             {{ session.device_code ?? '-' }}
                                         </span>
                                     </td>
-                                    <td
-                                        :class="[
-                                            tdClass,
-                                            'font-mono tabular-nums',
-                                        ]"
-                                    >
+                                    <td :class="[
+                                        tdClass,
+                                        'font-mono tabular-nums',
+                                    ]">
                                         {{ session.ip_address }}
                                     </td>
-                                    <td
-                                        :class="[
-                                            tdClass,
-                                            'whitespace-nowrap tabular-nums',
-                                        ]"
-                                    >
+                                    <td :class="[
+                                        tdClass,
+                                        'whitespace-nowrap tabular-nums',
+                                    ]">
                                         {{
                                             formatTimestamp(session.started_at)
                                         }}
                                     </td>
-                                    <td
-                                        :class="[
-                                            tdClass,
-                                            'whitespace-nowrap tabular-nums',
-                                        ]"
-                                    >
+                                    <td :class="[
+                                        tdClass,
+                                        'whitespace-nowrap tabular-nums',
+                                    ]">
                                         {{ formatTimestamp(session.ended_at) }}
                                     </td>
                                     <td :class="tdClass">
@@ -389,30 +312,18 @@ onMounted(() => {
                     </div>
                 </CardContent>
 
-                <CardFooter
-                    v-if="pagination !== null && pagination.last_page > 1"
-                    class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
-                >
+                <CardFooter v-if="pagination !== null && pagination.last_page > 1"
+                    class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm text-muted-foreground tabular-nums">
                         Halaman {{ currentPage }} dari {{ lastPage }}
                     </p>
                     <div class="flex gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            class="min-h-11"
-                            :disabled="isBusy || currentPage <= 1"
-                            @click="goToPage(currentPage - 1)"
-                        >
+                        <Button type="button" variant="outline" class="min-h-11" :disabled="isBusy || currentPage <= 1"
+                            @click="goToPage(currentPage - 1)">
                             Sebelumnya
                         </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            class="min-h-11"
-                            :disabled="isBusy || currentPage >= lastPage"
-                            @click="goToPage(currentPage + 1)"
-                        >
+                        <Button type="button" variant="outline" class="min-h-11"
+                            :disabled="isBusy || currentPage >= lastPage" @click="goToPage(currentPage + 1)">
                             Berikutnya
                         </Button>
                     </div>
@@ -420,12 +331,8 @@ onMounted(() => {
             </Card>
 
             <div
-                class="flex items-start gap-3 rounded-lg border-l-4 border-brand-orange bg-[rgba(249,250,251,0.4)] p-4"
-            >
-                <Activity
-                    class="mt-0.5 size-5 shrink-0 text-brand-red"
-                    aria-hidden="true"
-                />
+                class="flex items-start gap-3 rounded-lg border-l-4 border-brand-orange bg-[rgba(249,250,251,0.4)] p-4">
+                <Activity class="mt-0.5 size-5 shrink-0 text-brand-red" aria-hidden="true" />
                 <p class="text-sm text-muted-foreground">
                     Daftar ini hanya diperbarui saat tombol Muat Ulang ditekan.
                     Alamat IP adalah alamat klien yang tercatat saat perangkat
@@ -434,12 +341,7 @@ onMounted(() => {
             </div>
         </template>
 
-        <TerminateKioskSessionDialog
-            v-model:open="isTerminateDialogOpen"
-            :session="terminatingSession"
-            :error="terminateError"
-            :is-terminating="terminatingId !== null"
-            @confirm="confirmTerminate"
-        />
+        <TerminateKioskSessionDialog v-model:open="isTerminateDialogOpen" :session="terminatingSession"
+            :error="terminateError" :is-terminating="terminatingId !== null" @confirm="confirmTerminate" />
     </div>
 </template>

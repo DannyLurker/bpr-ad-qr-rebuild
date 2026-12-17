@@ -281,8 +281,8 @@ spec [0014](../specs/0014-settings-session-control/index.md)
     - [x] `LobbyDeviceSessionService` with IP display, paginated history, remote termination, `/bff/lobby-device-sessions*`, `AppSidebar` entry, and `kiosk-sessions/Index.vue` (`AC-1`, `AC-5`, `AC-6`, `AC-7`, `AC-8`, `AC-9`)
     - [x] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-1` through `AC-9`)
 - [x] Verify it: `/check verify settings & session control`
-- [ ] Test it: `/test settings & session control`
-- [ ] Review it (fresh model): `/check review settings & session control`
+- [x] Test it: `/test settings & session control`
+- [x] Review it (fresh model): `/check review settings & session control`
 - [ ] Document it: `/document settings & session control`
 
 ### 15. Admin CRUD & forced password reset · needs a decision
