@@ -12,7 +12,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia;
+
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\deleteJson;
+use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
+use function Pest\Laravel\patchJson;
+use function Pest\Laravel\postJson;
 
 uses(RefreshDatabase::class);
 
@@ -65,57 +71,60 @@ it('enforces authentication and role access on /settings/users and /bff/users* (
     $admin = createUserWithRole(RoleCode::Admin);
     $lobbyDevice = createUserWithRole(RoleCode::LobbyDevice);
 
+    get('/settings/users')
+        ->assertRedirect('/login');
+
+    getJson('/bff/users')
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+    postJson('/bff/users', [])
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+    patchJson("/bff/users/{$target->id}", [])
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+    deleteJson("/bff/users/{$target->id}")
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+    postJson("/bff/users/{$target->id}/reset-password", [])
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+
     actingAs($admin)
         ->get('/settings/users')
         ->assertForbidden();
-
-    $this->getJsonactingAs('/bff/users')
-        ->assertUnauthorized()
-        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
-    $this->postJsonactingAs('/bff/users', [])
-        ->assertUnauthorized()
-        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
-    $this->patchJsonactingAs("/bff/users/{$target->id}", [])
-        ->assertUnauthorized()
-        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
-    $this->deleteJsonactingAs("/bff/users/{$target->id}")
-        ->assertUnauthorized()
-        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
-    $this->postJsonactingAs("/bff/users/{$target->id}/reset-password", [])
-        ->assertUnauthorized()
-        ->assertJsonPath('error.code', 'UNAUTHENTICATED');
 
     actingAs($mustChangeUser)
         ->get('/settings/users')
         ->assertRedirect('/password/force-change');
 
     foreach ([$admin, $lobbyDevice] as $unauthorized) {
-        actingAs($unauthorized)
-            ->get('/settings/users')
+        if ($unauthorized === $lobbyDevice) {
+            actingAsLobbyDevice($unauthorized);
+        } else {
+            actingAs($unauthorized);
+        }
+
+        get('/settings/users')
             ->assertForbidden();
 
-        actingAs($unauthorized)
-            ->getJson('/bff/users')
+        getJson('/bff/users')
             ->assertForbidden()
             ->assertJsonPath('error.code', 'FORBIDDEN');
 
-        actingAs($unauthorized)
-            ->postJson('/bff/users', [])
+        postJson('/bff/users', [])
             ->assertForbidden()
             ->assertJsonPath('error.code', 'FORBIDDEN');
 
-        actingAs($unauthorized)
-            ->patchJson("/bff/users/{$target->id}", [])
+        patchJson("/bff/users/{$target->id}", [])
             ->assertForbidden()
             ->assertJsonPath('error.code', 'FORBIDDEN');
 
-        actingAs($unauthorized)
-            ->deleteJson("/bff/users/{$target->id}")
+        deleteJson("/bff/users/{$target->id}")
             ->assertForbidden()
             ->assertJsonPath('error.code', 'FORBIDDEN');
 
-        actingAs($unauthorized)
-            ->postJson("/bff/users/{$target->id}/reset-password", [])
+        postJson("/bff/users/{$target->id}/reset-password", [])
             ->assertForbidden()
             ->assertJsonPath('error.code', 'FORBIDDEN');
     }
@@ -125,7 +134,7 @@ it('enforces authentication and role access on /settings/users and /bff/users* (
     actingAs($superAdmin)
         ->get('/settings/users')
         ->assertOk()
-        ->assertInertia(fn(AssertableInertia $page): AssertableInertia => $page->component('settings/Users'));
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->component('settings/Users'));
 });
 
 it('lists paginated users with filters, active session flags, and no N+1 queries (AC-2)', function (): void {
@@ -644,11 +653,12 @@ it('rolls back mutations when activity log creation fails (AC-7)', function (): 
 });
 
 it('exposes user_id on lobby device endpoints (AC-7)', function (): void {
+    roleFor(RoleCode::LobbyDevice);
     Setting::current()->update(['max_lobby_devices' => 5]);
     $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
 
     $createResponse = actingAs($superAdmin)
-        ->postJson('/bff/users', [
+        ->postJson('/bff/lobby-devices', [
             'device_code' => 'KIOS-UID-01',
             'device_name' => 'Kios User ID Check',
             'location' => 'Lobi',

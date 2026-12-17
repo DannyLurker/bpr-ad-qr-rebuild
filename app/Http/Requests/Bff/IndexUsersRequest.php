@@ -18,6 +18,14 @@ final class IndexUsersRequest extends FormRequest
         if (is_string($this->input('search'))) {
             $this->merge(['search' => trim($this->input('search'))]);
         }
+
+        if (is_string($this->input('is_active'))) {
+            $normalized = strtolower(trim($this->input('is_active')));
+
+            if ($normalized === 'true' || $normalized === 'false') {
+                $this->merge(['is_active' => $normalized === 'true']);
+            }
+        }
     }
 
     /**

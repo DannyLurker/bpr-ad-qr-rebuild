@@ -293,11 +293,11 @@ Let Super Admin create, edit, deactivate, or delete Admin and Lobby Device accou
 spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 
 - [x] Design it (spec): `/architect admin crud & password reset`
-- [ ] Build it: `/develop admin crud & password reset`
+- [x] Build it: `/develop admin crud & password reset`
     - [x] User lifecycle service, validation requests, response data, session revocation, audit records, and protected routes (`AC-1` through `AC-7`)
     - [x] OpenAPI contract, generated types, and Wayfinder helpers (`AC-7`, `AC-9`)
     - [x] Super Admin account screens and Lobby Device password reset controls (`AC-1`, `AC-8`)
-    - [ ] Feature verification and quality gates (`AC-1` through `AC-9`)
+    - [x] Feature verification and quality gates (`AC-1` through `AC-9`)
 - [ ] Verify it: `/check verify admin crud & password reset`
 - [ ] Test it: `/test admin crud & password reset`
 - [ ] Review it (fresh model): `/check review admin crud & password reset`

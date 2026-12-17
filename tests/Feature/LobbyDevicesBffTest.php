@@ -81,6 +81,7 @@ it('lists devices ordered by code with quota counts and session flags', function
 
     expect(array_keys($response->json('data.devices.0')))->toBe([
         'id',
+        'user_id',
         'device_code',
         'device_name',
         'location',

@@ -120,7 +120,7 @@ Following **Tracer Bullet**, deliver end to end vertical slices from backend use
 
 -   3. Build `resources/js/composables/useUserManagement.ts`, add the Super Admin `Pengguna` tab in `resources/js/layouts/settings/Layout.vue`, build `resources/js/pages/settings/Users.vue` (filters, paginated table with protected Super Admin and editable Lobby Device details using the existing device update endpoint, create/edit Admin modal, client random password helper, and reset/deactivate/delete confirmations), and add the `Reset Kata Sandi` modal and active session warning to `resources/js/pages/settings/LobbyDevices.vue` / `useLobbyDevices.ts` following `design.md` and `antislop`, satisfies **AC-1**, **AC-8**.
 
-4. Write Pest feature tests (`UserManagementBffTest`) and Vitest composable/UI tests (`useUserManagement.test.ts`), then run `pnpm run api:check`, `pnpm run check`, `pnpm run types:check`, `pnpm run build`, `pnpm test`, and `composer ci:check`, satisfies **AC-1** through **AC-9**.
+- [x] 4. Write Pest feature tests (`UserManagementBffTest`) and Vitest composable/UI tests (`useUserManagement.test.ts`), then run `pnpm run api:check`, `pnpm run check`, `pnpm run types:check`, `pnpm run build`, `pnpm test`, and `composer ci:check`, satisfies **AC-1** through **AC-9**.
 
 ## Consequences
 
