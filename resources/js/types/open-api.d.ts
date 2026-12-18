@@ -437,6 +437,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check master data and selected lobby printer connectivity
+         * @description Probes are read only network checks. The all scope does not write an audit row; explicit master or printer scopes are recorded in activity_logs. Only active lobby devices are returned, and an invalid requested device falls back to the default active device resolution order.
+         */
+        get: operations["indexDiagnostics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/transaction-logs": {
         parameters: {
             query?: never;
@@ -1011,6 +1031,57 @@ export interface components {
             /** Format: email */
             email: string | null;
             is_deleted: boolean;
+        };
+        DiagnosticsData: {
+            master: components["schemas"]["DiagnosticsMasterData"] | null;
+            printer: components["schemas"]["DiagnosticsPrinterData"] | null;
+            devices: components["schemas"]["DiagnosticsDeviceOption"][];
+            recent_checks: components["schemas"]["DiagnosticsRecentCheck"][];
+        };
+        DiagnosticsMasterData: {
+            /** @enum {string} */
+            mode: "mock" | "http";
+            driver_label: string;
+            /** @enum {string} */
+            state: "simulation" | "reachable" | "unreachable" | "not_configured";
+            http_status: number | null;
+            latency_ms: number | null;
+            host_display: string | null;
+            /** Format: date-time */
+            checked_at: string;
+        };
+        DiagnosticsPrinterDevice: {
+            id: number;
+            device_code: string;
+            device_name: string;
+        };
+        DiagnosticsPrinterData: {
+            device: components["schemas"]["DiagnosticsPrinterDevice"] | null;
+            /** @enum {string} */
+            state: "reachable" | "unreachable" | "not_configured" | "no_device";
+            printer_address: string | null;
+            /** @constant */
+            port: 9100;
+            latency_ms: number | null;
+            /** Format: date-time */
+            checked_at: string;
+        };
+        DiagnosticsDeviceOption: {
+            id: number;
+            device_code: string;
+            device_name: string;
+            printer_ip: string | null;
+            has_printer_ip: boolean;
+        };
+        DiagnosticsRecentCheck: {
+            /** @enum {string} */
+            kind: "master_check" | "printer_check" | "test_print";
+            label: string;
+            /** @enum {string} */
+            result: "success" | "failed" | "simulation" | "not_configured";
+            device_code: string | null;
+            /** Format: date-time */
+            created_at: string;
         };
         ActivityLogData: {
             id: number;
@@ -2849,6 +2920,85 @@ export interface operations {
                     "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
                         data: components["schemas"]["ActivityLogData"][];
                         meta: components["schemas"]["ActivityLogListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    indexDiagnostics: {
+        parameters: {
+            query?: {
+                /** @description Select which service to probe. Defaults to all. */
+                probe?: "all" | "master" | "printer";
+                /** @description Active lobby device to check. Unknown or inactive ids use the default active device. */
+                lobby_device_id?: number;
+            };
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Diagnostic status, active device options, and recent deliberate checks */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Status diagnostik berhasil dimuat.",
+                     *       "data": {
+                     *         "master": {
+                     *           "mode": "mock",
+                     *           "driver_label": "MockMasterDataClient",
+                     *           "state": "simulation",
+                     *           "http_status": null,
+                     *           "latency_ms": null,
+                     *           "host_display": null,
+                     *           "checked_at": "2026-12-18T09:00:00+07:00"
+                     *         },
+                     *         "printer": {
+                     *           "device": {
+                     *             "id": 3,
+                     *             "device_code": "KIOS-01",
+                     *             "device_name": "Kios Lobi Utama"
+                     *           },
+                     *           "state": "not_configured",
+                     *           "printer_address": null,
+                     *           "port": 9100,
+                     *           "latency_ms": null,
+                     *           "checked_at": "2026-12-18T09:00:00+07:00"
+                     *         },
+                     *         "devices": [
+                     *           {
+                     *             "id": 3,
+                     *             "device_code": "KIOS-01",
+                     *             "device_name": "Kios Lobi Utama",
+                     *             "printer_ip": null,
+                     *             "has_printer_ip": false
+                     *           }
+                     *         ],
+                     *         "recent_checks": []
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["DiagnosticsData"];
                     };
                 };
             };

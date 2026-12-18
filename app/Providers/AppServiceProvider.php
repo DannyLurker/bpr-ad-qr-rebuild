@@ -6,6 +6,8 @@ use App\Http\Responses\LoginResponse;
 use App\Http\Responses\LogoutResponse;
 use App\Http\Responses\RoleRedirectResolver;
 use App\Http\Responses\TwoFactorLoginResponse;
+use App\Services\Diagnostics\Contracts\PrinterProbeInterface;
+use App\Services\Diagnostics\TcpPrinterProbe;
 use App\Services\Kiosk\Printing\Contracts\PrinterConnectorFactoryInterface;
 use App\Services\Kiosk\Printing\Mike42ReceiptPrinter;
 use App\Services\Kiosk\Printing\NetworkPrinterConnectorFactory;
@@ -53,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->bind(PrinterConnectorFactoryInterface::class, NetworkPrinterConnectorFactory::class);
+        $this->app->bind(PrinterProbeInterface::class, TcpPrinterProbe::class);
         $this->app->singleton(ReceiptPrinterInterface::class, Mike42ReceiptPrinter::class);
     }
 

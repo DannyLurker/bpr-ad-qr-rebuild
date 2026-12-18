@@ -22,6 +22,8 @@ tags:
       description: Staff customer kiosk PIN status inspection and reset endpoints
     - name: Log Viewers
       description: Super Admin activity and transaction log viewer endpoints
+    - name: Diagnostics
+      description: Super Admin health checks for the master data service and lobby printers
 paths:
     /bff/contract-ping:
         get:
@@ -1490,6 +1492,95 @@ paths:
                                               device_name: Kios Lobi Utama
                                               email: kios1@bpragradhana.test
                                               is_deleted: false
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/diagnostics:
+        get:
+            operationId: indexDiagnostics
+            summary: Check master data and selected lobby printer connectivity
+            description: >-
+                Probes are read only network checks. The all scope does not write an audit row;
+                explicit master or printer scopes are recorded in activity_logs. Only active
+                lobby devices are returned, and an invalid requested device falls back to the
+                default active device resolution order.
+            tags:
+                - Diagnostics
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - name: probe
+                  in: query
+                  required: false
+                  description: Select which service to probe. Defaults to all.
+                  schema:
+                      type: string
+                      enum: [all, master, printer]
+                      default: all
+                - name: lobby_device_id
+                  in: query
+                  required: false
+                  description: Active lobby device to check. Unknown or inactive ids use the default active device.
+                  schema:
+                      type: integer
+                      minimum: 1
+            responses:
+                '200':
+                    description: Diagnostic status, active device options, and recent deliberate checks
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data]
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/DiagnosticsData'
+                            example:
+                                success: true
+                                message: Status diagnostik berhasil dimuat.
+                                data:
+                                    master:
+                                        mode: mock
+                                        driver_label: MockMasterDataClient
+                                        state: simulation
+                                        http_status: null
+                                        latency_ms: null
+                                        host_display: null
+                                        checked_at: '2026-12-18T09:00:00+07:00'
+                                    printer:
+                                        device:
+                                            id: 3
+                                            device_code: KIOS-01
+                                            device_name: Kios Lobi Utama
+                                        state: not_configured
+                                        printer_address: null
+                                        port: 9100
+                                        latency_ms: null
+                                        checked_at: '2026-12-18T09:00:00+07:00'
+                                    devices:
+                                        - id: 3
+                                          device_code: KIOS-01
+                                          device_name: Kios Lobi Utama
+                                          printer_ip: null
+                                          has_printer_ip: false
+                                    recent_checks: []
+                                meta:
                                     request_id: 550e8400-e29b-41d4-a716-446655440000
                 '401':
                     $ref: '#/components/responses/UnauthenticatedError'
@@ -3571,6 +3662,119 @@ components:
                     maxLength: 255
                 is_deleted:
                     type: boolean
+        DiagnosticsData:
+            type: object
+            additionalProperties: false
+            required: [master, printer, devices, recent_checks]
+            properties:
+                master:
+                    anyOf:
+                        - $ref: '#/components/schemas/DiagnosticsMasterData'
+                        - type: 'null'
+                printer:
+                    anyOf:
+                        - $ref: '#/components/schemas/DiagnosticsPrinterData'
+                        - type: 'null'
+                devices:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/DiagnosticsDeviceOption'
+                recent_checks:
+                    type: array
+                    maxItems: 5
+                    items:
+                        $ref: '#/components/schemas/DiagnosticsRecentCheck'
+        DiagnosticsMasterData:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    mode,
+                    driver_label,
+                    state,
+                    http_status,
+                    latency_ms,
+                    host_display,
+                    checked_at,
+                ]
+            properties:
+                mode:
+                    type: string
+                    enum: [mock, http]
+                driver_label:
+                    type: string
+                state:
+                    type: string
+                    enum: [simulation, reachable, unreachable, not_configured]
+                http_status:
+                    type: [integer, 'null']
+                latency_ms:
+                    type: [integer, 'null']
+                host_display:
+                    type: [string, 'null']
+                checked_at:
+                    type: string
+                    format: date-time
+        DiagnosticsPrinterDevice:
+            type: object
+            additionalProperties: false
+            required: [id, device_code, device_name]
+            properties:
+                id: { type: integer, minimum: 1 }
+                device_code: { type: string, maxLength: 50 }
+                device_name: { type: string, maxLength: 150 }
+        DiagnosticsPrinterData:
+            type: object
+            additionalProperties: false
+            required:
+                [device, state, printer_address, port, latency_ms, checked_at]
+            properties:
+                device:
+                    anyOf:
+                        - $ref: '#/components/schemas/DiagnosticsPrinterDevice'
+                        - type: 'null'
+                state:
+                    type: string
+                    enum: [reachable, unreachable, not_configured, no_device]
+                printer_address:
+                    type: [string, 'null']
+                port:
+                    type: integer
+                    const: 9100
+                latency_ms:
+                    type: [integer, 'null']
+                checked_at:
+                    type: string
+                    format: date-time
+        DiagnosticsDeviceOption:
+            type: object
+            additionalProperties: false
+            required: [id, device_code, device_name, printer_ip, has_printer_ip]
+            properties:
+                id: { type: integer, minimum: 1 }
+                device_code: { type: string, maxLength: 50 }
+                device_name: { type: string, maxLength: 150 }
+                printer_ip:
+                    type: [string, 'null']
+                has_printer_ip:
+                    type: boolean
+        DiagnosticsRecentCheck:
+            type: object
+            additionalProperties: false
+            required: [kind, label, result, device_code, created_at]
+            properties:
+                kind:
+                    type: string
+                    enum: [master_check, printer_check, test_print]
+                label: { type: string }
+                result:
+                    type: string
+                    enum: [success, failed, simulation, not_configured]
+                device_code:
+                    type: [string, 'null']
+                created_at:
+                    type: string
+                    format: date-time
         ActivityLogData:
             type: object
             additionalProperties: false

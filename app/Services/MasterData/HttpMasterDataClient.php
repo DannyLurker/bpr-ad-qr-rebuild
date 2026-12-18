@@ -101,7 +101,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
 
         $path = $target === 'cif' ? $config['cif_path'] : $config['account_path'];
         $payloadKey = $target === 'cif' ? $config['cif_payload_key'] : $config['account_payload_key'];
-        $url = rtrim($config['base_url'], '/') . '/' . ltrim($path, '/');
+        $url = rtrim($config['base_url'], '/').'/'.ltrim($path, '/');
 
         $pending = Http::asJson()
             ->acceptJson()
@@ -111,7 +111,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
 
         if ($config['auth_token'] !== '') {
             $headerValue = $config['auth_scheme'] !== ''
-                ? $config['auth_scheme'] . ' ' . $config['auth_token']
+                ? $config['auth_scheme'].' '.$config['auth_token']
                 : $config['auth_token'];
 
             $pending = $pending->withHeaders([
@@ -123,7 +123,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
             $pending = $pending->retry(
                 times: 1 + $config['retry_times'],
                 sleepMilliseconds: $config['retry_sleep_ms'],
-                when: static fn(Throwable $exception): bool => $exception instanceof ConnectionException
+                when: static fn (Throwable $exception): bool => $exception instanceof ConnectionException
                     || ($exception instanceof RequestException && $exception->response->serverError()),
                 throw: false,
             );
@@ -284,7 +284,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
         $messages = array_filter([
             $exception->getMessage(),
             $exception->getPrevious()?->getMessage(),
-        ], static fn(?string $msg): bool => is_string($msg) && $msg !== '');
+        ], static fn (?string $msg): bool => is_string($msg) && $msg !== '');
 
         foreach ($messages as $message) {
             $normalized = strtolower($message);

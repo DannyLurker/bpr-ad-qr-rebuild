@@ -7,6 +7,7 @@ use App\Http\Controllers\Bff\DestroyUserController;
 use App\Http\Controllers\Bff\DownloadBulkQrPdfController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
 use App\Http\Controllers\Bff\IndexActivityLogsController;
+use App\Http\Controllers\Bff\IndexDiagnosticsController;
 use App\Http\Controllers\Bff\IndexLobbyDevicesController;
 use App\Http\Controllers\Bff\IndexLobbyDeviceSessionsController;
 use App\Http\Controllers\Bff\IndexTransactionLogsController;
@@ -174,6 +175,10 @@ Route::prefix('bff')
         Route::get('/activity-logs', IndexActivityLogsController::class)
             ->middleware('role:super_admin')
             ->name('activity-logs.index');
+
+        Route::get('/diagnostics', IndexDiagnosticsController::class)
+            ->middleware('role:super_admin')
+            ->name('diagnostics.index');
 
         Route::get('/transaction-logs', IndexTransactionLogsController::class)
             ->middleware('role:super_admin')

@@ -156,6 +156,16 @@ export type TransactionLogFilterOptionsData =
     components['schemas']['TransactionLogFilterOptionsData'];
 export type TransactionLogTypeData =
     components['schemas']['TransactionLogTypeData'];
+export type DiagnosticsData =
+    paths['/bff/diagnostics']['get']['responses'][200]['content']['application/json']['data'];
+export type DiagnosticsMasterData =
+    components['schemas']['DiagnosticsMasterData'];
+export type DiagnosticsPrinterData =
+    components['schemas']['DiagnosticsPrinterData'];
+export type DiagnosticsDeviceOption =
+    components['schemas']['DiagnosticsDeviceOption'];
+export type DiagnosticsRecentCheck =
+    components['schemas']['DiagnosticsRecentCheck'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

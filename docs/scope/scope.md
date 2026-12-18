@@ -311,10 +311,10 @@ Provide searchable and filterable back office tables for `transaction_logs` and 
 spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/LogViewerService.php`, `database/migrations/2026_12_18_113208_add_log_viewer_indexes.php`, `app/Http/Controllers/Bff/IndexActivityLogsController.php`, `app/Http/Requests/Bff/ListActivityLogsRequest.php`, `app/Http/Controllers/Bff/IndexTransactionLogsController.php`, `app/Http/Requests/Bff/ListTransactionLogsRequest.php`, `app/Http/Controllers/LogViewerController.php`, `resources/js/pages/logs/Index.vue`, `resources/js/components/AppSidebar.vue`
 
 - [x] Design it (spec): `/architect log viewers`
-- [ ] Build it: `/develop log viewers`
+- [x] Build it: `/develop log viewers`
     - [x] Index migration, `LogViewerService` with the activity query, metadata sanitizer and filter options, activity BFF endpoint, and its OpenAPI contract (`AC-2`, `AC-4`, `AC-7`, `AC-8`)
     - [x] Transaction query and BFF endpoint with its OpenAPI contract (`AC-3`, `AC-8`)
-    - [ ] Super Admin only `/logs` page route with the fail closed page open audit row and sidebar gate, plus the Vue page with Aktivitas and Transaksi tabs, composables, filters, sort toggle and expandable rows (`AC-1`, `AC-5`, `AC-6`)
+    - [x] Super Admin only `/logs` page route with the fail closed page open audit row and sidebar gate, plus the Vue page with Aktivitas and Transaksi tabs, composables, filters, sort toggle and expandable rows (`AC-1`, `AC-5`, `AC-6`)
     - [x] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-8`)
 - [ ] Verify it: `/check verify log viewers`
 - [ ] Test it: `/test log viewers`
@@ -326,12 +326,12 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
 Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action. Only super admin can access this feature
 **Done when:** staff can inspect live or mock bank API health and send a thermal test slip from the back office with clear Indonesian error feedback when unreachable.
 
-spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Services/MasterData/Contracts/MasterDataClientInterface.php`, `app/Services/MasterData/Data/MasterDataProbeResult.php`, `app/Services/MasterData/MockMasterDataClient.php`, `app/Services/MasterData/HttpMasterDataClient.php`, `tests/Feature/HttpMasterDataClientTest.php`
+spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Providers/AppServiceProvider.php`, `app/Services/MasterData/Contracts/MasterDataClientInterface.php`, `app/Services/MasterData/Data/MasterDataProbeResult.php`, `app/Services/MasterData/MockMasterDataClient.php`, `app/Services/MasterData/HttpMasterDataClient.php`, `app/Services/Diagnostics/Contracts/PrinterProbeInterface.php`, `app/Services/Diagnostics/DiagnosticsService.php`, `app/Services/Diagnostics/TcpPrinterProbe.php`, `app/Http/Requests/Bff/ListDiagnosticsRequest.php`, `app/Http/Controllers/Bff/IndexDiagnosticsController.php`, `routes/web.php`, `openapi/openapi.yaml`, `resources/js/types/api.ts`, `tests/Feature/DiagnosticsBffTest.php`
 
 - [x] Design it (spec): `/architect health diagnostics`
 - [ ] Build it: `/develop health diagnostics`
     - [x] Probe method on the master data client interface (mock simulation answer, token free http base URL request, latency and status recording) with unit tests (`AC-2`)
-    - [ ] Diagnostics service (device resolution, zero byte printer probe, audit writers, recent checks) and `GET /bff/diagnostics` status endpoint with its OpenAPI contract (`AC-3`, `AC-5`, `AC-7`)
+    - [x] Diagnostics service (device resolution, zero byte printer probe, audit writers, recent checks) and `GET /bff/diagnostics` status endpoint with its OpenAPI contract (`AC-3`, `AC-5`, `AC-7`)
     - [ ] Test print endpoint over the existing printer stack (device IP only, marked test slip, no transaction log) with its OpenAPI contract (`AC-4`, `AC-5`, `AC-7`)
     - [ ] Super Admin only `/diagnostics` page route and sidebar gate, Vue page with summary cards, picker, recheck and test print actions and recent checks, plus Pest and Vitest coverage and the full gates (`AC-1`, `AC-6`, `AC-7`)
 - [ ] Verify it: `/check verify health diagnostics`
