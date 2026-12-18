@@ -85,7 +85,7 @@ export function useActivityLogs() {
         clearDebounce();
         debounceTimer = setTimeout(() => {
             void load(1);
-        }, 300);
+        }, 1000);
     }
 
     watch([cifText, ipText], scheduleDebouncedLoad);

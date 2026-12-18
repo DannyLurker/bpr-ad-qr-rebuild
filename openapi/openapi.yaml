@@ -1373,7 +1373,18 @@ paths:
                   description: Matched on the action prefix before the first dot.
                   schema:
                       type: string
-                      enum: [auth, kiosk, master_data, qr_token, settings, lobby_device, user, customer_pin, log_viewer]
+                      enum:
+                          [
+                              auth,
+                              kiosk,
+                              master_data,
+                              qr_token,
+                              settings,
+                              lobby_device,
+                              user,
+                              customer_pin,
+                              log_viewer,
+                          ]
                 - name: cif
                   in: query
                   required: false
@@ -1599,7 +1610,10 @@ paths:
                                 data:
                                     - id: 17
                                       type:
-                                          { value: withdrawal, label: Slip Penarikan }
+                                          {
+                                              value: withdrawal,
+                                              label: Slip Penarikan,
+                                          }
                                       cif: '123456'
                                       account_number: '0012345678901'
                                       account_type: Tabungan
@@ -3560,7 +3574,20 @@ components:
         ActivityLogData:
             type: object
             additionalProperties: false
-            required: [id, action, description, actor, device, target_type, target_id, metadata, user_agent, ip_address, created_at]
+            required:
+                [
+                    id,
+                    action,
+                    description,
+                    actor,
+                    device,
+                    target_type,
+                    target_id,
+                    metadata,
+                    user_agent,
+                    ip_address,
+                    created_at,
+                ]
             properties:
                 id:
                     type: integer
@@ -3640,7 +3667,23 @@ components:
         TransactionLogData:
             type: object
             additionalProperties: false
-            required: [id, type, cif, account_number, account_type, account_owner_name, initiator_phone_number, source_of_funds, amount, remarks, transaction_date, created_at, device, session_ip_address]
+            required:
+                [
+                    id,
+                    type,
+                    cif,
+                    account_number,
+                    account_type,
+                    account_owner_name,
+                    initiator_phone_number,
+                    source_of_funds,
+                    amount,
+                    remarks,
+                    transaction_date,
+                    created_at,
+                    device,
+                    session_ip_address,
+                ]
             properties:
                 id:
                     type: integer

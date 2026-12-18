@@ -25,6 +25,9 @@ import { Spinner } from '@/components/ui/spinner';
 import type { LogDatePreset } from '@/composables/useActivityLogs';
 import { useTransactionLogs } from '@/composables/useTransactionLogs';
 import { formatDateId, formatRupiah, formatTimeWib } from '@/lib/formatters';
+import { ChevronsLeft, ChevronsRight } from '@lucide/vue';
+
+const MAX_VISIBLE_PAGES = 5;
 
 const {
     rows,
@@ -107,6 +110,18 @@ function formatTimestamp(value: string | null): string {
 function formatAmount(value: string): string {
     return formatRupiah(Number(value));
 }
+
+const visiblePages = computed<number[]>(() => {
+    const total = Math.max(1, lastPage.value);
+    const windowSize = Math.min(MAX_VISIBLE_PAGES, total);
+    const half = Math.floor(windowSize / 2);
+    const start = Math.min(
+        Math.max(1, currentPage.value - half),
+        total - windowSize + 1,
+    );
+
+    return Array.from({ length: windowSize }, (_, index) => start + index);
+});
 
 onMounted(() => {
     void load(1);
@@ -630,26 +645,59 @@ onMounted(() => {
                         Halaman {{ currentPage }} dari {{ lastPage }} ·
                         {{ pagination.total }} catatan
                     </p>
-                    <div class="flex gap-2">
+
+                    <nav
+                        aria-label="Navigasi halaman"
+                        class="flex items-center gap-1"
+                    >
                         <Button
                             type="button"
-                            variant="outline"
-                            class="min-h-11"
+                            variant="ghost"
+                            size="icon"
+                            class="min-h-11 min-w-11 text-muted-foreground hover:text-foreground"
                             :disabled="isLoading || currentPage <= 1"
+                            aria-label="Halaman sebelumnya"
                             @click="goToPage(currentPage - 1)"
                         >
-                            Sebelumnya
+                            <ChevronsLeft class="size-4" aria-hidden="true" />
                         </Button>
+
+                        <Button
+                            v-for="page in visiblePages"
+                            :key="page"
+                            type="button"
+                            :variant="
+                                page === currentPage ? 'default' : 'ghost'
+                            "
+                            size="icon"
+                            :class="[
+                                'min-h-11 min-w-11 tabular-nums',
+                                page === currentPage
+                                    ? 'cursor-default shadow-sm hover:bg-primary'
+                                    : 'font-normal text-muted-foreground hover:text-foreground',
+                            ]"
+                            :disabled="isLoading"
+                            :aria-current="
+                                page === currentPage ? 'page' : undefined
+                            "
+                            :aria-label="`Halaman ${page}`"
+                            @click="page !== currentPage && goToPage(page)"
+                        >
+                            {{ page }}
+                        </Button>
+
                         <Button
                             type="button"
-                            variant="outline"
-                            class="min-h-11"
+                            variant="ghost"
+                            size="icon"
+                            class="min-h-11 min-w-11 text-muted-foreground hover:text-foreground"
                             :disabled="isLoading || currentPage >= lastPage"
+                            aria-label="Halaman berikutnya"
                             @click="goToPage(currentPage + 1)"
                         >
-                            Berikutnya
+                            <ChevronsRight class="size-4" aria-hidden="true" />
                         </Button>
-                    </div>
+                    </nav>
                 </CardFooter>
             </Card>
         </template>

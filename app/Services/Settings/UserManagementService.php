@@ -34,11 +34,11 @@ final class UserManagementService
             ->with([
                 'role',
                 'creator:id,name',
-                'lobbyDevice' => fn($query) => $query->withTrashed(),
+                'lobbyDevice' => fn ($query) => $query->withTrashed(),
             ]);
 
         if (isset($filters['search']) && $filters['search'] !== '') {
-            $search = '%' . Str::lower($filters['search']) . '%';
+            $search = '%'.Str::lower($filters['search']).'%';
             $query->where(function ($query) use ($search): void {
                 $query->whereRaw('LOWER(name) LIKE ?', [$search])
                     ->orWhereRaw('LOWER(email) LIKE ?', [$search]);
@@ -46,7 +46,7 @@ final class UserManagementService
         }
 
         if (isset($filters['role'])) {
-            $query->whereHas('role', fn($query) => $query->where('code', $filters['role']));
+            $query->whereHas('role', fn ($query) => $query->where('code', $filters['role']));
         }
 
         if (array_key_exists('is_active', $filters)) {
@@ -65,7 +65,7 @@ final class UserManagementService
                 ->whereIn('user_id', $users->getCollection()->modelKeys())
                 ->distinct()
                 ->pluck('user_id')
-                ->map(static fn(mixed $id): int => (int) $id)
+                ->map(static fn (mixed $id): int => (int) $id)
                 ->all();
         }
 
@@ -81,7 +81,7 @@ final class UserManagementService
         return [
             'users' => $users,
             'super_admin_count' => User::query()
-                ->whereHas('role', fn($query) => $query->where('code', RoleCode::SuperAdmin->value))
+                ->whereHas('role', fn ($query) => $query->where('code', RoleCode::SuperAdmin->value))
                 ->count(),
         ];
     }
@@ -244,8 +244,8 @@ final class UserManagementService
             ? $user->lobbyDevice?->active_session_id !== null
             : config('session.driver') === 'database'
             && DB::table((string) config('session.table', 'sessions'))
-            ->where('user_id', $user->getKey())
-            ->exists();
+                ->where('user_id', $user->getKey())
+                ->exists();
 
         $user->setAttribute('has_active_session', $hasActiveSession);
 

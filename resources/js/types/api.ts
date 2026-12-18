@@ -144,14 +144,12 @@ export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
 export type ResetUserPasswordRequest =
     components['schemas']['ResetUserPasswordRequest'];
 export type ActivityLogData = components['schemas']['ActivityLogData'];
-export type ActivityLogListMeta =
-    components['schemas']['ActivityLogListMeta'];
+export type ActivityLogListMeta = components['schemas']['ActivityLogListMeta'];
 export type ActivityLogFilterOptionsData =
     components['schemas']['ActivityLogFilterOptionsData'];
 export type LogActorData = components['schemas']['LogActorData'];
 export type LogDeviceData = components['schemas']['LogDeviceData'];
-export type TransactionLogData =
-    components['schemas']['TransactionLogData'];
+export type TransactionLogData = components['schemas']['TransactionLogData'];
 export type TransactionLogListMeta =
     components['schemas']['TransactionLogListMeta'];
 export type TransactionLogFilterOptionsData =
