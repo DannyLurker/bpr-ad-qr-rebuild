@@ -1,0 +1,657 @@
+<script setup lang="ts">
+import { ChevronDown, ChevronRight, RefreshCw, ScrollText } from '@lucide/vue';
+import { computed, onMounted, ref } from 'vue';
+import AlertError from '@/components/AlertError.vue';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
+import type { LogDatePreset } from '@/composables/useActivityLogs';
+import { useTransactionLogs } from '@/composables/useTransactionLogs';
+import { formatDateId, formatRupiah, formatTimeWib } from '@/lib/formatters';
+
+const {
+    rows,
+    pagination,
+    filterDevices,
+    isLoading,
+    pageError,
+    pageErrorRequestId,
+    fromDate,
+    untilDate,
+    activePreset,
+    typeFilter,
+    searchText,
+    cifText,
+    deviceFilter,
+    emailFilter,
+    ipText,
+    sortOrder,
+    currentPage,
+    lastPage,
+    load,
+    applyFilters,
+    applyPreset,
+    onDateChange,
+    setSort,
+    goToPage,
+} = useTransactionLogs();
+
+const pageErrors = computed(() =>
+    pageError.value !== null ? [pageError.value] : [],
+);
+
+const presets: { value: Exclude<LogDatePreset, 'custom'>; label: string }[] = [
+    { value: 'today', label: 'Hari ini' },
+    { value: '7', label: '7 hari terakhir' },
+    { value: '30', label: '30 hari terakhir' },
+    { value: 'all', label: 'Semua waktu' },
+];
+
+const deviceEmailOptions = computed(() => {
+    const seen = new Set<string>();
+    const emails: string[] = [];
+
+    for (const device of filterDevices.value) {
+        if (device.email !== null && !seen.has(device.email)) {
+            seen.add(device.email);
+            emails.push(device.email);
+        }
+    }
+
+    return emails;
+});
+
+const expandedIds = ref<number[]>([]);
+
+function toggleExpand(id: number): void {
+    expandedIds.value = expandedIds.value.includes(id)
+        ? expandedIds.value.filter((expandedId) => expandedId !== id)
+        : [...expandedIds.value, id];
+}
+
+function isExpanded(id: number): boolean {
+    return expandedIds.value.includes(id);
+}
+
+const thClass =
+    'px-4 py-3 font-label text-xs font-bold tracking-[0.15em] text-white uppercase';
+const thAmountClass = `${thClass} text-right`;
+const tdClass = 'px-4 py-3';
+const tdAmountClass = `${tdClass} text-right font-medium tabular-nums`;
+
+function formatTimestamp(value: string | null): string {
+    if (value === null) {
+        return '-';
+    }
+
+    return `${formatDateId(value)}, ${formatTimeWib(value)}`;
+}
+
+function formatAmount(value: string): string {
+    return formatRupiah(Number(value));
+}
+
+onMounted(() => {
+    void load(1);
+});
+</script>
+
+<template>
+    <div class="flex flex-col gap-4">
+        <Card
+            v-if="isLoading && rows.length === 0"
+            class="border-border bg-card"
+        >
+            <CardContent>
+                <p
+                    class="flex items-center gap-2 py-6 text-sm text-muted-foreground"
+                    role="status"
+                >
+                    <Spinner aria-hidden="true" />
+                    Memuat log transaksi...
+                </p>
+            </CardContent>
+        </Card>
+
+        <template v-else-if="pageError !== null && rows.length === 0">
+            <AlertError :errors="pageErrors" :request-id="pageErrorRequestId" />
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="min-h-11"
+                    :disabled="isLoading"
+                    @click="load(1)"
+                >
+                    Coba Lagi
+                </Button>
+            </div>
+        </template>
+
+        <template v-else>
+            <AlertError
+                v-if="pageError !== null"
+                :errors="pageErrors"
+                :request-id="pageErrorRequestId"
+            />
+
+            <Card class="border-border bg-card">
+                <CardContent class="pt-6">
+                    <div class="flex flex-col gap-4">
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-3"
+                        >
+                            <div
+                                class="flex flex-wrap gap-2"
+                                role="group"
+                                aria-label="Periode"
+                            >
+                                <Button
+                                    v-for="preset in presets"
+                                    :key="preset.value"
+                                    type="button"
+                                    class="min-h-11 min-w-11"
+                                    :variant="
+                                        activePreset === preset.value
+                                            ? 'default'
+                                            : 'outline'
+                                    "
+                                    :aria-pressed="
+                                        activePreset === preset.value
+                                    "
+                                    :disabled="isLoading"
+                                    @click="applyPreset(preset.value)"
+                                >
+                                    {{ preset.label }}
+                                </Button>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                class="min-h-11 min-w-11"
+                                :disabled="isLoading"
+                                :aria-busy="isLoading"
+                                @click="load(currentPage)"
+                            >
+                                <Spinner v-if="isLoading" aria-hidden="true" />
+                                <RefreshCw v-else aria-hidden="true" />
+                                Muat Ulang
+                            </Button>
+                        </div>
+
+                        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <div class="grid gap-2">
+                                <Label for="transaction-from">Dari</Label>
+                                <Input
+                                    id="transaction-from"
+                                    v-model="fromDate"
+                                    type="date"
+                                    class="min-h-11 tabular-nums"
+                                    :disabled="isLoading"
+                                    @change="onDateChange"
+                                />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="transaction-until">Sampai</Label>
+                                <Input
+                                    id="transaction-until"
+                                    v-model="untilDate"
+                                    type="date"
+                                    class="min-h-11 tabular-nums"
+                                    :disabled="isLoading"
+                                    @change="onDateChange"
+                                />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="transaction-type">
+                                    Jenis transaksi
+                                </Label>
+                                <Select
+                                    v-model="typeFilter"
+                                    :disabled="isLoading"
+                                    @update:model-value="applyFilters"
+                                >
+                                    <SelectTrigger
+                                        id="transaction-type"
+                                        class="min-h-11 w-full bg-background"
+                                    >
+                                        <SelectValue
+                                            placeholder="Semua jenis"
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            value="all"
+                                            class="min-h-11"
+                                        >
+                                            Semua jenis
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="deposit"
+                                            class="min-h-11"
+                                        >
+                                            Slip Setoran
+                                        </SelectItem>
+                                        <SelectItem
+                                            value="withdrawal"
+                                            class="min-h-11"
+                                        >
+                                            Slip Penarikan
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="transaction-search">
+                                    Pencarian
+                                </Label>
+                                <Input
+                                    id="transaction-search"
+                                    v-model="searchText"
+                                    type="search"
+                                    autocomplete="off"
+                                    placeholder="Nomor rekening, CIF, nama, atau telepon"
+                                    class="min-h-11"
+                                    :disabled="isLoading"
+                                />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="transaction-device">
+                                    Perangkat
+                                </Label>
+                                <Select
+                                    v-model="deviceFilter"
+                                    :disabled="isLoading"
+                                    @update:model-value="applyFilters"
+                                >
+                                    <SelectTrigger
+                                        id="transaction-device"
+                                        class="min-h-11 w-full bg-background"
+                                    >
+                                        <SelectValue
+                                            placeholder="Semua perangkat"
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            value="all"
+                                            class="min-h-11"
+                                        >
+                                            Semua perangkat
+                                        </SelectItem>
+                                        <SelectItem
+                                            v-for="device in filterDevices"
+                                            :key="device.id"
+                                            :value="String(device.id)"
+                                            class="min-h-11"
+                                        >
+                                            {{ device.device_code }} ·
+                                            {{ device.device_name }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="transaction-email">
+                                    Email perangkat
+                                </Label>
+                                <Select
+                                    v-model="emailFilter"
+                                    :disabled="isLoading"
+                                    @update:model-value="applyFilters"
+                                >
+                                    <SelectTrigger
+                                        id="transaction-email"
+                                        class="min-h-11 w-full bg-background"
+                                    >
+                                        <SelectValue
+                                            placeholder="Semua email"
+                                        />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            value="all"
+                                            class="min-h-11"
+                                        >
+                                            Semua email
+                                        </SelectItem>
+                                        <SelectItem
+                                            v-for="email in deviceEmailOptions"
+                                            :key="email"
+                                            :value="email"
+                                            class="min-h-11"
+                                        >
+                                            {{ email }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="transaction-cif">CIF</Label>
+                                <Input
+                                    id="transaction-cif"
+                                    v-model="cifText"
+                                    type="text"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    placeholder="123456"
+                                    class="min-h-11 tabular-nums"
+                                    :disabled="isLoading"
+                                />
+                            </div>
+                            <div class="grid gap-2">
+                                <Label for="transaction-ip">Alamat IP</Label>
+                                <Input
+                                    id="transaction-ip"
+                                    v-model="ipText"
+                                    type="text"
+                                    inputmode="decimal"
+                                    autocomplete="off"
+                                    placeholder="192.168.1.10"
+                                    class="min-h-11 font-mono tabular-nums"
+                                    :disabled="isLoading"
+                                />
+                                <p class="text-xs text-muted-foreground">
+                                    Transaksi tanpa sesi kios tidak punya alamat
+                                    IP.
+                                </p>
+                            </div>
+                            <div class="grid gap-2">
+                                <Label>Urutan</Label>
+                                <div
+                                    class="flex gap-2"
+                                    role="group"
+                                    aria-label="Urutan"
+                                >
+                                    <Button
+                                        type="button"
+                                        class="min-h-11 min-w-11 flex-1"
+                                        :variant="
+                                            sortOrder === 'desc'
+                                                ? 'default'
+                                                : 'outline'
+                                        "
+                                        :aria-pressed="sortOrder === 'desc'"
+                                        :disabled="isLoading"
+                                        @click="setSort('desc')"
+                                    >
+                                        Terbaru
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        class="min-h-11 min-w-11 flex-1"
+                                        :variant="
+                                            sortOrder === 'asc'
+                                                ? 'default'
+                                                : 'outline'
+                                        "
+                                        :aria-pressed="sortOrder === 'asc'"
+                                        :disabled="isLoading"
+                                        @click="setSort('asc')"
+                                    >
+                                        Terlama
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card class="border-border bg-card">
+                <CardHeader>
+                    <CardTitle class="text-lg">Log transaksi</CardTitle>
+                    <CardDescription>
+                        Catatan slip yang sudah tercetak di perangkat kios.
+                    </CardDescription>
+                </CardHeader>
+
+                <CardContent>
+                    <div
+                        v-if="rows.length === 0"
+                        class="flex flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center"
+                    >
+                        <ScrollText
+                            class="size-10 text-muted-foreground"
+                            aria-hidden="true"
+                        />
+                        <p class="max-w-xs text-sm text-muted-foreground">
+                            Tidak ada data untuk filter ini. Coba longgarkan
+                            filter periode atau kata kunci yang Anda pakai.
+                        </p>
+                    </div>
+
+                    <div v-else class="overflow-x-auto">
+                        <table class="w-full min-w-300 text-left text-sm">
+                            <thead>
+                                <tr class="bg-brand-red">
+                                    <th :class="thClass">
+                                        <span class="sr-only">Detail</span>
+                                    </th>
+                                    <th :class="thClass">Waktu cetak</th>
+                                    <th :class="thClass">Tanggal transaksi</th>
+                                    <th :class="thClass">Jenis</th>
+                                    <th :class="thClass">CIF</th>
+                                    <th :class="thClass">Nomor rekening</th>
+                                    <th :class="thClass">Nama pemilik</th>
+                                    <th :class="thClass">Telepon</th>
+                                    <th :class="thAmountClass">Jumlah</th>
+                                    <th :class="thClass">Perangkat</th>
+                                    <th :class="thClass">IP sesi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template v-for="row in rows" :key="row.id">
+                                    <tr
+                                        class="border-b border-gray-200 last:border-b-0 even:bg-gray-50"
+                                    >
+                                        <td :class="tdClass">
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                class="min-h-11 min-w-11"
+                                                :aria-expanded="
+                                                    isExpanded(row.id)
+                                                "
+                                                aria-label="Tampilkan atau sembunyikan detail baris"
+                                                @click="toggleExpand(row.id)"
+                                            >
+                                                <ChevronDown
+                                                    v-if="isExpanded(row.id)"
+                                                    aria-hidden="true"
+                                                />
+                                                <ChevronRight
+                                                    v-else
+                                                    aria-hidden="true"
+                                                />
+                                            </Button>
+                                        </td>
+                                        <td
+                                            :class="[
+                                                tdClass,
+                                                'whitespace-nowrap tabular-nums',
+                                            ]"
+                                        >
+                                            {{
+                                                formatTimestamp(row.created_at)
+                                            }}
+                                        </td>
+                                        <td
+                                            :class="[
+                                                tdClass,
+                                                'whitespace-nowrap tabular-nums',
+                                            ]"
+                                        >
+                                            {{
+                                                formatDateId(
+                                                    row.transaction_date,
+                                                )
+                                            }}
+                                        </td>
+                                        <td :class="tdClass">
+                                            <Badge variant="secondary">
+                                                {{ row.type.label }}
+                                            </Badge>
+                                        </td>
+                                        <td
+                                            :class="[
+                                                tdClass,
+                                                'font-mono tabular-nums',
+                                            ]"
+                                        >
+                                            {{ row.cif }}
+                                        </td>
+                                        <td
+                                            :class="[
+                                                tdClass,
+                                                'font-mono tabular-nums',
+                                            ]"
+                                        >
+                                            {{ row.account_number }}
+                                        </td>
+                                        <td :class="tdClass">
+                                            {{ row.account_owner_name ?? '-' }}
+                                        </td>
+                                        <td
+                                            :class="[
+                                                tdClass,
+                                                'whitespace-nowrap tabular-nums',
+                                            ]"
+                                        >
+                                            {{ row.initiator_phone_number }}
+                                        </td>
+                                        <td :class="tdAmountClass">
+                                            {{ formatAmount(row.amount) }}
+                                        </td>
+                                        <td :class="tdClass">
+                                            <template
+                                                v-if="row.device !== null"
+                                            >
+                                                <span class="font-medium">
+                                                    {{ row.device.device_code }}
+                                                </span>
+                                                <span
+                                                    class="mt-0.5 block text-xs text-muted-foreground"
+                                                >
+                                                    {{ row.device.device_name }}
+                                                </span>
+                                                <Badge
+                                                    v-if="row.device.is_deleted"
+                                                    variant="secondary"
+                                                    class="mt-1"
+                                                >
+                                                    dihapus
+                                                </Badge>
+                                            </template>
+                                            <span v-else>-</span>
+                                        </td>
+                                        <td
+                                            :class="[
+                                                tdClass,
+                                                'font-mono tabular-nums',
+                                            ]"
+                                        >
+                                            {{ row.session_ip_address ?? '-' }}
+                                        </td>
+                                    </tr>
+                                    <tr
+                                        v-if="isExpanded(row.id)"
+                                        class="border-b border-gray-200 bg-gray-50 last:border-b-0"
+                                    >
+                                        <td colspan="11" class="px-4 py-4">
+                                            <dl
+                                                class="grid gap-4 text-sm sm:grid-cols-3"
+                                            >
+                                                <div class="grid gap-1">
+                                                    <dt
+                                                        class="font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase"
+                                                    >
+                                                        Jenis rekening
+                                                    </dt>
+                                                    <dd>
+                                                        {{ row.account_type }}
+                                                    </dd>
+                                                </div>
+                                                <div class="grid gap-1">
+                                                    <dt
+                                                        class="font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase"
+                                                    >
+                                                        Sumber dana
+                                                    </dt>
+                                                    <dd>
+                                                        {{
+                                                            row.source_of_funds ??
+                                                            '-'
+                                                        }}
+                                                    </dd>
+                                                </div>
+                                                <div class="grid gap-1">
+                                                    <dt
+                                                        class="font-label text-xs font-bold tracking-[0.15em] text-muted-foreground uppercase"
+                                                    >
+                                                        Keterangan
+                                                    </dt>
+                                                    <dd>
+                                                        {{ row.remarks ?? '-' }}
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </CardContent>
+
+                <CardFooter
+                    v-if="pagination !== null && pagination.total > 0"
+                    class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
+                >
+                    <p class="text-sm text-muted-foreground tabular-nums">
+                        Halaman {{ currentPage }} dari {{ lastPage }} ·
+                        {{ pagination.total }} catatan
+                    </p>
+                    <div class="flex gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            class="min-h-11"
+                            :disabled="isLoading || currentPage <= 1"
+                            @click="goToPage(currentPage - 1)"
+                        >
+                            Sebelumnya
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            class="min-h-11"
+                            :disabled="isLoading || currentPage >= lastPage"
+                            @click="goToPage(currentPage + 1)"
+                        >
+                            Berikutnya
+                        </Button>
+                    </div>
+                </CardFooter>
+            </Card>
+        </template>
+    </div>
+</template>
