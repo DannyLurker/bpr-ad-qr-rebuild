@@ -43,42 +43,42 @@ Reasoning and options: see [rationale.md](rationale.md).
 
 No new entities and no migration. Reuses existing tables and adds one method to an existing interface:
 
-| Entity or seam | What this feature uses | Relationships used | Notes |
-| --- | --- | --- | --- |
-| `MasterDataClientInterface` (seam, Spec 0004) | New probe method returning `mode`, `state`, `http_status`, `latency_ms` | Bound to `MockMasterDataClient` or `HttpMasterDataClient` by driver config | Mock performs no network call; http sends a token free `GET` to the base URL root and maps missing config to `not_configured` without throwing |
-| `activity_logs` | Four new action strings (AC-5) with device, result, latency and description metadata | Actor is the signed in Super Admin; printer and test print rows target the lobby device | Append only as today; the existing `action` plus `created_at` index serves the latest `5` recent checks query |
-| `lobby_devices` | `device_code`, `device_name`, `printer_ip`, `is_active`, soft delete state for picker options | Picker lists active devices only; test print requires an active device with a valid printer IP | Blank printer IP never falls back to the global printer config in this feature |
-| `transaction_logs` | Nothing | Nothing | Explicitly untouched: test prints write no transaction row in any outcome |
-| Printer stack (Spec 0011) | `PrinterAddress` (port `9100`), `ReceiptPrinterInterface::print`, `SlipReceiptRenderer`, `PrinterResult` | Address built from the selected device `printer_ip` only | Reachability probe connects with a `2` second timeout and sends zero bytes; test print keeps the production `5` second connect behaviour of the adapter |
+| Entity or seam                                | What this feature uses                                                                                   | Relationships used                                                                             | Notes                                                                                                                                                   |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MasterDataClientInterface` (seam, Spec 0004) | New probe method returning `mode`, `state`, `http_status`, `latency_ms`                                  | Bound to `MockMasterDataClient` or `HttpMasterDataClient` by driver config                     | Mock performs no network call; http sends a token free `GET` to the base URL root and maps missing config to `not_configured` without throwing          |
+| `activity_logs`                               | Four new action strings (AC-5) with device, result, latency and description metadata                     | Actor is the signed in Super Admin; printer and test print rows target the lobby device        | Append only as today; the existing `action` plus `created_at` index serves the latest `5` recent checks query                                           |
+| `lobby_devices`                               | `device_code`, `device_name`, `printer_ip`, `is_active`, soft delete state for picker options            | Picker lists active devices only; test print requires an active device with a valid printer IP | Blank printer IP never falls back to the global printer config in this feature                                                                          |
+| `transaction_logs`                            | Nothing                                                                                                  | Nothing                                                                                        | Explicitly untouched: test prints write no transaction row in any outcome                                                                               |
+| Printer stack (Spec 0011)                     | `PrinterAddress` (port `9100`), `ReceiptPrinterInterface::print`, `SlipReceiptRenderer`, `PrinterResult` | Address built from the selected device `printer_ip` only                                       | Reachability probe connects with a `2` second timeout and sends zero bytes; test print keeps the production `5` second connect behaviour of the adapter |
 
 **State transitions**: None. Probes are stateless reads against external systems, and the only writes are append only audit rows.
 
 **API surface**:
 
-| Endpoint | Method | Key inputs | Key outputs | Auth | Key errors |
-| --- | --- | --- | --- | --- | --- |
-| `/diagnostics` | `GET` | none | Inertia page `diagnostics/Index` | `auth`, `active`, `password.changed`, `role:super_admin` | `302 /login`, `302 /password/force-change`, `403` |
-| `/bff/diagnostics` | `GET` | `probe` (`all`, `master`, `printer`, opt), `lobby_device_id` (int, opt) | `master` and `printer` sections (`null` when out of scope), picker `devices`, `recent_checks` latest `5` | `bff` group plus `role:super_admin` | `401`, `403`, `422`, `429`, `500` |
-| `/bff/diagnostics/test-print` | `POST` | `lobby_device_id` (int, req) | `printed`, `code`, `bytes_written`, `latency_ms`, `device_code`, `printer_address`, `checked_at` | `bff` group plus `role:super_admin` | `401`, `403`, `422`, `429`, `502`, `500` |
+| Endpoint                      | Method | Key inputs                                                              | Key outputs                                                                                              | Auth                                                     | Key errors                                        |
+| ----------------------------- | ------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------- |
+| `/diagnostics`                | `GET`  | none                                                                    | Inertia page `diagnostics/Index`                                                                         | `auth`, `active`, `password.changed`, `role:super_admin` | `302 /login`, `302 /password/force-change`, `403` |
+| `/bff/diagnostics`            | `GET`  | `probe` (`all`, `master`, `printer`, opt), `lobby_device_id` (int, opt) | `master` and `printer` sections (`null` when out of scope), picker `devices`, `recent_checks` latest `5` | `bff` group plus `role:super_admin`                      | `401`, `403`, `422`, `429`, `500`                 |
+| `/bff/diagnostics/test-print` | `POST` | `lobby_device_id` (int, req)                                            | `printed`, `code`, `bytes_written`, `latency_ms`, `device_code`, `printer_address`, `checked_at`         | `bff` group plus `role:super_admin`                      | `401`, `403`, `422`, `429`, `502`, `500`          |
 
 **Value sourcing**:
 
-| Action | Value produced / displayed | Source |
-| --- | --- | --- |
-| Master probe | `mode` | `config('bpr.master_data.driver')` through the bound client |
-| Master probe | `driver_label` | Class basename of the bound `MasterDataClientInterface` implementation |
-| Master probe | `host_display` | Scheme, host and optional port parsed from the validated `http.base_url` config; `null` in mock mode or when unconfigured; path and token never included |
-| Master probe | `state`, `http_status` | The single probe `GET` to the base URL root (AC-2), or the config validation outcome for `not_configured` |
-| Master probe | `latency_ms` | Monotonic timing around the probe request; `null` in mock and not configured states |
-| Printer probe | `printer_address`, `port` | Validated device `printer_ip` plus the `PrinterAddress::PORT` constant `9100` |
-| Printer probe | `state`, `latency_ms` | One TCP connect with a `2` second timeout to the printer address, zero bytes sent |
-| Printer probe | Selected `device` | Requested active `lobby_device_id`, else the AC-3 default resolution order over active devices |
-| Picker options | `devices` list | Active `lobby_devices` rows ordered by `device_code`, with `has_printer_ip` derived from the stored `printer_ip` |
-| Recent checks | `label`, `result`, `device_code`, `created_at` | Latest `5` `activity_logs` rows with the four diagnostics actions, `label` from stored `metadata.description`, `result` mapped per AC-5 |
-| Test print | Slip fields on paper | Fixed test document constants (AC-4) plus device code and current WIB timestamp in `remarks`, today in the app timezone as `transactionDate` |
-| Test print | `code`, `bytes_written`, `uncertain`, `latency_ms` | The returned `PrinterResult` from the existing printer stack and timing around the call |
-| Audit rows | Actor, IP, user agent, `request_id` | Signed in Super Admin, `$request->ip()`, truncated `$request->userAgent()`, `AssignRequestId` resolution, mirroring existing writers |
-| Checked times (UI) | `Pemeriksaan terakhir`, row times | Server `checked_at` and row `created_at` timestamps formatted to WIB by `lib/formatters.ts` |
+| Action             | Value produced / displayed                         | Source                                                                                                                                                   |
+| ------------------ | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Master probe       | `mode`                                             | `config('bpr.master_data.driver')` through the bound client                                                                                              |
+| Master probe       | `driver_label`                                     | Class basename of the bound `MasterDataClientInterface` implementation                                                                                   |
+| Master probe       | `host_display`                                     | Scheme, host and optional port parsed from the validated `http.base_url` config; `null` in mock mode or when unconfigured; path and token never included |
+| Master probe       | `state`, `http_status`                             | The single probe `GET` to the base URL root (AC-2), or the config validation outcome for `not_configured`                                                |
+| Master probe       | `latency_ms`                                       | Monotonic timing around the probe request; `null` in mock and not configured states                                                                      |
+| Printer probe      | `printer_address`, `port`                          | Validated device `printer_ip` plus the `PrinterAddress::PORT` constant `9100`                                                                            |
+| Printer probe      | `state`, `latency_ms`                              | One TCP connect with a `2` second timeout to the printer address, zero bytes sent                                                                        |
+| Printer probe      | Selected `device`                                  | Requested active `lobby_device_id`, else the AC-3 default resolution order over active devices                                                           |
+| Picker options     | `devices` list                                     | Active `lobby_devices` rows ordered by `device_code`, with `has_printer_ip` derived from the stored `printer_ip`                                         |
+| Recent checks      | `label`, `result`, `device_code`, `created_at`     | Latest `5` `activity_logs` rows with the four diagnostics actions, `label` from stored `metadata.description`, `result` mapped per AC-5                  |
+| Test print         | Slip fields on paper                               | Fixed test document constants (AC-4) plus device code and current WIB timestamp in `remarks`, today in the app timezone as `transactionDate`             |
+| Test print         | `code`, `bytes_written`, `uncertain`, `latency_ms` | The returned `PrinterResult` from the existing printer stack and timing around the call                                                                  |
+| Audit rows         | Actor, IP, user agent, `request_id`                | Signed in Super Admin, `$request->ip()`, truncated `$request->userAgent()`, `AssignRequestId` resolution, mirroring existing writers                     |
+| Checked times (UI) | `Pemeriksaan terakhir`, row times                  | Server `checked_at` and row `created_at` timestamps formatted to WIB by `lib/formatters.ts`                                                              |
 
 **Key invariants**:
 

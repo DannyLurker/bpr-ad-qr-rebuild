@@ -4,25 +4,25 @@ _Steps derived from spec 0015 acceptance criteria. `/check verify` runs these; `
 
 ## UI / manual
 
-- [ ] Sign in as Super Admin, open Pengaturan, then the Pengguna tab, and confirm the account table loads with the Super Admin row showing the Dilindungi badge and read only actions → AC-1, AC-8
-- [ ] Sign in as Admin, open `/settings/users`, and expect a 403 page → AC-1
-- [ ] Sign in as Lobby Device, open `/settings/users`, and expect a 403 page → AC-1
-- [ ] Create an Admin with the generated temporary password, sign out, sign in with the temporary password, and expect the forced password change page → AC-3, AC-6
-- [ ] Filter the Pengguna table by role and by inactive status, and confirm only matching accounts show → AC-2, AC-8
-- [ ] Deactivate a signed in Admin account, and confirm that account is signed out on its next request → AC-4
-- [ ] Reset an Admin password, and confirm the old session is signed out and the next sign in forces a password change → AC-6
-- [ ] Reset a Lobby Device password during an open kiosk session, and confirm the kiosk session ends and the device returns to sign in → AC-6, AC-7
-- [ ] Edit a Lobby Device row from Pengguna, and confirm the paired device name and active state sync in Perangkat Kios → AC-8
+- [x] Sign in as Super Admin, open Pengaturan, then the Pengguna tab, and confirm the account table loads with the Super Admin row showing the Dilindungi badge and read only actions → AC-1, AC-8
+- [x] Sign in as Admin, open `/settings/users`, and expect a 403 page → AC-1
+- [x] Sign in as Lobby Device, open `/settings/users`, and expect a 403 page → AC-1
+- [x] Create an Admin with the generated temporary password, sign out, sign in with the temporary password, and expect the forced password change page → AC-3, AC-6
+- [x] Filter the Pengguna table by role and by inactive status, and confirm only matching accounts show → AC-2, AC-8
+- [x] Deactivate a signed in Admin account, and confirm that account is signed out on its next request → AC-4
+- [x] Reset an Admin password, and confirm the old session is signed out and the next sign in forces a password change → AC-6
+- [x] Reset a Lobby Device password during an open kiosk session, and confirm the kiosk session ends and the device returns to sign in → AC-6, AC-7
+- [x] Edit a Lobby Device row from Pengguna, and confirm the paired device name and active state sync in Perangkat Kios → AC-8
 
 ## Commands
 
-- [ ] `php artisan test --compact tests/Feature/UserManagementBffTest.php` → 8 tests pass → AC-1 through AC-7
-- [ ] `pnpm test` → all Vitest tests pass, including `useUserManagement.test.ts` → AC-8
-- [ ] `pnpm run api:check` → generated OpenAPI types are current → AC-9
-- [ ] `pnpm run check` → format and lint clean → AC-9
-- [ ] `pnpm run types:check` and `composer types:check` → type checks clean → AC-9
-- [ ] `pnpm run build` → frontend build succeeds and the Vite manifest includes `settings/Users` → AC-9
-- [ ] `composer ci:check` → full backend and frontend gate passes → AC-9
+- [x] `php artisan test --compact tests/Feature/UserManagementBffTest.php` → 8 tests pass → AC-1 through AC-7
+- [x] `pnpm test` → all Vitest tests pass, including `useUserManagement.test.ts` → AC-8
+- [x] `pnpm run api:check` → generated OpenAPI types are current → AC-9
+- [x] `pnpm run check` → format and lint clean → AC-9
+- [x] `pnpm run types:check` and `composer types:check` → type checks clean → AC-9
+- [x] `pnpm run build` → frontend build succeeds and the Vite manifest includes `settings/Users` → AC-9
+- [x] `composer ci:check` → full backend and frontend gate passes → AC-9
 
 ## Acceptance criteria coverage
 
