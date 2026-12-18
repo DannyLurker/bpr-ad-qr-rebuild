@@ -20,6 +20,8 @@ tags:
       description: Lobby device session heartbeat endpoints
     - name: Customer Pins
       description: Staff customer kiosk PIN status inspection and reset endpoints
+    - name: Log Viewers
+      description: Super Admin activity and transaction log viewer endpoints
 paths:
     /bff/contract-ping:
         get:
@@ -1317,6 +1319,171 @@ paths:
                     $ref: '#/components/responses/ForbiddenError'
                 '404':
                     $ref: '#/components/responses/NotFoundError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+    /bff/activity-logs:
+        get:
+            operationId: listActivityLogs
+            summary: List activity logs with filters for Super Admin
+            description: Returns activity rows ordered by the sort direction at 15 per page. Date bounds are inclusive whole days in the app timezone. Actor and device labels resolve including soft deleted accounts. Metadata keys shaped like secrets are stripped server side before serialization.
+            tags:
+                - Log Viewers
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - name: page
+                  in: query
+                  required: false
+                  schema:
+                      type: integer
+                      minimum: 1
+                      default: 1
+                - name: from
+                  in: query
+                  required: false
+                  description: Inclusive start date (YYYY-MM-DD) on the row creation time.
+                  schema:
+                      type: string
+                      format: date
+                - name: until
+                  in: query
+                  required: false
+                  description: Inclusive end date (YYYY-MM-DD) on the row creation time. Must not be before from.
+                  schema:
+                      type: string
+                      format: date
+                - name: actor
+                  in: query
+                  required: false
+                  description: User primary key, or the literal system for rows with no actor.
+                  schema:
+                      anyOf:
+                          - type: integer
+                            minimum: 1
+                          - type: string
+                            enum: [system]
+                - name: action_group
+                  in: query
+                  required: false
+                  description: Matched on the action prefix before the first dot.
+                  schema:
+                      type: string
+                      enum: [auth, kiosk, master_data, qr_token, settings, lobby_device, user, customer_pin, log_viewer]
+                - name: cif
+                  in: query
+                  required: false
+                  description: Trimmed exact match on the target id.
+                  schema:
+                      type: string
+                      maxLength: 64
+                - name: lobby_device_id
+                  in: query
+                  required: false
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: lobby_device_email
+                  in: query
+                  required: false
+                  description: Exact match on the lobby device account email.
+                  schema:
+                      type: string
+                      format: email
+                      maxLength: 255
+                - name: ip_address
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      format: ip
+                - name: sort
+                  in: query
+                  required: false
+                  description: desc is newest first, asc is oldest first.
+                  schema:
+                      type: string
+                      enum: [desc, asc]
+                      default: desc
+            responses:
+                '200':
+                    description: Paginated activity rows with filter options in meta
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data, meta]
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/ActivityLogData'
+                                          meta:
+                                              $ref: '#/components/schemas/ActivityLogListMeta'
+                            example:
+                                success: true
+                                message: Log aktivitas berhasil dimuat.
+                                data:
+                                    - id: 42
+                                      action: kiosk.pin_failed
+                                      description: Percobaan PIN gagal untuk nasabah.
+                                      actor:
+                                          id: 7
+                                          name: Kios Lobi 1
+                                          is_deleted: false
+                                          role_code: lobby_device
+                                          role_label: Perangkat Lobi
+                                      device:
+                                          id: 3
+                                          device_code: KIOS-01
+                                          device_name: Kios Lobi Utama
+                                          email: kios1@bpragradhana.test
+                                          is_deleted: false
+                                      target_type: customer
+                                      target_id: '123456'
+                                      metadata:
+                                          request_id: 550e8400-e29b-41d4-a716-446655440000
+                                          description: Percobaan PIN gagal untuk nasabah.
+                                      user_agent: Mozilla/5.0
+                                      ip_address: 192.168.1.44
+                                      created_at: '2026-12-18T10:42:00+07:00'
+                                meta:
+                                    pagination:
+                                        {
+                                            current_page: 1,
+                                            per_page: 15,
+                                            total: 1,
+                                            last_page: 1,
+                                        }
+                                    filter_options:
+                                        actors:
+                                            - id: 7
+                                              name: Kios Lobi 1
+                                              role_code: lobby_device
+                                              role_label: Perangkat Lobi
+                                              is_deleted: false
+                                        devices:
+                                            - id: 3
+                                              device_code: KIOS-01
+                                              device_name: Kios Lobi Utama
+                                              email: kios1@bpragradhana.test
+                                              is_deleted: false
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
                 '422':
                     $ref: '#/components/responses/ValidationError'
                 '429':
@@ -3169,6 +3336,124 @@ components:
                 deleted:
                     type: boolean
                     const: true
+        ActivityLogListMeta:
+            allOf:
+                - $ref: '#/components/schemas/ApiMeta'
+                - type: object
+                  required: [pagination, filter_options]
+                  properties:
+                      pagination:
+                          $ref: '#/components/schemas/PaginationMeta'
+                      filter_options:
+                          $ref: '#/components/schemas/ActivityLogFilterOptionsData'
+        ActivityLogFilterOptionsData:
+            type: object
+            additionalProperties: false
+            required: [actors, devices]
+            properties:
+                actors:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/LogActorData'
+                devices:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/LogDeviceData'
+        LogActorData:
+            type: object
+            additionalProperties: false
+            required: [id, name, is_deleted, role_code, role_label]
+            properties:
+                id:
+                    type: integer
+                    minimum: 1
+                name:
+                    type: string
+                    maxLength: 255
+                is_deleted:
+                    type: boolean
+                role_code:
+                    type:
+                        - string
+                        - 'null'
+                    enum: [super_admin, admin, lobby_device, null]
+                role_label:
+                    type:
+                        - string
+                        - 'null'
+                    maxLength: 255
+        LogDeviceData:
+            type: object
+            additionalProperties: false
+            required: [id, device_code, device_name, email, is_deleted]
+            properties:
+                id:
+                    type: integer
+                    minimum: 1
+                device_code:
+                    type: string
+                    maxLength: 50
+                device_name:
+                    type: string
+                    maxLength: 150
+                email:
+                    type:
+                        - string
+                        - 'null'
+                    format: email
+                    maxLength: 255
+                is_deleted:
+                    type: boolean
+        ActivityLogData:
+            type: object
+            additionalProperties: false
+            required: [id, action, description, actor, device, target_type, target_id, metadata, user_agent, ip_address, created_at]
+            properties:
+                id:
+                    type: integer
+                    minimum: 1
+                action:
+                    type: string
+                    maxLength: 100
+                description:
+                    type:
+                        - string
+                        - 'null'
+                actor:
+                    anyOf:
+                        - $ref: '#/components/schemas/LogActorData'
+                        - type: 'null'
+                device:
+                    anyOf:
+                        - $ref: '#/components/schemas/LogDeviceData'
+                        - type: 'null'
+                target_type:
+                    type:
+                        - string
+                        - 'null'
+                    maxLength: 100
+                target_id:
+                    type:
+                        - string
+                        - 'null'
+                    maxLength: 100
+                metadata:
+                    type: object
+                    additionalProperties: true
+                user_agent:
+                    type:
+                        - string
+                        - 'null'
+                ip_address:
+                    type:
+                        - string
+                        - 'null'
+                    format: ip
+                created_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
         StoreUserRequest:
             type: object
             additionalProperties: false

@@ -417,6 +417,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/activity-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List activity logs with filters for Super Admin
+         * @description Returns activity rows ordered by the sort direction at 15 per page. Date bounds are inclusive whole days in the app timezone. Actor and device labels resolve including soft deleted accounts. Metadata keys shaped like secrets are stripped server side before serialization.
+         */
+        get: operations["listActivityLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/lobby-devices": {
         parameters: {
             query?: never;
@@ -947,6 +967,47 @@ export interface components {
         UserDeletedData: {
             /** @constant */
             deleted: true;
+        };
+        ActivityLogListMeta: components["schemas"]["ApiMeta"] & {
+            pagination: components["schemas"]["PaginationMeta"];
+            filter_options: components["schemas"]["ActivityLogFilterOptionsData"];
+        };
+        ActivityLogFilterOptionsData: {
+            actors: components["schemas"]["LogActorData"][];
+            devices: components["schemas"]["LogDeviceData"][];
+        };
+        LogActorData: {
+            id: number;
+            name: string;
+            is_deleted: boolean;
+            /** @enum {string|null} */
+            role_code: "super_admin" | "admin" | "lobby_device" | null;
+            role_label: string | null;
+        };
+        LogDeviceData: {
+            id: number;
+            device_code: string;
+            device_name: string;
+            /** Format: email */
+            email: string | null;
+            is_deleted: boolean;
+        };
+        ActivityLogData: {
+            id: number;
+            action: string;
+            description: string | null;
+            actor: components["schemas"]["LogActorData"] | null;
+            device: components["schemas"]["LogDeviceData"] | null;
+            target_type: string | null;
+            target_id: string | null;
+            metadata: {
+                [key: string]: unknown;
+            };
+            user_agent: string | null;
+            /** Format: ip */
+            ip_address: string | null;
+            /** Format: date-time */
+            created_at: string | null;
         };
         StoreUserRequest: {
             /** @description Trimmed before validation. */
@@ -2624,6 +2685,122 @@ export interface operations {
             401: components["responses"]["UnauthenticatedError"];
             403: components["responses"]["ForbiddenError"];
             404: components["responses"]["NotFoundError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    listActivityLogs: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description Inclusive start date (YYYY-MM-DD) on the row creation time. */
+                from?: string;
+                /** @description Inclusive end date (YYYY-MM-DD) on the row creation time. Must not be before from. */
+                until?: string;
+                /** @description User primary key, or the literal system for rows with no actor. */
+                actor?: number | "system";
+                /** @description Matched on the action prefix before the first dot. */
+                action_group?: "auth" | "kiosk" | "master_data" | "qr_token" | "settings" | "lobby_device" | "user" | "customer_pin" | "log_viewer";
+                /** @description Trimmed exact match on the target id. */
+                cif?: string;
+                lobby_device_id?: number;
+                /** @description Exact match on the lobby device account email. */
+                lobby_device_email?: string;
+                ip_address?: string;
+                /** @description desc is newest first, asc is oldest first. */
+                sort?: "desc" | "asc";
+            };
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated activity rows with filter options in meta */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Log aktivitas berhasil dimuat.",
+                     *       "data": [
+                     *         {
+                     *           "id": 42,
+                     *           "action": "kiosk.pin_failed",
+                     *           "description": "Percobaan PIN gagal untuk nasabah.",
+                     *           "actor": {
+                     *             "id": 7,
+                     *             "name": "Kios Lobi 1",
+                     *             "is_deleted": false,
+                     *             "role_code": "lobby_device",
+                     *             "role_label": "Perangkat Lobi"
+                     *           },
+                     *           "device": {
+                     *             "id": 3,
+                     *             "device_code": "KIOS-01",
+                     *             "device_name": "Kios Lobi Utama",
+                     *             "email": "kios1@bpragradhana.test",
+                     *             "is_deleted": false
+                     *           },
+                     *           "target_type": "customer",
+                     *           "target_id": "123456",
+                     *           "metadata": {
+                     *             "request_id": "550e8400-e29b-41d4-a716-446655440000",
+                     *             "description": "Percobaan PIN gagal untuk nasabah."
+                     *           },
+                     *           "user_agent": "Mozilla/5.0",
+                     *           "ip_address": "192.168.1.44",
+                     *           "created_at": "2026-12-18T10:42:00+07:00"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "pagination": {
+                     *           "current_page": 1,
+                     *           "per_page": 15,
+                     *           "total": 1,
+                     *           "last_page": 1
+                     *         },
+                     *         "filter_options": {
+                     *           "actors": [
+                     *             {
+                     *               "id": 7,
+                     *               "name": "Kios Lobi 1",
+                     *               "role_code": "lobby_device",
+                     *               "role_label": "Perangkat Lobi",
+                     *               "is_deleted": false
+                     *             }
+                     *           ],
+                     *           "devices": [
+                     *             {
+                     *               "id": 3,
+                     *               "device_code": "KIOS-01",
+                     *               "device_name": "Kios Lobi Utama",
+                     *               "email": "kios1@bpragradhana.test",
+                     *               "is_deleted": false
+                     *             }
+                     *           ]
+                     *         },
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["ActivityLogData"][];
+                        meta: components["schemas"]["ActivityLogListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
             422: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimitedError"];
             500: components["responses"]["InternalServerError"];

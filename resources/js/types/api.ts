@@ -143,6 +143,13 @@ export type StoreUserRequest = components['schemas']['StoreUserRequest'];
 export type UpdateUserRequest = components['schemas']['UpdateUserRequest'];
 export type ResetUserPasswordRequest =
     components['schemas']['ResetUserPasswordRequest'];
+export type ActivityLogData = components['schemas']['ActivityLogData'];
+export type ActivityLogListMeta =
+    components['schemas']['ActivityLogListMeta'];
+export type ActivityLogFilterOptionsData =
+    components['schemas']['ActivityLogFilterOptionsData'];
+export type LogActorData = components['schemas']['LogActorData'];
+export type LogDeviceData = components['schemas']['LogDeviceData'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

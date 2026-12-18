@@ -6,6 +6,7 @@ use App\Http\Controllers\Bff\DestroyLobbyDeviceController;
 use App\Http\Controllers\Bff\DestroyUserController;
 use App\Http\Controllers\Bff\DownloadBulkQrPdfController;
 use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
+use App\Http\Controllers\Bff\IndexActivityLogsController;
 use App\Http\Controllers\Bff\IndexLobbyDevicesController;
 use App\Http\Controllers\Bff\IndexLobbyDeviceSessionsController;
 use App\Http\Controllers\Bff\IndexUsersController;
@@ -163,6 +164,10 @@ Route::prefix('bff')
         Route::post('/lobby-device-sessions/{lobbyDeviceSession}/terminate', TerminateLobbyDeviceSessionController::class)
             ->middleware('role:super_admin,admin')
             ->name('lobby-device-sessions.terminate');
+
+        Route::get('/activity-logs', IndexActivityLogsController::class)
+            ->middleware('role:super_admin')
+            ->name('activity-logs.index');
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')

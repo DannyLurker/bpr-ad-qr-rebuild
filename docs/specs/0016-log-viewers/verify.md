@@ -34,3 +34,13 @@ _Steps derived from spec 0016 acceptance criteria. `/check verify` runs these; `
 - [ ] Call `LogViewerService::activityLogs` with date range, actor, action group, CIF, lobby device, device email, IP address, and both sort directions against seeded rows, and confirm matching rows in order with trashed actors and devices still resolved → AC-2
 - [ ] Call `sanitizeMetadata` with nested pin, password and token keys, and confirm none of those keys appear in the output while safe keys pass through → AC-4
 - [ ] `vendor/bin/phpstan analyse app/Services/Logs --level=7` → clean → AC-2, AC-4
+
+## Build step 2 slice (activity endpoint)
+
+- [ ] As guest, `GET /bff/activity-logs` → `401 UNAUTHENTICATED`; as Admin and as lobby device → `403 FORBIDDEN`; as Super Admin → `200` with rows, `meta.pagination` at 15 per page, and `meta.filter_options` actors and devices → AC-2, AC-4
+- [ ] Each filter (`from` and `until` inclusive days, `actor` id and `system`, `action_group`, `cif`, `lobby_device_id`, `lobby_device_email`, `ip_address`, `sort` in both directions) returns only matching rows → AC-2
+- [ ] `from` after `until`, a malformed IP address, an unknown action group, a garbage actor value, and `page` 0 each return `422 VALIDATION_ERROR` → AC-2, AC-4
+- [ ] A row carrying nested pin, password and token metadata keys returns none of them anywhere in the JSON body, while safe keys pass through → AC-4
+- [ ] Change an actor role after their row was written, then fetch: the row still shows the snapshot role code and label → AC-2
+- [ ] Count `activity_logs` rows before and after several fetches: unchanged → AC-4, AC-5
+- [ ] `pnpm run api:check` and `pnpm run types:check` pass → AC-8

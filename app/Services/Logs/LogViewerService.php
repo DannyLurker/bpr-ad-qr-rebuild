@@ -32,6 +32,7 @@ final class LogViewerService
                 'actor' => fn ($query) => $query->withTrashed(),
                 'actorRole',
                 'lobbyDevice' => fn ($query) => $query->withTrashed(),
+                'lobbyDevice.user' => fn ($query) => $query->withTrashed(),
             ]);
 
         $from = $filters['from'] ?? null;
