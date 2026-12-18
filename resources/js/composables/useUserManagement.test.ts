@@ -625,4 +625,71 @@ describe('useUserManagement', () => {
         expect(vm.editingLobbyDevice.value).toBeNull();
         expect(vm.lobbyDeviceErrors).toEqual({});
     });
+
+    it('clearFilters resets search, role, and status refs to defaults', async () => {
+        const vm = setup();
+        await vm.load(1);
+
+        vm.searchText.value = 'andi';
+        vm.roleFilter.value = 'admin';
+        vm.statusFilter.value = 'inactive';
+        await nextTick();
+        await vi.waitFor(() => expect(vm.isLoading.value).toBe(false));
+
+        mocks.indexUsers.mockClear();
+        vm.clearFilters();
+
+        expect(vm.searchText.value).toBe('');
+        expect(vm.roleFilter.value).toBe('all');
+        expect(vm.statusFilter.value).toBe('all');
+
+        await vi.waitFor(() => expect(vm.isLoading.value).toBe(false));
+        expect(mocks.indexUsers).toHaveBeenCalledWith({
+            query: { page: 1 },
+        });
+    });
+
+    it('reopening create and reset dialogs clears stale errors and passwords', async () => {
+        const target = makeUser({ id: 41 });
+        const vm = setup();
+
+        vm.openCreateDialog();
+        vm.userForm.name = 'Gagal Buat';
+        vm.userForm.email = 'gagal@bpragradhana.test';
+        vm.userForm.password = 'TempPass!2026#9';
+        vm.isPasswordVisible.value = true;
+        mocks.apiRequest.mockResolvedValueOnce(
+            failResponse('Validasi gagal.', {
+                email: ['Email sudah digunakan.'],
+            }),
+        );
+        expect(await vm.submitUserForm()).toBe(false);
+        expect(vm.userFormErrors.email).toBe('Email sudah digunakan.');
+
+        vm.openCreateDialog();
+        expect(vm.userFormErrors).toEqual({});
+        expect(vm.userForm.password).toBe('');
+        expect(vm.isPasswordVisible.value).toBe(false);
+        expect(vm.editingUser.value).toBeNull();
+        expect(vm.mutationError.value).toBeNull();
+
+        vm.openResetPasswordDialog(target);
+        vm.resetPasswordForm.password = 'TempPass!2026#9';
+        vm.isResetPasswordVisible.value = true;
+        mocks.apiRequest.mockResolvedValueOnce(
+            failResponse('Validasi gagal.', {
+                password: ['Kata sandi terlalu pendek.'],
+            }),
+        );
+        expect(await vm.submitResetPassword()).toBe(false);
+        expect(vm.resetPasswordFieldError.value).toBe(
+            'Kata sandi terlalu pendek.',
+        );
+
+        vm.openResetPasswordDialog(target);
+        expect(vm.resetPasswordFieldError.value).toBeNull();
+        expect(vm.resetPasswordError.value).toBeNull();
+        expect(vm.resetPasswordForm.password).toBe('');
+        expect(vm.isResetPasswordVisible.value).toBe(false);
+    });
 });

@@ -299,7 +299,7 @@ spec [0015](../specs/0015-admin-crud-password-reset/index.md)
     - [x] Super Admin account screens and Lobby Device password reset controls (`AC-1`, `AC-8`)
     - [x] Feature verification and quality gates (`AC-1` through `AC-9`)
 - [x] Verify it: `/check verify admin crud & password reset`
-- [ ] Test it: `/test admin crud & password reset`
+- [x] Test it: `/test admin crud & password reset`
 - [ ] Review it (fresh model): `/check review admin crud & password reset`
 - [ ] Document it: `/document admin crud & password reset`
 

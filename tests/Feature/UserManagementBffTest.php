@@ -690,3 +690,264 @@ it('exposes user_id on lobby device endpoints (AC-7)', function (): void {
         ->assertOk()
         ->assertJsonPath('data.user_id', $device->user_id);
 });
+
+it('defaults new admins to active and trims the name when is_active is omitted (AC-3)', function (): void {
+    roleFor(RoleCode::Admin);
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+
+    $response = actingAs($superAdmin)
+        ->postJson('/bff/users', [
+            'name' => '  Teller Baru  ',
+            'email' => 'teller.baru@bpragradhana.test',
+            'password' => 'TempPass!2026#',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.name', 'Teller Baru')
+        ->assertJsonPath('data.is_active', true);
+
+    $created = User::query()->findOrFail((int) $response->json('data.id'));
+    expect($created->is_active)->toBeTrue();
+});
+
+it('rejects invalid create payloads and duplicate active emails (AC-3)', function (): void {
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    createUserWithRole(RoleCode::Admin, ['email' => 'already@bpragradhana.test']);
+
+    actingAs($superAdmin)
+        ->postJson('/bff/users', [
+            'name' => 'Bad Email',
+            'email' => 'not-an-email',
+            'password' => 'TempPass!2026#',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    actingAs($superAdmin)
+        ->postJson('/bff/users', [
+            'name' => '   ',
+            'email' => 'blank.name@bpragradhana.test',
+            'password' => 'TempPass!2026#',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    actingAs($superAdmin)
+        ->postJson('/bff/users', [
+            'name' => 'Weak Password',
+            'email' => 'weak.pass@bpragradhana.test',
+            'password' => 'weak',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    actingAs($superAdmin)
+        ->postJson('/bff/users', [
+            'name' => 'Duplicate Active',
+            'email' => 'ALREADY@bpragradhana.test',
+            'password' => 'TempPass!2026#',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+});
+
+it('rejects role_id changes and emails owned by other accounts on update (AC-4)', function (): void {
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    $admin = createUserWithRole(RoleCode::Admin, [
+        'name' => 'Update Target',
+        'email' => 'target@bpragradhana.test',
+    ]);
+    createUserWithRole(RoleCode::Admin, ['email' => 'owner@bpragradhana.test']);
+    $softDeleted = createUserWithRole(RoleCode::Admin, ['email' => 'gone@bpragradhana.test']);
+    $softDeleted->delete();
+
+    actingAs($superAdmin)
+        ->patchJson("/bff/users/{$admin->id}", [
+            'name' => '  Renamed Target  ',
+            'email' => 'target@bpragradhana.test',
+            'is_active' => true,
+            'role_id' => roleFor(RoleCode::SuperAdmin)->id,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    actingAs($superAdmin)
+        ->patchJson("/bff/users/{$admin->id}", [
+            'name' => 'Renamed Target',
+            'email' => 'OWNER@bpragradhana.test',
+            'is_active' => true,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    actingAs($superAdmin)
+        ->patchJson("/bff/users/{$admin->id}", [
+            'name' => 'Renamed Target',
+            'email' => 'gone@bpragradhana.test',
+            'is_active' => true,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    actingAs($superAdmin)
+        ->patchJson("/bff/users/{$admin->id}", [
+            'name' => '  Renamed Target  ',
+            'email' => 'target@bpragradhana.test',
+            'is_active' => true,
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Renamed Target');
+});
+
+it('searches users by email fragment as well as name (AC-2)', function (): void {
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    createUserWithRole(RoleCode::Admin, [
+        'name' => 'Random Name',
+        'email' => 'needle.address@bpragradhana.test',
+    ]);
+
+    actingAs($superAdmin)
+        ->getJson('/bff/users?search=NEEDLE.ADDRESS')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.email', 'needle.address@bpragradhana.test');
+});
+
+it('reports no staff session when the session driver is not database (AC-2)', function (): void {
+    config()->set('session.driver', 'array');
+
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    $admin = createUserWithRole(RoleCode::Admin, [
+        'email' => 'driver.admin@bpragradhana.test',
+    ]);
+    insertDatabaseSession('driver-array-session', $admin->id);
+
+    $deviceUser = createUserWithRole(RoleCode::LobbyDevice, [
+        'email' => 'driver.kios@bpragradhana.test',
+    ]);
+    LobbyDevice::factory()->create([
+        'user_id' => $deviceUser->id,
+        'device_code' => 'KIOS-DRV',
+        'device_name' => 'Kios Driver Check',
+        'is_active' => true,
+        'active_session_id' => 'driver-kiosk-session',
+    ]);
+
+    $response = actingAs($superAdmin)
+        ->getJson('/bff/users')
+        ->assertOk();
+
+    /** @var array<int, array<string, mixed>> $items */
+    $items = $response->json('data');
+    $byEmail = collect($items)->keyBy('email');
+
+    expect($byEmail->get('driver.admin@bpragradhana.test')['has_active_session'])->toBeFalse();
+    expect($byEmail->get('driver.kios@bpragradhana.test')['has_active_session'])->toBeTrue();
+});
+
+it('resets a lobby device password when no kiosk session is open (AC-6)', function (): void {
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    $deviceUser = createUserWithRole(RoleCode::LobbyDevice, ['is_active' => true]);
+    $device = LobbyDevice::factory()->create([
+        'user_id' => $deviceUser->id,
+        'device_code' => 'KIOS-IDLE',
+        'device_name' => 'Kios Idle',
+        'is_active' => true,
+        'active_session_id' => null,
+    ]);
+
+    actingAs($superAdmin)
+        ->postJson("/bff/users/{$deviceUser->id}/reset-password", [
+            'password' => 'NewKioskPass!2026#',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.must_change_password', true)
+        ->assertJsonPath('data.has_active_session', false);
+
+    $device->refresh();
+    expect($device->active_session_id)->toBeNull();
+    expect(ActivityLog::query()
+        ->where('action', 'user.password_reset_forced')
+        ->where('target_id', (string) $deviceUser->id)
+        ->exists())->toBeTrue();
+});
+
+it('resets a lobby device user that has no device row at all (AC-6)', function (): void {
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    $deviceUser = createUserWithRole(RoleCode::LobbyDevice, ['is_active' => true]);
+
+    $response = actingAs($superAdmin)
+        ->postJson("/bff/users/{$deviceUser->id}/reset-password", [
+            'password' => 'NewKioskPass!2026#',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.must_change_password', true);
+
+    $deviceUser->refresh();
+    expect($deviceUser->must_change_password)->toBeTrue();
+    expect(Hash::check('NewKioskPass!2026#', $deviceUser->password))->toBeTrue();
+    expect($response->getContent())->not->toContain('NewKioskPass!2026#');
+});
+
+it('clears an orphaned kiosk session id when resetting a lobby device password (AC-6)', function (): void {
+    config()->set('session.driver', 'database');
+
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    $deviceUser = createUserWithRole(RoleCode::LobbyDevice, ['is_active' => true]);
+    $device = LobbyDevice::factory()->create([
+        'user_id' => $deviceUser->id,
+        'device_code' => 'KIOS-ORPHAN',
+        'device_name' => 'Kios Orphan',
+        'is_active' => true,
+        'active_session_id' => 'orphan-session-1',
+    ]);
+    insertDatabaseSession('orphan-session-1', null);
+
+    actingAs($superAdmin)
+        ->postJson("/bff/users/{$deviceUser->id}/reset-password", [
+            'password' => 'NewKioskPass!2026#',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.must_change_password', true);
+
+    $device->refresh();
+    expect($device->active_session_id)->toBeNull();
+    expect(sessionExists('orphan-session-1'))->toBeFalse();
+});
+
+it('allows resetting a password to the current password without a current password check (AC-6)', function (): void {
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    $admin = createUserWithRole(RoleCode::Admin, [
+        'is_active' => true,
+        'password' => 'CurrentPass!2026#',
+    ]);
+
+    actingAs($superAdmin)
+        ->postJson("/bff/users/{$admin->id}/reset-password", [
+            'password' => 'CurrentPass!2026#',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.must_change_password', true);
+
+    $admin->refresh();
+    expect(Hash::check('CurrentPass!2026#', $admin->password))->toBeTrue();
+    expect($admin->must_change_password)->toBeTrue();
+});
+
+it('rejects weak passwords on reset and keeps the current password (AC-6)', function (): void {
+    $superAdmin = createUserWithRole(RoleCode::SuperAdmin);
+    $admin = createUserWithRole(RoleCode::Admin, [
+        'is_active' => true,
+        'password' => 'CurrentPass!2026#',
+    ]);
+
+    actingAs($superAdmin)
+        ->postJson("/bff/users/{$admin->id}/reset-password", [
+            'password' => 'weak',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', 'VALIDATION_ERROR');
+
+    $admin->refresh();
+    expect(Hash::check('CurrentPass!2026#', $admin->password))->toBeTrue();
+    expect($admin->must_change_password)->toBeFalse();
+});
