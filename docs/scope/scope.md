@@ -33,7 +33,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 14  | Settings & lobby device session control     | Slice 3    | done        |
 | 15  | Admin CRUD & forced password reset          | Slice 3    | in-progress |
 | 16  | Activity & transaction log viewers          | Slice 3    | in-progress |
-| 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
+| 17  | Printer & master API health diagnostics     | Slice 3    | in-progress |
 
 ## Existing context
 
@@ -321,12 +321,23 @@ spec [0016](../specs/0016-log-viewers/index.md)
 - [ ] Review it (fresh model): `/check review log viewers`
 - [ ] Document it: `/document log viewers`
 
-### 17. Printer & master API health diagnostics · needs a decision
+### 17. Printer & master API health diagnostics · in-progress
 
 Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action. Only super admin can access this feature
 **Done when:** staff can inspect live or mock bank API health and send a thermal test slip from the back office with clear Indonesian error feedback when unreachable.
 
-- [ ] Design it (spec): `/architect health diagnostics`
+spec [0017](../specs/0017-health-diagnostics/index.md)
+
+- [x] Design it (spec): `/architect health diagnostics`
+- [ ] Build it: `/develop health diagnostics`
+    - [ ] Probe method on the master data client interface (mock simulation answer, token free http base URL request, latency and status recording) with unit tests (`AC-2`)
+    - [ ] Diagnostics service (device resolution, zero byte printer probe, audit writers, recent checks) and `GET /bff/diagnostics` status endpoint with its OpenAPI contract (`AC-3`, `AC-5`, `AC-7`)
+    - [ ] Test print endpoint over the existing printer stack (device IP only, marked test slip, no transaction log) with its OpenAPI contract (`AC-4`, `AC-5`, `AC-7`)
+    - [ ] Super Admin only `/diagnostics` page route and sidebar gate, Vue page with summary cards, picker, recheck and test print actions and recent checks, plus Pest and Vitest coverage and the full gates (`AC-1`, `AC-6`, `AC-7`)
+- [ ] Verify it: `/check verify health diagnostics`
+- [ ] Test it: `/test health diagnostics`
+- [ ] Review it (fresh model): `/check review health diagnostics`
+- [ ] Document it: `/document health diagnostics`
 
 ## Deferred
 
@@ -340,6 +351,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 - **Dot matrix receipt printer driver**: raw text ESC/P or ESC/POS driver behind `ReceiptPrinterInterface` for Version 2 hardware · needs a decision
 - **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision
 - **Masked phone and account display in log viewers**: revisit the full field display from spec 0016 if the bank asks for a stricter screen sharing policy · needs a decision
+- **Dashboard health summary**: show last known master API and printer state on Beranda from the diagnostics endpoints (from spec 0017) · needs a decision
 - **Staff two factor login**: optional two factor authentication for Admin and Super Admin accounts · needs a decision
 - **Kiosk exit two factor code**: require a staff two factor code on the Admin exit modal if the bank asks for a stricter gate (from spec 0009) · needs a decision
 - **Kiosk connection warning**: warn the kiosk when heartbeats fail repeatedly instead of waiting for the ended notice (from spec 0009) · needs a decision
