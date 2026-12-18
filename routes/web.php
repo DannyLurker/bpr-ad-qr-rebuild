@@ -9,6 +9,7 @@ use App\Http\Controllers\Bff\DownloadQrTokenPdfController;
 use App\Http\Controllers\Bff\IndexActivityLogsController;
 use App\Http\Controllers\Bff\IndexLobbyDevicesController;
 use App\Http\Controllers\Bff\IndexLobbyDeviceSessionsController;
+use App\Http\Controllers\Bff\IndexTransactionLogsController;
 use App\Http\Controllers\Bff\IndexUsersController;
 use App\Http\Controllers\Bff\KioskController;
 use App\Http\Controllers\Bff\LobbyDeviceHeartbeatController;
@@ -168,6 +169,10 @@ Route::prefix('bff')
         Route::get('/activity-logs', IndexActivityLogsController::class)
             ->middleware('role:super_admin')
             ->name('activity-logs.index');
+
+        Route::get('/transaction-logs', IndexTransactionLogsController::class)
+            ->middleware('role:super_admin')
+            ->name('transaction-logs.index');
 
         Route::get('qr-tokens/{code}/pdf', DownloadQrTokenPdfController::class)
             ->middleware('role:super_admin,admin')

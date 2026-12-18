@@ -44,3 +44,14 @@ _Steps derived from spec 0016 acceptance criteria. `/check verify` runs these; `
 - [ ] Change an actor role after their row was written, then fetch: the row still shows the snapshot role code and label → AC-2
 - [ ] Count `activity_logs` rows before and after several fetches: unchanged → AC-4, AC-5
 - [ ] `pnpm run api:check` and `pnpm run types:check` pass → AC-8
+
+## Build step 3 slice (transaction endpoint)
+
+- [ ] As guest, `GET /bff/transaction-logs` → `401 UNAUTHENTICATED`; as Admin and as lobby device → `403 FORBIDDEN`; as Super Admin → `200` with rows, `meta.pagination` at 15 per page, and `meta.filter_options` holding devices only → AC-3, AC-4
+- [ ] Each filter returns only matching rows: type, search by owner name fragment and by phone, CIF combined with search by AND (matching and excluding cases), lobby device id and email, and both sort directions → AC-3
+- [ ] The IP filter matches only rows whose linked lobby session carries that address, and sessionless rows never match it → AC-3
+- [ ] A date range selects by transaction date even when the row was created on a different day, with the end day included in full → AC-3
+- [ ] Row shape carries the type value plus Indonesian label, the amount as a two place string, the full phone number, and the session IP or null, with no idempotency key and no session id anywhere in the body → AC-3
+- [ ] Reversed date range, unknown type, malformed IP, overlong search, and `page` 0 each return `422 VALIDATION_ERROR` → AC-3, AC-4
+- [ ] Row counts in both log tables are unchanged after several fetches → AC-4, AC-5
+- [ ] `pnpm run api:check` and `pnpm run types:check` pass (regenerate Wayfinder helpers with the form flag so older pages keep their form helpers) → AC-8

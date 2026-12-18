@@ -150,6 +150,14 @@ export type ActivityLogFilterOptionsData =
     components['schemas']['ActivityLogFilterOptionsData'];
 export type LogActorData = components['schemas']['LogActorData'];
 export type LogDeviceData = components['schemas']['LogDeviceData'];
+export type TransactionLogData =
+    components['schemas']['TransactionLogData'];
+export type TransactionLogListMeta =
+    components['schemas']['TransactionLogListMeta'];
+export type TransactionLogFilterOptionsData =
+    components['schemas']['TransactionLogFilterOptionsData'];
+export type TransactionLogTypeData =
+    components['schemas']['TransactionLogTypeData'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];

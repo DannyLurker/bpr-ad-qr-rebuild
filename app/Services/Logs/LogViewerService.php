@@ -2,12 +2,15 @@
 
 namespace App\Services\Logs;
 
+use App\Enums\TransactionType;
 use App\Models\ActivityLog;
 use App\Models\LobbyDevice;
+use App\Models\TransactionLog;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Str;
 
 final class LogViewerService
 {
@@ -76,6 +79,79 @@ final class LogViewerService
         $ipAddress = $filters['ip_address'] ?? null;
         if (is_string($ipAddress) && $ipAddress !== '') {
             $query->where('ip_address', $ipAddress);
+        }
+
+        $sort = (($filters['sort'] ?? null) === 'asc') ? 'asc' : 'desc';
+        $page = max(1, (int) ($filters['page'] ?? 1));
+
+        return $query
+            ->orderBy('created_at', $sort)
+            ->orderBy('id', $sort)
+            ->paginate(15, ['*'], 'page', $page);
+    }
+
+    /**
+     * List transaction logs with batched withTrashed() relations (spec 0016, AC-3).
+     *
+     * @param  array{page?: int|string|null, from?: string|null, until?: string|null, type?: string|null, search?: string|null, cif?: string|null, lobby_device_id?: int|string|null, lobby_device_email?: string|null, ip_address?: string|null, sort?: string|null}  $filters
+     * @return LengthAwarePaginator<int, TransactionLog>
+     */
+    public function transactionLogs(array $filters): LengthAwarePaginator
+    {
+        $query = TransactionLog::query()
+            ->with([
+                'lobbyDevice' => fn ($query) => $query->withTrashed(),
+                'lobbyDevice.user' => fn ($query) => $query->withTrashed(),
+                'lobbySession',
+            ]);
+
+        $from = $filters['from'] ?? null;
+        if (is_string($from) && $from !== '') {
+            $query->where('transaction_date', '>=', CarbonImmutable::parse($from)->startOfDay()->toDateTimeString());
+        }
+
+        $until = $filters['until'] ?? null;
+        if (is_string($until) && $until !== '') {
+            $query->where('transaction_date', '<=', CarbonImmutable::parse($until)->endOfDay()->toDateTimeString());
+        }
+
+        $type = $filters['type'] ?? null;
+        if (is_string($type) && trim($type) !== '') {
+            $transactionType = TransactionType::tryFrom(trim($type));
+            if ($transactionType !== null) {
+                $query->where('transaction_type', $transactionType);
+            }
+        }
+
+        $search = $filters['search'] ?? null;
+        if (is_string($search) && trim($search) !== '') {
+            $pattern = '%'.Str::lower(trim($search)).'%';
+            $query->where(function ($query) use ($pattern): void {
+                $query->whereRaw('LOWER(account_number) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(cif) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(account_owner_name) LIKE ?', [$pattern])
+                    ->orWhereRaw('LOWER(initiator_phone_number) LIKE ?', [$pattern]);
+            });
+        }
+
+        $cif = $filters['cif'] ?? null;
+        if (is_string($cif) && trim($cif) !== '') {
+            $query->where('cif', trim($cif));
+        }
+
+        $lobbyDeviceId = $filters['lobby_device_id'] ?? null;
+        if (is_int($lobbyDeviceId) || (is_string($lobbyDeviceId) && ctype_digit($lobbyDeviceId))) {
+            $query->where('lobby_device_id', (int) $lobbyDeviceId);
+        }
+
+        $lobbyDeviceEmail = $filters['lobby_device_email'] ?? null;
+        if (is_string($lobbyDeviceEmail) && trim($lobbyDeviceEmail) !== '') {
+            $query->whereIn('lobby_device_id', $this->deviceIdsForEmail(trim($lobbyDeviceEmail)));
+        }
+
+        $ipAddress = $filters['ip_address'] ?? null;
+        if (is_string($ipAddress) && $ipAddress !== '') {
+            $query->whereHas('lobbySession', fn ($query) => $query->where('ip_address', $ipAddress));
         }
 
         $sort = (($filters['sort'] ?? null) === 'asc') ? 'asc' : 'desc';

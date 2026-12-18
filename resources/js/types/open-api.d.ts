@@ -437,6 +437,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/transaction-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List transaction logs with filters for Super Admin
+         * @description Returns printed slip records ordered by the sort direction at 15 per page. Date bounds filter the transaction date. Search matches account number, CIF, owner name, or initiator phone without case sensitivity. The IP filter matches the linked lobby session address, so rows with no session never match it. Internal idempotency keys and session ids are never returned.
+         */
+        get: operations["listTransactionLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/lobby-devices": {
         parameters: {
             query?: never;
@@ -1008,6 +1028,39 @@ export interface components {
             ip_address: string | null;
             /** Format: date-time */
             created_at: string | null;
+        };
+        TransactionLogListMeta: components["schemas"]["ApiMeta"] & {
+            pagination: components["schemas"]["PaginationMeta"];
+            filter_options: components["schemas"]["TransactionLogFilterOptionsData"];
+        };
+        TransactionLogFilterOptionsData: {
+            devices: components["schemas"]["LogDeviceData"][];
+        };
+        TransactionLogTypeData: {
+            /** @enum {string} */
+            value: "deposit" | "withdrawal";
+            /** @enum {string} */
+            label: "Slip Setoran" | "Slip Penarikan";
+        };
+        TransactionLogData: {
+            id: number;
+            type: components["schemas"]["TransactionLogTypeData"];
+            cif: string;
+            account_number: string;
+            account_type: string;
+            account_owner_name: string | null;
+            initiator_phone_number: string;
+            source_of_funds: string | null;
+            /** @description Decimal amount with two places, returned as a string. */
+            amount: string;
+            remarks: string | null;
+            /** Format: date */
+            transaction_date: string;
+            /** Format: date-time */
+            created_at: string | null;
+            device: components["schemas"]["LogDeviceData"] | null;
+            /** Format: ip */
+            session_ip_address: string | null;
         };
         StoreUserRequest: {
             /** @description Trimmed before validation. */
@@ -2796,6 +2849,110 @@ export interface operations {
                     "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
                         data: components["schemas"]["ActivityLogData"][];
                         meta: components["schemas"]["ActivityLogListMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    listTransactionLogs: {
+        parameters: {
+            query?: {
+                page?: number;
+                /** @description Inclusive start date (YYYY-MM-DD) on the transaction date. */
+                from?: string;
+                /** @description Inclusive end date (YYYY-MM-DD) on the transaction date. Must not be before from. */
+                until?: string;
+                type?: "deposit" | "withdrawal";
+                /** @description Trimmed case insensitive partial match across account number, CIF, owner name, and initiator phone. */
+                search?: string;
+                /** @description Trimmed exact match on the CIF, combined with search by AND when both are present. */
+                cif?: string;
+                lobby_device_id?: number;
+                /** @description Exact match on the lobby device account email. */
+                lobby_device_email?: string;
+                /** @description Exact match on the linked lobby session IP address. */
+                ip_address?: string;
+                /** @description desc is newest first, asc is oldest first, both on the row creation time. */
+                sort?: "desc" | "asc";
+            };
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated transaction rows with device filter options in meta */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Log transaksi berhasil dimuat.",
+                     *       "data": [
+                     *         {
+                     *           "id": 17,
+                     *           "type": {
+                     *             "value": "withdrawal",
+                     *             "label": "Slip Penarikan"
+                     *           },
+                     *           "cif": "123456",
+                     *           "account_number": "0012345678901",
+                     *           "account_type": "Tabungan",
+                     *           "account_owner_name": "Budi Santoso",
+                     *           "initiator_phone_number": "081234567890",
+                     *           "source_of_funds": null,
+                     *           "amount": "150000.00",
+                     *           "remarks": "Penarikan tunai di loket",
+                     *           "transaction_date": "2026-12-18",
+                     *           "created_at": "2026-12-18T10:42:00+07:00",
+                     *           "device": {
+                     *             "id": 3,
+                     *             "device_code": "KIOS-01",
+                     *             "device_name": "Kios Lobi Utama",
+                     *             "email": "kios1@bpragradhana.test",
+                     *             "is_deleted": false
+                     *           },
+                     *           "session_ip_address": "192.168.1.44"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "pagination": {
+                     *           "current_page": 1,
+                     *           "per_page": 15,
+                     *           "total": 1,
+                     *           "last_page": 1
+                     *         },
+                     *         "filter_options": {
+                     *           "devices": [
+                     *             {
+                     *               "id": 3,
+                     *               "device_code": "KIOS-01",
+                     *               "device_name": "Kios Lobi Utama",
+                     *               "email": "kios1@bpragradhana.test",
+                     *               "is_deleted": false
+                     *             }
+                     *           ]
+                     *         },
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["TransactionLogData"][];
+                        meta: components["schemas"]["TransactionLogListMeta"];
                     };
                 };
             };

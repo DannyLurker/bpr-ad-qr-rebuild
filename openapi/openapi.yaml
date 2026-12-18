@@ -1490,6 +1490,159 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/transaction-logs:
+        get:
+            operationId: listTransactionLogs
+            summary: List transaction logs with filters for Super Admin
+            description: Returns printed slip records ordered by the sort direction at 15 per page. Date bounds filter the transaction date. Search matches account number, CIF, owner name, or initiator phone without case sensitivity. The IP filter matches the linked lobby session address, so rows with no session never match it. Internal idempotency keys and session ids are never returned.
+            tags:
+                - Log Viewers
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+                - name: page
+                  in: query
+                  required: false
+                  schema:
+                      type: integer
+                      minimum: 1
+                      default: 1
+                - name: from
+                  in: query
+                  required: false
+                  description: Inclusive start date (YYYY-MM-DD) on the transaction date.
+                  schema:
+                      type: string
+                      format: date
+                - name: until
+                  in: query
+                  required: false
+                  description: Inclusive end date (YYYY-MM-DD) on the transaction date. Must not be before from.
+                  schema:
+                      type: string
+                      format: date
+                - name: type
+                  in: query
+                  required: false
+                  schema:
+                      type: string
+                      enum: [deposit, withdrawal]
+                - name: search
+                  in: query
+                  required: false
+                  description: Trimmed case insensitive partial match across account number, CIF, owner name, and initiator phone.
+                  schema:
+                      type: string
+                      maxLength: 100
+                - name: cif
+                  in: query
+                  required: false
+                  description: Trimmed exact match on the CIF, combined with search by AND when both are present.
+                  schema:
+                      type: string
+                      maxLength: 64
+                - name: lobby_device_id
+                  in: query
+                  required: false
+                  schema:
+                      type: integer
+                      minimum: 1
+                - name: lobby_device_email
+                  in: query
+                  required: false
+                  description: Exact match on the lobby device account email.
+                  schema:
+                      type: string
+                      format: email
+                      maxLength: 255
+                - name: ip_address
+                  in: query
+                  required: false
+                  description: Exact match on the linked lobby session IP address.
+                  schema:
+                      type: string
+                      format: ip
+                - name: sort
+                  in: query
+                  required: false
+                  description: desc is newest first, asc is oldest first, both on the row creation time.
+                  schema:
+                      type: string
+                      enum: [desc, asc]
+                      default: desc
+            responses:
+                '200':
+                    description: Paginated transaction rows with device filter options in meta
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data, meta]
+                                      properties:
+                                          data:
+                                              type: array
+                                              items:
+                                                  $ref: '#/components/schemas/TransactionLogData'
+                                          meta:
+                                              $ref: '#/components/schemas/TransactionLogListMeta'
+                            example:
+                                success: true
+                                message: Log transaksi berhasil dimuat.
+                                data:
+                                    - id: 17
+                                      type:
+                                          { value: withdrawal, label: Slip Penarikan }
+                                      cif: '123456'
+                                      account_number: '0012345678901'
+                                      account_type: Tabungan
+                                      account_owner_name: Budi Santoso
+                                      initiator_phone_number: '081234567890'
+                                      source_of_funds: null
+                                      amount: '150000.00'
+                                      remarks: Penarikan tunai di loket
+                                      transaction_date: '2026-12-18'
+                                      created_at: '2026-12-18T10:42:00+07:00'
+                                      device:
+                                          id: 3
+                                          device_code: KIOS-01
+                                          device_name: Kios Lobi Utama
+                                          email: kios1@bpragradhana.test
+                                          is_deleted: false
+                                      session_ip_address: 192.168.1.44
+                                meta:
+                                    pagination:
+                                        {
+                                            current_page: 1,
+                                            per_page: 15,
+                                            total: 1,
+                                            last_page: 1,
+                                        }
+                                    filter_options:
+                                        devices:
+                                            - id: 3
+                                              device_code: KIOS-01
+                                              device_name: Kios Lobi Utama
+                                              email: kios1@bpragradhana.test
+                                              is_deleted: false
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /bff/lobby-devices:
         get:
             operationId: listLobbyDevices
@@ -3454,6 +3607,87 @@ components:
                         - string
                         - 'null'
                     format: date-time
+        TransactionLogListMeta:
+            allOf:
+                - $ref: '#/components/schemas/ApiMeta'
+                - type: object
+                  required: [pagination, filter_options]
+                  properties:
+                      pagination:
+                          $ref: '#/components/schemas/PaginationMeta'
+                      filter_options:
+                          $ref: '#/components/schemas/TransactionLogFilterOptionsData'
+        TransactionLogFilterOptionsData:
+            type: object
+            additionalProperties: false
+            required: [devices]
+            properties:
+                devices:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/LogDeviceData'
+        TransactionLogTypeData:
+            type: object
+            additionalProperties: false
+            required: [value, label]
+            properties:
+                value:
+                    type: string
+                    enum: [deposit, withdrawal]
+                label:
+                    type: string
+                    enum: [Slip Setoran, Slip Penarikan]
+        TransactionLogData:
+            type: object
+            additionalProperties: false
+            required: [id, type, cif, account_number, account_type, account_owner_name, initiator_phone_number, source_of_funds, amount, remarks, transaction_date, created_at, device, session_ip_address]
+            properties:
+                id:
+                    type: integer
+                    minimum: 1
+                type:
+                    $ref: '#/components/schemas/TransactionLogTypeData'
+                cif:
+                    type: string
+                    maxLength: 64
+                account_number:
+                    type: string
+                account_type:
+                    type: string
+                account_owner_name:
+                    type:
+                        - string
+                        - 'null'
+                initiator_phone_number:
+                    type: string
+                source_of_funds:
+                    type:
+                        - string
+                        - 'null'
+                amount:
+                    type: string
+                    description: Decimal amount with two places, returned as a string.
+                remarks:
+                    type:
+                        - string
+                        - 'null'
+                transaction_date:
+                    type: string
+                    format: date
+                created_at:
+                    type:
+                        - string
+                        - 'null'
+                    format: date-time
+                device:
+                    anyOf:
+                        - $ref: '#/components/schemas/LogDeviceData'
+                        - type: 'null'
+                session_ip_address:
+                    type:
+                        - string
+                        - 'null'
+                    format: ip
         StoreUserRequest:
             type: object
             additionalProperties: false

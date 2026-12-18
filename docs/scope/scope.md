@@ -308,12 +308,12 @@ spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 Provide searchable and filterable back office tables for `transaction_logs` and `activity_logs` by date, actor, action, CIF, and Lobby Device while guaranteeing zero sensitive secrets ever appear in logs. Only super_admin can access actvity and transaction log
 **Done when:** super admin can filter operational and transaction logs accurately in Indonesian UI tables and automated checks confirm no passwords, PINs, or exit credentials are ever logged or returned.
 
-spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/LogViewerService.php`, `database/migrations/2026_12_18_113208_add_log_viewer_indexes.php`, `app/Http/Controllers/Bff/IndexActivityLogsController.php`, `app/Http/Requests/Bff/ListActivityLogsRequest.php`
+spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/LogViewerService.php`, `database/migrations/2026_12_18_113208_add_log_viewer_indexes.php`, `app/Http/Controllers/Bff/IndexActivityLogsController.php`, `app/Http/Requests/Bff/ListActivityLogsRequest.php`, `app/Http/Controllers/Bff/IndexTransactionLogsController.php`, `app/Http/Requests/Bff/ListTransactionLogsRequest.php`
 
 - [x] Design it (spec): `/architect log viewers`
 - [ ] Build it: `/develop log viewers`
     - [x] Index migration, `LogViewerService` with the activity query, metadata sanitizer and filter options, activity BFF endpoint, and its OpenAPI contract (`AC-2`, `AC-4`, `AC-7`, `AC-8`)
-    - [ ] Transaction query and BFF endpoint with its OpenAPI contract (`AC-3`, `AC-8`)
+    - [x] Transaction query and BFF endpoint with its OpenAPI contract (`AC-3`, `AC-8`)
     - [ ] Super Admin only `/logs` page route with the fail closed page open audit row and sidebar gate, plus the Vue page with Aktivitas and Transaksi tabs, composables, filters, sort toggle and expandable rows (`AC-1`, `AC-5`, `AC-6`)
     - [ ] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-8`)
 - [ ] Verify it: `/check verify log viewers`
