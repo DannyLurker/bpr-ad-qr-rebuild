@@ -4,9 +4,11 @@ import {
     LayoutGrid,
     MonitorSmartphone,
     QrCode,
+    ScrollText,
     Settings,
     WalletCards,
 } from '@lucide/vue';
+import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -19,12 +21,16 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useAuth } from '@/composables/useAuth';
 import { customerLookup, dashboard, qrGenerator } from '@/routes';
 import { index as kioskSessionsIndex } from '@/routes/kiosk-sessions';
+import { index as logsIndex } from '@/routes/logs';
 import { edit as editProfile } from '@/routes/profile';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const { isSuperAdmin } = useAuth();
+
+const mainNavItems = computed<NavItem[]>(() => [
     {
         title: 'Beranda',
         href: dashboard(),
@@ -45,12 +51,21 @@ const mainNavItems: NavItem[] = [
         href: kioskSessionsIndex(),
         icon: MonitorSmartphone,
     },
+    ...(isSuperAdmin.value
+        ? [
+              {
+                  title: 'Log',
+                  href: logsIndex(),
+                  icon: ScrollText,
+              },
+          ]
+        : []),
     {
         title: 'Pengaturan',
         href: editProfile(),
         icon: Settings,
     },
-];
+]);
 </script>
 
 <template>

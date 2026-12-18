@@ -31,6 +31,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Kiosk\KioskExitController;
 use App\Http\Controllers\Kiosk\QrRedirectController;
 use App\Http\Controllers\Kiosk\ReceiptGeneratorController;
+use App\Http\Controllers\LogViewerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -45,6 +46,10 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin
     Route::inertia('qr-generator/bulk', 'qr/BulkQrGenerator')->name('qr-generator.bulk');
     Route::inertia('customer-lookup', 'customers/BalancePinLookup')->name('customer-lookup');
     Route::inertia('kiosk-sessions', 'kiosk-sessions/Index')->name('kiosk-sessions.index');
+});
+
+Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin'])->group(function (): void {
+    Route::get('logs', LogViewerController::class)->name('logs.index');
 });
 
 Route::middleware(['auth', 'active', 'lobby.lock'])->group(function (): void {

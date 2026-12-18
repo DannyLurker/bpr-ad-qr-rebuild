@@ -3,12 +3,14 @@
 namespace App\Services\Logs;
 
 use App\Enums\TransactionType;
+use App\Http\Middleware\AssignRequestId;
 use App\Models\ActivityLog;
 use App\Models\LobbyDevice;
 use App\Models\TransactionLog;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Str;
 
@@ -210,6 +212,26 @@ final class LogViewerService
                 'is_deleted' => $device->trashed(),
             ])
             ->all());
+    }
+
+    /**
+     * Write the page open audit row (spec 0016, AC-5).
+     *
+     * Callers must let a failure here bubble up, so a view is never served unaudited.
+     */
+    public function recordPageViewed(Request $request, User $actor): void
+    {
+        ActivityLog::query()->create([
+            'actor_user_id' => $actor->id,
+            'actor_role_id' => $actor->role_id,
+            'action' => 'log_viewer.page_viewed',
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 512),
+            'metadata' => [
+                'request_id' => AssignRequestId::resolve($request),
+                'description' => 'Super Admin membuka halaman log.',
+            ],
+        ]);
     }
 
     /**

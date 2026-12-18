@@ -55,3 +55,12 @@ _Steps derived from spec 0016 acceptance criteria. `/check verify` runs these; `
 - [ ] Reversed date range, unknown type, malformed IP, overlong search, and `page` 0 each return `422 VALIDATION_ERROR` → AC-3, AC-4
 - [ ] Row counts in both log tables are unchanged after several fetches → AC-4, AC-5
 - [ ] `pnpm run api:check` and `pnpm run types:check` pass (regenerate Wayfinder helpers with the form flag so older pages keep their form helpers) → AC-8
+
+## Build step 4 slice (page route, audit, sidebar)
+
+- [ ] As guest, `GET /logs` redirects to login and writes no audit row → AC-1, AC-5
+- [ ] As Admin and as lobby device, `GET /logs` returns `403` with no audit row; as a must change Super Admin it redirects to the forced password change page with no audit row → AC-1
+- [ ] As Super Admin, `GET /logs` returns `200` rendering `logs/Index` and writes exactly one `log_viewer.page_viewed` row per open, carrying the actor, role snapshot, IP, user agent truncated to 512, and metadata holding only request id and description → AC-1, AC-5
+- [ ] Force the audit write to fail: the page load returns `500` and no row is recorded → AC-5
+- [ ] Fetch both BFF list endpoints: the audit count stays unchanged → AC-5
+- [ ] Sign in as Admin and confirm no Log entry in the sidebar; sign in as Super Admin and confirm the Log entry between Sesi Kios and Pengaturan → AC-1

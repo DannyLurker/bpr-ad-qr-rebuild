@@ -308,7 +308,7 @@ spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 Provide searchable and filterable back office tables for `transaction_logs` and `activity_logs` by date, actor, action, CIF, and Lobby Device while guaranteeing zero sensitive secrets ever appear in logs. Only super_admin can access actvity and transaction log
 **Done when:** super admin can filter operational and transaction logs accurately in Indonesian UI tables and automated checks confirm no passwords, PINs, or exit credentials are ever logged or returned.
 
-spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/LogViewerService.php`, `database/migrations/2026_12_18_113208_add_log_viewer_indexes.php`, `app/Http/Controllers/Bff/IndexActivityLogsController.php`, `app/Http/Requests/Bff/ListActivityLogsRequest.php`, `app/Http/Controllers/Bff/IndexTransactionLogsController.php`, `app/Http/Requests/Bff/ListTransactionLogsRequest.php`
+spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/LogViewerService.php`, `database/migrations/2026_12_18_113208_add_log_viewer_indexes.php`, `app/Http/Controllers/Bff/IndexActivityLogsController.php`, `app/Http/Requests/Bff/ListActivityLogsRequest.php`, `app/Http/Controllers/Bff/IndexTransactionLogsController.php`, `app/Http/Requests/Bff/ListTransactionLogsRequest.php`, `app/Http/Controllers/LogViewerController.php`, `resources/js/pages/logs/Index.vue`, `resources/js/components/AppSidebar.vue`
 
 - [x] Design it (spec): `/architect log viewers`
 - [ ] Build it: `/develop log viewers`
