@@ -32,7 +32,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | done        |
 | 14  | Settings & lobby device session control     | Slice 3    | done        |
 | 15  | Admin CRUD & forced password reset          | Slice 3    | in-progress |
-| 16  | Activity & transaction log viewers          | Slice 3    | planned     |
+| 16  | Activity & transaction log viewers          | Slice 3    | in-progress |
 | 17  | Printer & master API health diagnostics     | Slice 3    | planned     |
 
 ## Existing context
@@ -303,12 +303,23 @@ spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 - [ ] Review it (fresh model): `/check review admin crud & password reset`
 - [ ] Document it: `/document admin crud & password reset`
 
-### 16. Activity & transaction log viewers · needs a decision
+### 16. Activity & transaction log viewers · in-progress
 
 Provide searchable and filterable back office tables for `transaction_logs` and `activity_logs` by date, actor, action, CIF, and Lobby Device while guaranteeing zero sensitive secrets ever appear in logs. Only super_admin can access actvity and transaction log
-**Done when:** staff can filter operational and transaction logs accurately in Indonesian UI tables and automated checks confirm no passwords, PINs, or exit credentials are ever logged or returned.
+**Done when:** super admin can filter operational and transaction logs accurately in Indonesian UI tables and automated checks confirm no passwords, PINs, or exit credentials are ever logged or returned.
 
-- [ ] Design it (spec): `/architect log viewers`
+spec [0016](../specs/0016-log-viewers/index.md)
+
+- [x] Design it (spec): `/architect log viewers`
+- [ ] Build it: `/develop log viewers`
+    - [ ] Index migration, `LogViewerService` with the activity query, metadata sanitizer and filter options, activity BFF endpoint, and its OpenAPI contract (`AC-2`, `AC-4`, `AC-7`, `AC-8`)
+    - [ ] Transaction query and BFF endpoint with its OpenAPI contract (`AC-3`, `AC-8`)
+    - [ ] Super Admin only `/logs` page route with the fail closed page open audit row and sidebar gate, plus the Vue page with Aktivitas and Transaksi tabs, composables, filters, sort toggle and expandable rows (`AC-1`, `AC-5`, `AC-6`)
+    - [ ] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-8`)
+- [ ] Verify it: `/check verify log viewers`
+- [ ] Test it: `/test log viewers`
+- [ ] Review it (fresh model): `/check review log viewers`
+- [ ] Document it: `/document log viewers`
 
 ### 17. Printer & master API health diagnostics · needs a decision
 
@@ -328,6 +339,7 @@ Out of scope for the current build pass, kept so the plan stays honest.
 
 - **Dot matrix receipt printer driver**: raw text ESC/P or ESC/POS driver behind `ReceiptPrinterInterface` for Version 2 hardware · needs a decision
 - **Exportable audit reports**: download filtered transaction or activity logs as CSV or PDF for external archiving · needs a decision
+- **Masked phone and account display in log viewers**: revisit the full field display from spec 0016 if the bank asks for a stricter screen sharing policy · needs a decision
 - **Staff two factor login**: optional two factor authentication for Admin and Super Admin accounts · needs a decision
 - **Kiosk exit two factor code**: require a staff two factor code on the Admin exit modal if the bank asks for a stricter gate (from spec 0009) · needs a decision
 - **Kiosk connection warning**: warn the kiosk when heartbeats fail repeatedly instead of waiting for the ended notice (from spec 0009) · needs a decision
