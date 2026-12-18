@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Services\Logs;
+
+use App\Models\ActivityLog;
+use App\Models\LobbyDevice;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection as SupportCollection;
+
+final class LogViewerService
+{
+    /**
+     * Metadata keys containing any of these fragments (case insensitive) are
+     * stripped before an activity row leaves the backend (spec 0016, AC-4).
+     *
+     * @var list<string>
+     */
+    private const SECRET_KEY_FRAGMENTS = ['pin', 'password', 'secret', 'token', 'credential'];
+
+    /**
+     * List activity logs with batched withTrashed() relations (spec 0016, AC-2).
+     *
+     * @param  array{page?: int|string|null, from?: string|null, until?: string|null, actor?: int|string|null, action_group?: string|null, cif?: string|null, lobby_device_id?: int|string|null, lobby_device_email?: string|null, ip_address?: string|null, sort?: string|null}  $filters
+     * @return LengthAwarePaginator<int, ActivityLog>
+     */
+    public function activityLogs(array $filters): LengthAwarePaginator
+    {
+        $query = ActivityLog::query()
+            ->with([
+                'actor' => fn ($query) => $query->withTrashed(),
+                'actorRole',
+                'lobbyDevice' => fn ($query) => $query->withTrashed(),
+            ]);
+
+        $from = $filters['from'] ?? null;
+        if (is_string($from) && $from !== '') {
+            $query->where('created_at', '>=', CarbonImmutable::parse($from)->startOfDay());
+        }
+
+        $until = $filters['until'] ?? null;
+        if (is_string($until) && $until !== '') {
+            $query->where('created_at', '<=', CarbonImmutable::parse($until)->endOfDay());
+        }
+
+        $actor = $filters['actor'] ?? null;
+        if ($actor === 'system') {
+            $query->whereNull('actor_user_id');
+        } elseif (is_int($actor) || (is_string($actor) && ctype_digit($actor))) {
+            $query->where('actor_user_id', (int) $actor);
+        }
+
+        $actionGroup = $filters['action_group'] ?? null;
+        if (is_string($actionGroup) && $actionGroup !== '') {
+            $prefix = $actionGroup.'.';
+            $query->whereRaw('substr(action, 1, ?) = ?', [strlen($prefix), $prefix]);
+        }
+
+        $cif = $filters['cif'] ?? null;
+        if (is_string($cif) && trim($cif) !== '') {
+            $query->where('target_id', trim($cif));
+        }
+
+        $lobbyDeviceId = $filters['lobby_device_id'] ?? null;
+        if (is_int($lobbyDeviceId) || (is_string($lobbyDeviceId) && ctype_digit($lobbyDeviceId))) {
+            $query->where('lobby_device_id', (int) $lobbyDeviceId);
+        }
+
+        $lobbyDeviceEmail = $filters['lobby_device_email'] ?? null;
+        if (is_string($lobbyDeviceEmail) && trim($lobbyDeviceEmail) !== '') {
+            $query->whereIn('lobby_device_id', $this->deviceIdsForEmail(trim($lobbyDeviceEmail)));
+        }
+
+        $ipAddress = $filters['ip_address'] ?? null;
+        if (is_string($ipAddress) && $ipAddress !== '') {
+            $query->where('ip_address', $ipAddress);
+        }
+
+        $sort = (($filters['sort'] ?? null) === 'asc') ? 'asc' : 'desc';
+        $page = max(1, (int) ($filters['page'] ?? 1));
+
+        return $query
+            ->orderBy('created_at', $sort)
+            ->orderBy('id', $sort)
+            ->paginate(15, ['*'], 'page', $page);
+    }
+
+    /**
+     * Dropdown options for the Aktivitas tab (spec 0016, AC-2).
+     *
+     * @return array{actors: list<array{id: int, name: string, role_code: string|null, role_label: string|null, is_deleted: bool}>, devices: list<array{id: int, device_code: string, device_name: string, email: string|null, is_deleted: bool}>}
+     */
+    public function activityFilterOptions(): array
+    {
+        $actors = array_values(User::query()
+            ->withTrashed()
+            ->with('role')
+            ->orderBy('name')
+            ->get()
+            ->map(static fn (User $user): array => [
+                'id' => (int) $user->getKey(),
+                'name' => $user->name,
+                'role_code' => $user->role?->code?->value,
+                'role_label' => $user->role?->code?->label(),
+                'is_deleted' => $user->trashed(),
+            ])
+            ->all());
+
+        return [
+            'actors' => $actors,
+            'devices' => $this->deviceFilterOptions(),
+        ];
+    }
+
+    /**
+     * Lobby device dropdown options, including soft deleted devices (spec 0016, AC-2).
+     *
+     * @return list<array{id: int, device_code: string, device_name: string, email: string|null, is_deleted: bool}>
+     */
+    public function deviceFilterOptions(): array
+    {
+        return array_values(LobbyDevice::query()
+            ->withTrashed()
+            ->with(['user' => fn ($query) => $query->withTrashed()])
+            ->orderBy('device_code')
+            ->get()
+            ->map(static fn (LobbyDevice $device): array => [
+                'id' => (int) $device->getKey(),
+                'device_code' => $device->device_code,
+                'device_name' => $device->device_name,
+                'email' => $device->user?->email,
+                'is_deleted' => $device->trashed(),
+            ])
+            ->all());
+    }
+
+    /**
+     * Recursively strip secret shaped keys from stored metadata (spec 0016, AC-4).
+     *
+     * @return array<int|string, mixed>
+     */
+    public function sanitizeMetadata(mixed $metadata): array
+    {
+        if (! is_array($metadata)) {
+            return [];
+        }
+
+        $clean = [];
+
+        foreach ($metadata as $key => $value) {
+            if (is_string($key) && $this->isSecretKey($key)) {
+                continue;
+            }
+
+            $clean[$key] = is_array($value) ? $this->sanitizeMetadata($value) : $value;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @return SupportCollection<int, int>
+     */
+    private function deviceIdsForEmail(string $email): SupportCollection
+    {
+        return LobbyDevice::query()
+            ->withTrashed()
+            ->whereHas('user', fn ($query) => $query->withTrashed()->where('email', $email))
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id);
+    }
+
+    private function isSecretKey(string $key): bool
+    {
+        $lowerKey = strtolower($key);
+
+        foreach (self::SECRET_KEY_FRAGMENTS as $fragment) {
+            if (str_contains($lowerKey, $fragment)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

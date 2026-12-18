@@ -26,3 +26,11 @@ _Steps derived from spec 0016 acceptance criteria. `/check verify` runs these; `
 ## Acceptance criteria coverage
 
 - AC-1 covered by the Super Admin open step, the Admin 403 step, and the Pest route tests · AC-2 covered by the Aktivitas filter, expand and toggle steps and the Pest activity tests · AC-3 covered by the Transaksi filter, full fields and IP steps and the Pest transaction tests · AC-4 covered by the expand step, the validation expectations, and the Pest poison strip, role denial and query count tests · AC-5 covered by the double open step and the Pest audit test · AC-6 covered by the UI steps and the Vitest composable tests · AC-7 covered by the Pest migration and list tests · AC-8 covered by the command steps
+
+## Build step 1 slice (indexes and activity service)
+
+- [ ] `php artisan migrate`, then confirm `idx_activity_logs_created_at`, `idx_activity_logs_ip_address`, `idx_tx_logs_transaction_date`, and `idx_tx_logs_created_at` exist on the live database → AC-7
+- [ ] `php artisan test --compact tests/Feature/CoreDataModelTest.php` → 18 pass, including rollback and reapply of all thirteen domain migrations → AC-7
+- [ ] Call `LogViewerService::activityLogs` with date range, actor, action group, CIF, lobby device, device email, IP address, and both sort directions against seeded rows, and confirm matching rows in order with trashed actors and devices still resolved → AC-2
+- [ ] Call `sanitizeMetadata` with nested pin, password and token keys, and confirm none of those keys appear in the output while safe keys pass through → AC-4
+- [ ] `vendor/bin/phpstan analyse app/Services/Logs --level=7` → clean → AC-2, AC-4
