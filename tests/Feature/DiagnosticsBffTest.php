@@ -3,15 +3,21 @@
 use App\Enums\ApiErrorCode;
 use App\Models\ActivityLog;
 use App\Models\LobbyDevice;
+use App\Models\TransactionLog;
 use App\Models\User;
 use App\Services\Diagnostics\Contracts\PrinterProbeInterface;
 use App\Services\Diagnostics\Data\PrinterProbeResult;
 use App\Services\Diagnostics\TcpPrinterProbe;
 use App\Services\Kiosk\Printing\Data\PrinterAddress;
+use App\Services\Kiosk\Printing\Data\PrinterResult;
+use App\Services\Kiosk\Printing\Data\SlipDocument;
+use App\Services\Kiosk\Printing\ReceiptPrinterInterface;
 use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\postJson;
+use function Pest\Laravel\travelTo;
 
 it('returns current diagnostics and active device options without writing audit rows on the all scope', function () {
     config(['bpr.master_data.driver' => 'mock']);
@@ -291,4 +297,137 @@ it('returns the latest five diagnostic checks in newest first order', function (
         ->assertJsonPath('data.recent_checks.1.label', 'Pemeriksaan 5')
         ->assertJsonPath('data.recent_checks.1.result', 'success')
         ->assertJsonPath('data.recent_checks.4.label', 'Pemeriksaan 2');
+});
+
+it('prints a fixed test slip to the selected device and records no transaction', function () {
+    travelTo(now()->setDate(2026, 12, 18)->setTime(9, 0));
+    config(['bpr.kiosk.printer_ip' => '192.168.10.99']);
+    $device = LobbyDevice::factory()->create([
+        'device_code' => 'KIOS-TEST',
+        'printer_ip' => '192.168.10.20',
+    ]);
+    $actor = User::factory()->superAdmin()->create();
+    actingAs($actor);
+
+    $printer = Mockery::mock(ReceiptPrinterInterface::class);
+    $printer->shouldReceive('print')
+        ->once()
+        ->withArgs(function (PrinterAddress $address, SlipDocument $document) use ($device): bool {
+            expect($address->ip)->toBe('192.168.10.20')
+                ->and($document->ownerName)->toBe('Tes Printer')
+                ->and($document->accountNumber)->toBe('-')
+                ->and($document->accountType)->toBe('-')
+                ->and($document->transactionType->value)->toBe('deposit')
+                ->and($document->transactionDate->format('Y-m-d'))->toBe('2026-12-18')
+                ->and($document->amount)->toBe(0)
+                ->and($document->terbilang)->toBe('Nol rupiah')
+                ->and($document->phoneNumber)->toBe('-')
+                ->and($document->sourceOfFunds)->toBeNull()
+                ->and($document->remarks)->toBe('Slip uji diagnostik · '.$device->device_code.' · 2026-12-18 09:00:00 WIB');
+
+            return true;
+        })
+        ->andReturn(PrinterResult::accepted(512));
+    app()->instance(ReceiptPrinterInterface::class, $printer);
+
+    postJson(route('bff.diagnostics.test-print'), ['lobby_device_id' => $device->id], [
+        'X-Request-Id' => 'diag-print-001',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.printed', true)
+        ->assertJsonPath('data.code', 'write_accepted')
+        ->assertJsonPath('data.bytes_written', 512)
+        ->assertJsonPath('data.device_code', 'KIOS-TEST')
+        ->assertJsonPath('data.printer_address', '192.168.10.20:9100');
+
+    $audit = ActivityLog::query()->sole();
+    expect($audit->actor_user_id)->toBe($actor->id)
+        ->and($audit->actor_role_id)->toBe($actor->role_id)
+        ->and($audit->action)->toBe('diagnostics.test_printed')
+        ->and($audit->target_type)->toBe('lobby_device')
+        ->and($audit->target_id)->toBe((string) $device->id)
+        ->and($audit->metadata)->toMatchArray([
+            'request_id' => 'diag-print-001',
+            'device_code' => 'KIOS-TEST',
+            'printer_ip' => '192.168.10.20',
+            'bytes_written' => 512,
+            'description' => 'Super Admin mengirim slip uji ke printer perangkat KIOS-TEST.',
+        ])
+        ->and(TransactionLog::query()->count())->toBe(0);
+});
+
+it('returns 502 and audits failed printer results without transaction rows', function (string $failure): void {
+    $device = LobbyDevice::factory()->withPrinterIp('192.168.10.20')->create();
+    actingAs(User::factory()->superAdmin()->create());
+
+    $printerResult = match ($failure) {
+        'connection_failed' => PrinterResult::connectionFailed(),
+        'write_failed' => PrinterResult::writeFailed(128),
+        'timeout' => PrinterResult::timeout(0),
+    };
+    $printer = Mockery::mock(ReceiptPrinterInterface::class);
+    $printer->shouldReceive('print')->once()->andReturn($printerResult);
+    app()->instance(ReceiptPrinterInterface::class, $printer);
+
+    postJson(route('bff.diagnostics.test-print'), ['lobby_device_id' => $device->id])
+        ->assertStatus(502)
+        ->assertJsonPath('error.code', ApiErrorCode::BadGateway->value)
+        ->assertJsonPath('meta.code', $failure)
+        ->assertJsonPath('meta.uncertain', $failure === 'write_failed')
+        ->assertJsonPath('meta.bytes_written', $printerResult->bytesWritten)
+        ->assertJsonPath('meta.latency_ms', fn ($value): bool => is_int($value) && $value >= 0);
+
+    $audit = ActivityLog::query()->sole();
+    expect($audit->action)->toBe('diagnostics.test_print_failed')
+        ->and($audit->metadata)->toMatchArray([
+            'device_code' => $device->device_code,
+            'printer_ip' => '192.168.10.20',
+            'result_code' => $failure,
+            'uncertain' => $failure === 'write_failed',
+            'bytes_written' => $printerResult->bytesWritten,
+        ])
+        ->and(TransactionLog::query()->count())->toBe(0);
+})->with(['connection_failed', 'write_failed', 'timeout']);
+
+it('returns 422 for missing, invalid, unknown, inactive, or unconfigured print targets without audit rows', function (string $targetCase): void {
+    actingAs(User::factory()->superAdmin()->create());
+
+    $payload = match ($targetCase) {
+        'missing' => [],
+        'non_integer' => ['lobby_device_id' => 'abc'],
+        'unknown' => ['lobby_device_id' => 999999],
+        'inactive' => ['lobby_device_id' => LobbyDevice::factory()->inactive()->create()->id],
+        'blank_ip' => ['lobby_device_id' => LobbyDevice::factory()->create(['printer_ip' => '  '])->id],
+        'invalid_ip' => ['lobby_device_id' => LobbyDevice::factory()->create(['printer_ip' => 'printer-host'])->id],
+    };
+
+    $response = postJson(route('bff.diagnostics.test-print'), $payload)
+        ->assertUnprocessable()
+        ->assertJsonPath('error.code', ApiErrorCode::ValidationError->value);
+
+    if ($targetCase === 'blank_ip') {
+        expect($response->json('error.details.lobby_device_id.0'))
+            ->toBe('Alamat IP printer belum diatur untuk perangkat ini.');
+    }
+
+    expect(ActivityLog::query()->count())->toBe(0)
+        ->and(TransactionLog::query()->count())->toBe(0);
+})->with(['missing', 'non_integer', 'unknown', 'inactive', 'blank_ip', 'invalid_ip']);
+
+it('returns 401 to guests and 403 to admin and lobby device callers', function () {
+    postJson(route('bff.diagnostics.test-print'), ['lobby_device_id' => 1])
+        ->assertUnauthorized()
+        ->assertJsonPath('error.code', ApiErrorCode::Unauthenticated->value);
+
+    actingAs(User::factory()->admin()->create());
+    postJson(route('bff.diagnostics.test-print'), ['lobby_device_id' => 1])
+        ->assertForbidden()
+        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
+
+    actingAsLobbyDevice();
+    postJson(route('bff.diagnostics.test-print'), ['lobby_device_id' => 1])
+        ->assertForbidden()
+        ->assertJsonPath('error.code', ApiErrorCode::Forbidden->value);
+
+    expect(ActivityLog::query()->count())->toBe(0);
 });

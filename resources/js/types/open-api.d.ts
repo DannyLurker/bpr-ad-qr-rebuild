@@ -457,6 +457,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bff/diagnostics/test-print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a marked diagnostic slip to one lobby printer
+         * @description Prints a fixed test document through the selected active device printer IP only. Every print result is written to activity_logs. The operation never creates a transaction_logs row or uses the shared fallback printer address.
+         */
+        post: operations["testPrintDiagnosticsSlip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bff/transaction-logs": {
         parameters: {
             query?: never;
@@ -1082,6 +1102,29 @@ export interface components {
             device_code: string | null;
             /** Format: date-time */
             created_at: string;
+        };
+        DiagnosticsTestPrintRequest: {
+            lobby_device_id: number;
+        };
+        DiagnosticsTestPrintData: {
+            /** @constant */
+            printed: true;
+            /** @constant */
+            code: "write_accepted";
+            bytes_written: number;
+            latency_ms: number;
+            device_code: string;
+            printer_address: string;
+            /** Format: date-time */
+            checked_at: string;
+        };
+        DiagnosticsTestPrintFailureMeta: {
+            request_id: string;
+            /** @enum {string} */
+            code: "connection_failed" | "write_failed" | "timeout";
+            uncertain: boolean;
+            bytes_written: number;
+            latency_ms: number;
         };
         ActivityLogData: {
             id: number;
@@ -3007,6 +3050,95 @@ export interface operations {
             422: components["responses"]["ValidationError"];
             429: components["responses"]["RateLimitedError"];
             500: components["responses"]["InternalServerError"];
+        };
+    };
+    testPrintDiagnosticsSlip: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client correlation identifier matching ^[A-Za-z0-9._-]{8,64}$. */
+                "X-Request-Id"?: components["parameters"]["XRequestIdHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "lobby_device_id": 3
+                 *     }
+                 */
+                "application/json": components["schemas"]["DiagnosticsTestPrintRequest"];
+            };
+        };
+        responses: {
+            /** @description The marked test slip was accepted by the selected printer */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Slip uji berhasil dikirim ke printer.",
+                     *       "data": {
+                     *         "printed": true,
+                     *         "code": "write_accepted",
+                     *         "bytes_written": 512,
+                     *         "latency_ms": 28,
+                     *         "device_code": "KIOS-01",
+                     *         "printer_address": "192.168.10.20:9100",
+                     *         "checked_at": "2026-12-18T09:00:00+07:00"
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiSuccessEnvelope"] & {
+                        data: components["schemas"]["DiagnosticsTestPrintData"];
+                    };
+                };
+            };
+            401: components["responses"]["UnauthenticatedError"];
+            403: components["responses"]["ForbiddenError"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["RateLimitedError"];
+            500: components["responses"]["InternalServerError"];
+            /** @description The printer could not accept the complete test slip */
+            502: {
+                headers: {
+                    "X-Request-Id": components["headers"]["XRequestId"];
+                    "Cache-Control": components["headers"]["CacheControlNoStore"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "Slip uji mungkin sudah tercetak sebagian. Periksa printer sebelum mencoba lagi.",
+                     *       "error": {
+                     *         "code": "BAD_GATEWAY",
+                     *         "details": null
+                     *       },
+                     *       "meta": {
+                     *         "code": "write_failed",
+                     *         "uncertain": true,
+                     *         "bytes_written": 128,
+                     *         "latency_ms": 5000,
+                     *         "request_id": "550e8400-e29b-41d4-a716-446655440000"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApiErrorEnvelope"] & {
+                        meta: components["schemas"]["DiagnosticsTestPrintFailureMeta"];
+                    };
+                };
+            };
         };
     };
     listTransactionLogs: {

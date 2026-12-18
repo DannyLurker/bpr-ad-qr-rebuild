@@ -1592,6 +1592,98 @@ paths:
                     $ref: '#/components/responses/RateLimitedError'
                 '500':
                     $ref: '#/components/responses/InternalServerError'
+    /bff/diagnostics/test-print:
+        post:
+            operationId: testPrintDiagnosticsSlip
+            summary: Send a marked diagnostic slip to one lobby printer
+            description: >-
+                Prints a fixed test document through the selected active device printer IP only.
+                Every print result is written to activity_logs. The operation never creates a
+                transaction_logs row or uses the shared fallback printer address.
+            tags:
+                - Diagnostics
+            security:
+                - sessionCookie: []
+            parameters:
+                - $ref: '#/components/parameters/XRequestIdHeader'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DiagnosticsTestPrintRequest'
+                        example:
+                            lobby_device_id: 3
+            responses:
+                '200':
+                    description: The marked test slip was accepted by the selected printer
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiSuccessEnvelope'
+                                    - type: object
+                                      required: [data]
+                                      properties:
+                                          data:
+                                              $ref: '#/components/schemas/DiagnosticsTestPrintData'
+                            example:
+                                success: true
+                                message: Slip uji berhasil dikirim ke printer.
+                                data:
+                                    printed: true
+                                    code: write_accepted
+                                    bytes_written: 512
+                                    latency_ms: 28
+                                    device_code: KIOS-01
+                                    printer_address: 192.168.10.20:9100
+                                    checked_at: '2026-12-18T09:00:00+07:00'
+                                meta:
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
+                '401':
+                    $ref: '#/components/responses/UnauthenticatedError'
+                '403':
+                    $ref: '#/components/responses/ForbiddenError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/RateLimitedError'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
+                '502':
+                    description: The printer could not accept the complete test slip
+                    headers:
+                        X-Request-Id:
+                            $ref: '#/components/headers/XRequestId'
+                        Cache-Control:
+                            $ref: '#/components/headers/CacheControlNoStore'
+                    content:
+                        application/json:
+                            schema:
+                                allOf:
+                                    - $ref: '#/components/schemas/ApiErrorEnvelope'
+                                    - type: object
+                                      required: [meta]
+                                      properties:
+                                          meta:
+                                              $ref: '#/components/schemas/DiagnosticsTestPrintFailureMeta'
+                            example:
+                                success: false
+                                message: Slip uji mungkin sudah tercetak sebagian. Periksa printer sebelum mencoba lagi.
+                                error:
+                                    code: BAD_GATEWAY
+                                    details: null
+                                meta:
+                                    code: write_failed
+                                    uncertain: true
+                                    bytes_written: 128
+                                    latency_ms: 5000
+                                    request_id: 550e8400-e29b-41d4-a716-446655440000
     /bff/transaction-logs:
         get:
             operationId: listTransactionLogs
@@ -3775,6 +3867,66 @@ components:
                 created_at:
                     type: string
                     format: date-time
+        DiagnosticsTestPrintRequest:
+            type: object
+            additionalProperties: false
+            required: [lobby_device_id]
+            properties:
+                lobby_device_id:
+                    type: integer
+                    minimum: 1
+        DiagnosticsTestPrintData:
+            type: object
+            additionalProperties: false
+            required:
+                [
+                    printed,
+                    code,
+                    bytes_written,
+                    latency_ms,
+                    device_code,
+                    printer_address,
+                    checked_at,
+                ]
+            properties:
+                printed:
+                    type: boolean
+                    const: true
+                code:
+                    type: string
+                    const: write_accepted
+                bytes_written:
+                    type: integer
+                    minimum: 0
+                latency_ms:
+                    type: integer
+                    minimum: 0
+                device_code:
+                    type: string
+                    maxLength: 50
+                printer_address:
+                    type: string
+                checked_at:
+                    type: string
+                    format: date-time
+        DiagnosticsTestPrintFailureMeta:
+            type: object
+            additionalProperties: false
+            required: [request_id, code, uncertain, bytes_written, latency_ms]
+            properties:
+                request_id:
+                    type: string
+                code:
+                    type: string
+                    enum: [connection_failed, write_failed, timeout]
+                uncertain:
+                    type: boolean
+                bytes_written:
+                    type: integer
+                    minimum: 0
+                latency_ms:
+                    type: integer
+                    minimum: 0
         ActivityLogData:
             type: object
             additionalProperties: false

@@ -24,6 +24,7 @@ use App\Http\Controllers\Bff\StoreLobbyDeviceController;
 use App\Http\Controllers\Bff\StoreQrTokenController;
 use App\Http\Controllers\Bff\StoreUserController;
 use App\Http\Controllers\Bff\TerminateLobbyDeviceSessionController;
+use App\Http\Controllers\Bff\TestPrintController;
 use App\Http\Controllers\Bff\UpdateLobbyDeviceController;
 use App\Http\Controllers\Bff\UpdateSystemSettingsController;
 use App\Http\Controllers\Bff\UpdateUserController;
@@ -179,6 +180,10 @@ Route::prefix('bff')
         Route::get('/diagnostics', IndexDiagnosticsController::class)
             ->middleware('role:super_admin')
             ->name('diagnostics.index');
+
+        Route::post('/diagnostics/test-print', TestPrintController::class)
+            ->middleware('role:super_admin')
+            ->name('diagnostics.test-print');
 
         Route::get('/transaction-logs', IndexTransactionLogsController::class)
             ->middleware('role:super_admin')

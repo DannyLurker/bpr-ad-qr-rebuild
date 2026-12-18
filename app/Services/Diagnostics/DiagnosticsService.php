@@ -2,21 +2,27 @@
 
 namespace App\Services\Diagnostics;
 
+use App\Enums\TransactionType;
 use App\Http\Middleware\AssignRequestId;
 use App\Models\ActivityLog;
 use App\Models\LobbyDevice;
 use App\Models\User;
 use App\Services\Diagnostics\Contracts\PrinterProbeInterface;
 use App\Services\Kiosk\Printing\Data\PrinterAddress;
+use App\Services\Kiosk\Printing\Data\PrinterResult;
+use App\Services\Kiosk\Printing\Data\SlipDocument;
+use App\Services\Kiosk\Printing\ReceiptPrinterInterface;
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 final class DiagnosticsService
 {
     public function __construct(
         private readonly MasterDataClientInterface $masterDataClient,
         private readonly PrinterProbeInterface $printerProbe,
+        private readonly ReceiptPrinterInterface $receiptPrinter,
     ) {}
 
     /**
@@ -59,6 +65,73 @@ final class DiagnosticsService
                 $devices->map(fn (LobbyDevice $activeDevice): array => $this->deviceOption($activeDevice))->all(),
             ),
             'recent_checks' => $this->recentChecks(),
+        ];
+    }
+
+    /**
+     * @return array{printed: bool, code: string, bytes_written: int, uncertain: bool, latency_ms: int, device_code: string, printer_address: string, checked_at: string}
+     */
+    public function testPrint(int $deviceId, Request $request, User $actor): array
+    {
+        $device = LobbyDevice::query()
+            ->whereKey($deviceId)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $device instanceof LobbyDevice) {
+            throw ValidationException::withMessages([
+                'lobby_device_id' => 'Perangkat kios tidak ditemukan atau tidak aktif.',
+            ]);
+        }
+
+        $printerIp = $this->normalizedPrinterIp($device);
+        if ($printerIp === null) {
+            throw ValidationException::withMessages([
+                'lobby_device_id' => 'Alamat IP printer belum diatur untuk perangkat ini.',
+            ]);
+        }
+
+        if (filter_var($printerIp, FILTER_VALIDATE_IP) === false) {
+            throw ValidationException::withMessages([
+                'lobby_device_id' => 'Alamat IP printer tidak valid untuk perangkat ini.',
+            ]);
+        }
+
+        $now = now();
+        $printerAddress = new PrinterAddress($printerIp);
+        $document = new SlipDocument(
+            ownerName: 'Tes Printer',
+            accountNumber: '-',
+            accountType: '-',
+            transactionType: TransactionType::Deposit,
+            transactionDate: $now->startOfDay(),
+            amount: 0,
+            terbilang: 'Nol rupiah',
+            phoneNumber: '-',
+            sourceOfFunds: null,
+            remarks: sprintf(
+                'Slip uji diagnostik · %s · %s WIB',
+                $device->device_code,
+                $now->format('Y-m-d H:i:s'),
+            ),
+        );
+
+        $startedAt = hrtime(true);
+        $result = $this->receiptPrinter->print($printerAddress, $document);
+        $latencyMs = $this->elapsedMilliseconds($startedAt);
+        $checkedAt = now()->toIso8601String();
+
+        $this->recordTestPrint($request, $actor, $device, $result, $latencyMs);
+
+        return [
+            'printed' => $result->isAccepted(),
+            'code' => $result->code->value,
+            'bytes_written' => $result->bytesWritten,
+            'uncertain' => $result->uncertain,
+            'latency_ms' => $latencyMs,
+            'device_code' => $device->device_code,
+            'printer_address' => $printerAddress->socketHost().':'.PrinterAddress::PORT,
+            'checked_at' => $checkedAt,
         ];
     }
 
@@ -188,6 +261,11 @@ final class DiagnosticsService
         return strtolower($parts['scheme']).'://'.$parts['host'].$port;
     }
 
+    private function elapsedMilliseconds(int $startedAt): int
+    {
+        return max(0, (int) round((hrtime(true) - $startedAt) / 1_000_000));
+    }
+
     /**
      * @param  array{mode: string, driver_label: string, state: string, http_status: int|null, latency_ms: int|null, host_display: string|null, checked_at: string}  $master
      */
@@ -234,6 +312,43 @@ final class DiagnosticsService
                     ? 'Super Admin memeriksa koneksi printer, tetapi belum ada perangkat aktif.'
                     : 'Super Admin memeriksa koneksi printer perangkat '.$device->device_code.'.',
             ],
+        ]);
+    }
+
+    private function recordTestPrint(
+        Request $request,
+        User $actor,
+        LobbyDevice $device,
+        PrinterResult $result,
+        int $latencyMs,
+    ): void {
+        $accepted = $result->isAccepted();
+        $metadata = [
+            'request_id' => AssignRequestId::resolve($request),
+            'device_code' => $device->device_code,
+            'printer_ip' => $this->normalizedPrinterIp($device),
+            'bytes_written' => $result->bytesWritten,
+            'latency_ms' => $latencyMs,
+            'description' => $accepted
+                ? 'Super Admin mengirim slip uji ke printer perangkat '.$device->device_code.'.'
+                : 'Super Admin gagal mengirim slip uji ke printer perangkat '.$device->device_code.'.',
+        ];
+
+        if (! $accepted) {
+            $metadata['result_code'] = $result->code->value;
+            $metadata['uncertain'] = $result->uncertain;
+        }
+
+        ActivityLog::query()->create([
+            'actor_user_id' => $actor->id,
+            'actor_role_id' => $actor->role_id,
+            'lobby_device_id' => $device->id,
+            'action' => $accepted ? 'diagnostics.test_printed' : 'diagnostics.test_print_failed',
+            'target_type' => 'lobby_device',
+            'target_id' => (string) $device->id,
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 512),
+            'metadata' => $metadata,
         ]);
     }
 

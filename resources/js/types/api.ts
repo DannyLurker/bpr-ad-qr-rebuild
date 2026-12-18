@@ -166,6 +166,12 @@ export type DiagnosticsDeviceOption =
     components['schemas']['DiagnosticsDeviceOption'];
 export type DiagnosticsRecentCheck =
     components['schemas']['DiagnosticsRecentCheck'];
+export type DiagnosticsTestPrintRequest =
+    components['schemas']['DiagnosticsTestPrintRequest'];
+export type DiagnosticsTestPrintData =
+    paths['/bff/diagnostics/test-print']['post']['responses'][200]['content']['application/json']['data'];
+export type DiagnosticsTestPrintFailureMeta =
+    components['schemas']['DiagnosticsTestPrintFailureMeta'];
 
 export type MasterDataProjection =
     components['schemas']['MasterDataProjection'];
