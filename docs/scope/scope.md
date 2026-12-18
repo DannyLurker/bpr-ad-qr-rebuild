@@ -326,7 +326,7 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
 Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action. Only super admin can access this feature
 **Done when:** staff can inspect live or mock bank API health and send a thermal test slip from the back office with clear Indonesian error feedback when unreachable.
 
-spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Providers/AppServiceProvider.php`, `app/Services/MasterData/Contracts/MasterDataClientInterface.php`, `app/Services/MasterData/Data/MasterDataProbeResult.php`, `app/Services/MasterData/MockMasterDataClient.php`, `app/Services/MasterData/HttpMasterDataClient.php`, `app/Services/Diagnostics/Contracts/PrinterProbeInterface.php`, `app/Services/Diagnostics/DiagnosticsService.php`, `app/Services/Diagnostics/TcpPrinterProbe.php`, `app/Http/Requests/Bff/ListDiagnosticsRequest.php`, `app/Http/Requests/Bff/TestPrintRequest.php`, `app/Http/Controllers/Bff/IndexDiagnosticsController.php`, `app/Http/Controllers/Bff/TestPrintController.php`, `routes/web.php`, `resources/js/components/AppSidebar.vue`, `openapi/openapi.yaml`, `resources/js/types/api.ts`, `tests/Feature/DiagnosticsBffTest.php`, `tests/Feature/DiagnosticsPageTest.php`
+spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Providers/AppServiceProvider.php`, `app/Services/MasterData/Contracts/MasterDataClientInterface.php`, `app/Services/MasterData/Data/MasterDataProbeResult.php`, `app/Services/MasterData/MockMasterDataClient.php`, `app/Services/MasterData/HttpMasterDataClient.php`, `app/Services/Diagnostics/Contracts/PrinterProbeInterface.php`, `app/Services/Diagnostics/DiagnosticsService.php`, `app/Services/Diagnostics/TcpPrinterProbe.php`, `app/Http/Requests/Bff/ListDiagnosticsRequest.php`, `app/Http/Requests/Bff/TestPrintRequest.php`, `app/Http/Controllers/Bff/IndexDiagnosticsController.php`, `app/Http/Controllers/Bff/TestPrintController.php`, `routes/web.php`, `resources/js/components/AppSidebar.vue`, `resources/js/composables/useDiagnostics.ts`, `resources/js/pages/diagnostics/`, `openapi/openapi.yaml`, `resources/js/types/api.ts`, `tests/Feature/DiagnosticsBffTest.php`, `tests/Feature/DiagnosticsPageTest.php`
 
 - [x] Design it (spec): `/architect health diagnostics`
 - [ ] Build it: `/develop health diagnostics`
@@ -334,7 +334,7 @@ spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Providers
     - [x] Diagnostics service (device resolution, zero byte printer probe, audit writers, recent checks) and `GET /bff/diagnostics` status endpoint with its OpenAPI contract (`AC-3`, `AC-5`, `AC-7`)
     - [x] Test print endpoint over the existing printer stack (device IP only, marked test slip, no transaction log) with its OpenAPI contract (`AC-4`, `AC-5`, `AC-7`)
     - [x] Super Admin only `/diagnostics` page route and role gated sidebar entry (`AC-1`)
-    - [ ] `useDiagnostics.ts` and the diagnostics page with summary cards, picker, recheck and test print actions, recent checks, and Indonesian copy (`AC-6`)
+    - [x] `useDiagnostics.ts` and the diagnostics page with summary cards, picker, recheck and test print actions, recent checks, and Indonesian copy (`AC-6`)
     - [ ] Pest and Vitest coverage for the diagnostics UI and behavior, plus the full gates (`AC-7`)
 - [ ] Verify it: `/check verify health diagnostics`
 - [ ] Test it: `/test health diagnostics`

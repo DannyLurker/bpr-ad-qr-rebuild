@@ -55,17 +55,17 @@ const mainNavItems = computed<NavItem[]>(() => [
     },
     ...(isSuperAdmin.value
         ? [
-            {
-                title: 'Diagnostik',
-                href: diagnosticsIndex(),
-                icon: Activity,
-            },
-            {
-                title: 'Log',
-                href: logsIndex(),
-                icon: ScrollText,
-            },
-        ]
+              {
+                  title: 'Diagnostik',
+                  href: diagnosticsIndex(),
+                  icon: Activity,
+              },
+              {
+                  title: 'Log',
+                  href: logsIndex(),
+                  icon: ScrollText,
+              },
+          ]
         : []),
     {
         title: 'Pengaturan',
