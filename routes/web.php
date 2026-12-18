@@ -51,6 +51,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin,admin
 });
 
 Route::middleware(['auth', 'active', 'password.changed', 'role:super_admin'])->group(function (): void {
+    Route::inertia('diagnostics', 'diagnostics/Index')->name('diagnostics.index');
     Route::get('logs', LogViewerController::class)->name('logs.index');
 });
 

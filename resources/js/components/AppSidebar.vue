@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import {
+    Activity,
     LayoutGrid,
     MonitorSmartphone,
     QrCode,
@@ -23,6 +24,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/composables/useAuth';
 import { customerLookup, dashboard, qrGenerator } from '@/routes';
+import { index as diagnosticsIndex } from '@/routes/diagnostics';
 import { index as kioskSessionsIndex } from '@/routes/kiosk-sessions';
 import { index as logsIndex } from '@/routes/logs';
 import { edit as editProfile } from '@/routes/profile';
@@ -53,12 +55,17 @@ const mainNavItems = computed<NavItem[]>(() => [
     },
     ...(isSuperAdmin.value
         ? [
-              {
-                  title: 'Log',
-                  href: logsIndex(),
-                  icon: ScrollText,
-              },
-          ]
+            {
+                title: 'Diagnostik',
+                href: diagnosticsIndex(),
+                icon: Activity,
+            },
+            {
+                title: 'Log',
+                href: logsIndex(),
+                icon: ScrollText,
+            },
+        ]
         : []),
     {
         title: 'Pengaturan',
