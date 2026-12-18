@@ -3,6 +3,7 @@
 namespace App\Services\MasterData\Contracts;
 
 use App\Services\MasterData\Data\MasterDataCustomer;
+use App\Services\MasterData\Data\MasterDataProbeResult;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\Exceptions\MasterDataTimeoutException;
 use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
@@ -12,6 +13,11 @@ use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
  */
 interface MasterDataClientInterface
 {
+    /**
+     * Check whether the configured master data driver can answer a connectivity probe.
+     */
+    public function probe(): MasterDataProbeResult;
+
     /**
      * Fetch a customer and all owned accounts by CIF identifier.
      *

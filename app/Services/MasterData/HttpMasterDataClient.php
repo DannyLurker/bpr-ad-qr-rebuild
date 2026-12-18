@@ -4,6 +4,7 @@ namespace App\Services\MasterData;
 
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use App\Services\MasterData\Data\MasterDataCustomer;
+use App\Services\MasterData\Data\MasterDataProbeResult;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\Exceptions\MasterDataTimeoutException;
 use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
@@ -19,9 +20,63 @@ use Throwable;
  */
 final class HttpMasterDataClient implements MasterDataClientInterface
 {
+    private const PROBE_CONNECT_TIMEOUT_SECONDS = 2;
+
+    private const PROBE_TIMEOUT_SECONDS = 3;
+
     public function __construct(
         private readonly MasterDataPayloadNormalizer $normalizer = new MasterDataPayloadNormalizer,
     ) {}
+
+    public function probe(): MasterDataProbeResult
+    {
+        $rawConfig = config('bpr.master_data.http');
+        $baseUrl = is_array($rawConfig)
+            ? $this->optionalTrimmedString($rawConfig['base_url'] ?? null)
+            : '';
+
+        if (! $this->isValidBaseUrl($baseUrl)) {
+            return new MasterDataProbeResult(
+                mode: 'http',
+                state: 'not_configured',
+                httpStatus: null,
+                latencyMs: null,
+            );
+        }
+
+        $scheme = parse_url($baseUrl, PHP_URL_SCHEME);
+        if (app()->isProduction() && strtolower((string) $scheme) !== 'https') {
+            return new MasterDataProbeResult(
+                mode: 'http',
+                state: 'not_configured',
+                httpStatus: null,
+                latencyMs: null,
+            );
+        }
+
+        $startedAt = hrtime(true);
+
+        try {
+            $response = Http::connectTimeout(self::PROBE_CONNECT_TIMEOUT_SECONDS)
+                ->timeout(self::PROBE_TIMEOUT_SECONDS)
+                ->withOptions(['verify' => (bool) ($rawConfig['verify_tls'] ?? true)])
+                ->get($baseUrl);
+
+            return new MasterDataProbeResult(
+                mode: 'http',
+                state: 'reachable',
+                httpStatus: $response->status(),
+                latencyMs: $this->elapsedMilliseconds($startedAt),
+            );
+        } catch (ConnectionException) {
+            return new MasterDataProbeResult(
+                mode: 'http',
+                state: 'unreachable',
+                httpStatus: null,
+                latencyMs: $this->elapsedMilliseconds($startedAt),
+            );
+        }
+    }
 
     public function findByCif(string $cif): MasterDataCustomer
     {
@@ -46,7 +101,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
 
         $path = $target === 'cif' ? $config['cif_path'] : $config['account_path'];
         $payloadKey = $target === 'cif' ? $config['cif_payload_key'] : $config['account_payload_key'];
-        $url = rtrim($config['base_url'], '/').'/'.ltrim($path, '/');
+        $url = rtrim($config['base_url'], '/') . '/' . ltrim($path, '/');
 
         $pending = Http::asJson()
             ->acceptJson()
@@ -56,7 +111,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
 
         if ($config['auth_token'] !== '') {
             $headerValue = $config['auth_scheme'] !== ''
-                ? $config['auth_scheme'].' '.$config['auth_token']
+                ? $config['auth_scheme'] . ' ' . $config['auth_token']
                 : $config['auth_token'];
 
             $pending = $pending->withHeaders([
@@ -68,7 +123,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
             $pending = $pending->retry(
                 times: 1 + $config['retry_times'],
                 sleepMilliseconds: $config['retry_sleep_ms'],
-                when: static fn (Throwable $exception): bool => $exception instanceof ConnectionException
+                when: static fn(Throwable $exception): bool => $exception instanceof ConnectionException
                     || ($exception instanceof RequestException && $exception->response->serverError()),
                 throw: false,
             );
@@ -147,11 +202,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
         $baseUrl = $this->requireNonEmptyString($raw, 'base_url', $operation);
 
         $scheme = parse_url($baseUrl, PHP_URL_SCHEME);
-        if (
-            filter_var($baseUrl, FILTER_VALIDATE_URL) === false
-            || ! is_string($scheme)
-            || ! in_array(strtolower($scheme), ['http', 'https'], true)
-        ) {
+        if (! $this->isValidBaseUrl($baseUrl)) {
             Log::error('Master data HTTP base_url is invalid.', [
                 'operation' => $operation,
             ]);
@@ -159,7 +210,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
             throw new MasterDataUpstreamException;
         }
 
-        if (app()->isProduction() && strtolower($scheme) !== 'https') {
+        if (app()->isProduction() && (! is_string($scheme) || strtolower($scheme) !== 'https')) {
             Log::error('Master data HTTP base_url must use HTTPS outside local development.', [
                 'operation' => $operation,
             ]);
@@ -214,12 +265,26 @@ final class HttpMasterDataClient implements MasterDataClientInterface
         return trim((string) $value);
     }
 
+    private function isValidBaseUrl(string $baseUrl): bool
+    {
+        $scheme = parse_url($baseUrl, PHP_URL_SCHEME);
+
+        return filter_var($baseUrl, FILTER_VALIDATE_URL) !== false
+            && is_string($scheme)
+            && in_array(strtolower($scheme), ['http', 'https'], true);
+    }
+
+    private function elapsedMilliseconds(int $startedAt): int
+    {
+        return max(0, (int) round((hrtime(true) - $startedAt) / 1_000_000));
+    }
+
     private function isTimeoutException(ConnectionException $exception): bool
     {
         $messages = array_filter([
             $exception->getMessage(),
             $exception->getPrevious()?->getMessage(),
-        ], static fn (?string $msg): bool => is_string($msg) && $msg !== '');
+        ], static fn(?string $msg): bool => is_string($msg) && $msg !== '');
 
         foreach ($messages as $message) {
             $normalized = strtolower($message);

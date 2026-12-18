@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
+use App\Services\MasterData\Data\MasterDataProbeResult;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\Exceptions\MasterDataTimeoutException;
 use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
@@ -22,6 +23,71 @@ test('MasterDataClientInterface resolves lazily from config bpr.master_data.driv
     expect(fn () => app(MasterDataClientInterface::class))
         ->toThrow(InvalidArgumentException::class, 'Unsupported master data driver [soap].');
 });
+
+test('mock probe reports simulation without making a network request', function () {
+    Http::preventStrayRequests();
+
+    $result = app(MockMasterDataClient::class)->probe();
+
+    expect($result)->toEqual(new MasterDataProbeResult('mock', 'simulation', null, null));
+    Http::assertNothingSent();
+});
+
+test('http probe records any HTTP status as reachable without sending an auth header', function (int $status) {
+    Http::preventStrayRequests();
+    config(['bpr.master_data.http' => [
+        'base_url' => 'https://bank.internal/api/',
+        'auth_header' => 'Authorization',
+        'auth_scheme' => 'Bearer',
+        'auth_token' => 'secret-token-123',
+        'verify_tls' => false,
+    ]]);
+    Http::fake(['https://bank.internal/api/*' => Http::response('', $status)]);
+
+    $result = app(HttpMasterDataClient::class)->probe();
+
+    expect($result->mode)->toBe('http')
+        ->and($result->state)->toBe('reachable')
+        ->and($result->httpStatus)->toBe($status)
+        ->and($result->latencyMs)->toBeGreaterThanOrEqual(0);
+
+    Http::assertSent(fn (HttpClientRequest $request): bool => $request->method() === 'GET'
+        && $request->url() === 'https://bank.internal/api/'
+        && ! $request->hasHeader('Authorization'));
+})->with([200, 404]);
+
+test('http probe reports connection failures as unreachable with measured latency', function () {
+    Http::preventStrayRequests();
+    config(['bpr.master_data.http' => [
+        'base_url' => 'https://bank.internal/api',
+        'verify_tls' => true,
+    ]]);
+    Http::fake(['https://bank.internal/api' => Http::failedConnection()]);
+
+    $result = app(HttpMasterDataClient::class)->probe();
+
+    expect($result->mode)->toBe('http')
+        ->and($result->state)->toBe('unreachable')
+        ->and($result->httpStatus)->toBeNull()
+        ->and($result->latencyMs)->toBeGreaterThanOrEqual(0);
+});
+
+test('http probe reports a blank or invalid base URL as not configured without a request', function (?string $baseUrl) {
+    Http::preventStrayRequests();
+    config(['bpr.master_data.http' => [
+        'base_url' => $baseUrl,
+    ]]);
+    Http::fake();
+
+    $result = app(HttpMasterDataClient::class)->probe();
+
+    expect($result)->toEqual(new MasterDataProbeResult('http', 'not_configured', null, null));
+    Http::assertNothingSent();
+})->with([
+    'blank' => ['  '],
+    'invalid scheme' => ['ftp://bank.internal'],
+    'missing' => [null],
+]);
 
 // covers: AC-3
 test('HttpMasterDataClient sends JSON POST payloads without diterima, preserves auth headers, and caches nothing', function () {

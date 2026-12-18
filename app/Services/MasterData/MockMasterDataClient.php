@@ -4,6 +4,7 @@ namespace App\Services\MasterData;
 
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use App\Services\MasterData\Data\MasterDataCustomer;
+use App\Services\MasterData\Data\MasterDataProbeResult;
 use App\Services\MasterData\Exceptions\MasterDataTimeoutException;
 use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
 use App\Services\MasterData\Support\MasterDataPayloadNormalizer;
@@ -17,6 +18,16 @@ final class MockMasterDataClient implements MasterDataClientInterface
     public function __construct(
         private readonly MasterDataPayloadNormalizer $normalizer = new MasterDataPayloadNormalizer,
     ) {}
+
+    public function probe(): MasterDataProbeResult
+    {
+        return new MasterDataProbeResult(
+            mode: 'mock',
+            state: 'simulation',
+            httpStatus: null,
+            latencyMs: null,
+        );
+    }
 
     public function findByCif(string $cif): MasterDataCustomer
     {

@@ -4,14 +4,14 @@ _Steps derived from spec 0016 acceptance criteria. `/check verify` runs these; `
 
 ## UI / manual
 
-- [ ] Sign in as Super Admin, open Log in the sidebar, and confirm the Aktivitas tab loads the last 30 days with newest first and 15 rows per page → AC-1, AC-6
-- [ ] Sign in as Admin, confirm the Log entry is absent from the sidebar, open `/logs` directly, and expect a 403 page → AC-1
-- [ ] Filter Aktivitas by action group `kiosk` and a known CIF, and confirm only matching customer action rows show → AC-2, AC-6
-- [ ] Expand an activity row and confirm the full description, formatted metadata JSON and user agent show, with no secret shaped keys present → AC-2, AC-6
-- [ ] Switch to Transaksi, filter by Slip Penarikan and a search term, and confirm the rows match the printed slip fields including phone number in full → AC-3, AC-6
-- [ ] Toggle Terlama on either tab, and confirm the same filtered rows return in reverse order → AC-2, AC-3, AC-6
-- [ ] Set an IP address filter on Transaksi with a sessionless transaction in range, and confirm that row is excluded and its IP session cell shows a dash → AC-3, AC-6
-- [ ] Open `/logs` twice as Super Admin, filter Aktivitas by the `log_viewer` group, and confirm exactly two page open rows exist with no extra rows from filtering or paging → AC-5
+- [x] Sign in as Super Admin, open Log in the sidebar, and confirm the Aktivitas tab loads the last 30 days with newest first and 15 rows per page → AC-1, AC-6
+- [x] Sign in as Admin, confirm the Log entry is absent from the sidebar, open `/logs` directly, and expect a 403 page → AC-1
+- [x] Filter Aktivitas by action group `kiosk` and a known CIF, and confirm only matching customer action rows show → AC-2, AC-6
+- [x] Expand an activity row and confirm the full description, formatted metadata JSON and user agent show, with no secret shaped keys present → AC-2, AC-6
+- [x] Switch to Transaksi, filter by Slip Penarikan and a search term, and confirm the rows match the printed slip fields including phone number in full → AC-3, AC-6
+- [x] Toggle Terlama on either tab, and confirm the same filtered rows return in reverse order → AC-2, AC-3, AC-6
+- [x] Set an IP address filter on Transaksi with a sessionless transaction in range, and confirm that row is excluded and its IP session cell shows a dash → AC-3, AC-6
+- [x] Open `/logs` twice as Super Admin, filter Aktivitas by the `log_viewer` group, and confirm exactly two page open rows exist with no extra rows from filtering or paging → AC-5
 
 ## Commands
 

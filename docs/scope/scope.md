@@ -326,11 +326,11 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
 Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action. Only super admin can access this feature
 **Done when:** staff can inspect live or mock bank API health and send a thermal test slip from the back office with clear Indonesian error feedback when unreachable.
 
-spec [0017](../specs/0017-health-diagnostics/index.md)
+spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Services/MasterData/Contracts/MasterDataClientInterface.php`, `app/Services/MasterData/Data/MasterDataProbeResult.php`, `app/Services/MasterData/MockMasterDataClient.php`, `app/Services/MasterData/HttpMasterDataClient.php`, `tests/Feature/HttpMasterDataClientTest.php`
 
 - [x] Design it (spec): `/architect health diagnostics`
 - [ ] Build it: `/develop health diagnostics`
-    - [ ] Probe method on the master data client interface (mock simulation answer, token free http base URL request, latency and status recording) with unit tests (`AC-2`)
+    - [x] Probe method on the master data client interface (mock simulation answer, token free http base URL request, latency and status recording) with unit tests (`AC-2`)
     - [ ] Diagnostics service (device resolution, zero byte printer probe, audit writers, recent checks) and `GET /bff/diagnostics` status endpoint with its OpenAPI contract (`AC-3`, `AC-5`, `AC-7`)
     - [ ] Test print endpoint over the existing printer stack (device IP only, marked test slip, no transaction log) with its OpenAPI contract (`AC-4`, `AC-5`, `AC-7`)
     - [ ] Super Admin only `/diagnostics` page route and sidebar gate, Vue page with summary cards, picker, recheck and test print actions and recent checks, plus Pest and Vitest coverage and the full gates (`AC-1`, `AC-6`, `AC-7`)

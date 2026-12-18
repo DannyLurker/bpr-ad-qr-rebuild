@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use App\Services\MasterData\Data\MasterDataAccount;
 use App\Services\MasterData\Data\MasterDataCustomer;
+use App\Services\MasterData\Data\MasterDataProbeResult;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\MasterDataLookupService;
 use Illuminate\Http\Request;
@@ -39,6 +40,11 @@ test('lobby_device is locked to pre_pin on lookupByCif and deposit_only on looku
     // Bypass attempts fail with 403 BEFORE querying the bank master client
     app()->instance(MasterDataClientInterface::class, new class implements MasterDataClientInterface
     {
+        public function probe(): MasterDataProbeResult
+        {
+            return new MasterDataProbeResult('mock', 'simulation', null, null);
+        }
+
         public function findByCif(string $cif): MasterDataCustomer
         {
             throw new RuntimeException('Should not query client on forbidden CIF projection.');
@@ -151,6 +157,11 @@ test('projectCustomer renders post-PIN kiosk projection server-side and lookupBy
     // Upstream returns a customer whose norek does not strictly match requested account number
     app()->instance(MasterDataClientInterface::class, new class implements MasterDataClientInterface
     {
+        public function probe(): MasterDataProbeResult
+        {
+            return new MasterDataProbeResult('mock', 'simulation', null, null);
+        }
+
         public function findByCif(string $cif): MasterDataCustomer
         {
             throw new MasterDataNotFoundException;

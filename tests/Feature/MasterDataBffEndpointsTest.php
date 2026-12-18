@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
 use App\Services\MasterData\Data\MasterDataAccount;
 use App\Services\MasterData\Data\MasterDataCustomer;
+use App\Services\MasterData\Data\MasterDataProbeResult;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -487,6 +488,11 @@ test('strict norek mismatches return 404 and failed or forbidden lookups never w
 
     app()->instance(MasterDataClientInterface::class, new class implements MasterDataClientInterface
     {
+        public function probe(): MasterDataProbeResult
+        {
+            return new MasterDataProbeResult('mock', 'simulation', null, null);
+        }
+
         public function findByCif(string $cif): MasterDataCustomer
         {
             throw new MasterDataNotFoundException;
