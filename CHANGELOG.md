@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.0] - 2026-12-18
+
+### Added
+
+- Account management page at `/settings/users` (`settings/Users.vue`, `Pengguna` tab inside `Pengaturan`) for `super_admin` users, backed by `GET`, `POST`, `PATCH`, and `DELETE /bff/users` and `UserManagementService`. Super Admin can view every account with search plus role and active state filters at `15` rows per page, create Admin accounts with a generated or typed temporary password, and edit, deactivate, reactivate, or soft delete Admin accounts from confirmation dialogs. Lobby Device rows in the same list open the existing device edit form, and the paired device name and active state stay in sync through the lobby device endpoints (see spec 0015).
+- Forced password reset for Admin and Lobby Device accounts from `Pengguna` and from `Perangkat Kios`, backed by `POST /bff/users/{user}/reset-password`. The reset stores the new password hashed, sets `must_change_password` so the next sign in must choose a personal password at `/password/force-change`, clears the remember token and database sessions, and, for a lobby device with an open kiosk session, ends that session as `remote_admin` and destroys the kiosk Laravel session. Resetting an inactive account works without activating it.
+- `user_id` on every `LobbyDeviceData` response from the lobby device endpoints, so both account screens can call the shared reset endpoint for a device account directly.
+- OpenAPI contract additions for the five `/bff/users*` endpoints and the `user_id` field, regenerated TypeScript definitions, matching types in `resources/js/types/api.ts`, and Wayfinder helpers for `/settings/users` and the new routes.
+- Pest feature suite (`UserManagementBffTest`) and Vitest composable suite (`useUserManagement`) covering role isolation, filters and pagination, session flags with zero N+1 queries, email normalization and reservation, session revocation on deactivate, delete, and reset, kiosk session termination on reset, two factor preservation, audit rollback on failure, and dialog state handling in the composable.
+
+### Security
+
+- The `Pengguna` tab and every `/bff/users*` endpoint allow `super_admin` only behind `auth`, `active`, and `password.changed` (plus `throttle:60,1` on BFF routes). Admin and lobby device accounts receive `403`, guests receive `401 UNAUTHENTICATED` on BFF routes or a redirect to `/login` on pages, and `must_change_password` accounts redirect to `/password/force-change`.
+- The single seeded Super Admin account is protected: creating, promoting, editing, deactivating, deleting, or resetting it through these endpoints is blocked, and account roles cannot be changed through the update endpoint. Lobby Device accounts return `409` from the Admin update, delete, and create role paths and stay managed through `Perangkat Kios`.
+- Emails stay globally unique across active and soft deleted accounts, so a retired address remains reserved. Every mutation and reset writes an append only `activity_logs` row inside its transaction (`user.created`, `user.updated`, `user.deactivated`, `user.reactivated`, `user.deleted`, `user.password_reset_forced`) and rolls back fully if the audit write fails. Temporary passwords are hashed on creation and never appear in responses or audit metadata, and forced resets leave the two factor secret and recovery codes untouched.
+
+### Upgrade notes
+
+- No database migrations, environment variables, or new dependencies are required. The feature reuses the `users`, `sessions`, `roles`, `lobby_devices`, `lobby_device_sessions`, and `activity_logs` tables from specs 0002 and 0011.
+- Run `pnpm run build` after pulling to generate Wayfinder helpers and compile the new pages, then run `composer ci:check` and `pnpm run check` before deploying.
+- There is still exactly one Super Admin account, created by seeding. This release adds no path to create a second one.
+
 ## [0.12.0] - 2026-12-17
 
 ### Added

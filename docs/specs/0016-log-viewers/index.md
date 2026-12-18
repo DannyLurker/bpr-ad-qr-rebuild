@@ -1,7 +1,7 @@
 # 0016. Activity and Transaction Log Viewers
 
 **Date**: 2026-12-18
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

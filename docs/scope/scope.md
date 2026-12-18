@@ -31,7 +31,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 12  | Bulk QR upload & batch PDF export           | Slice 2    | done        |
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | done        |
 | 14  | Settings & lobby device session control     | Slice 3    | done        |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | in-progress |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | done        |
 | 16  | Activity & transaction log viewers          | Slice 3    | in-progress |
 | 17  | Printer & master API health diagnostics     | Slice 3    | in-progress |
 
@@ -285,7 +285,7 @@ spec [0014](../specs/0014-settings-session-control/index.md)
 - [x] Review it (fresh model): `/check review settings & session control`
 - [x] Document it: `/document settings & session control`
 
-### 15. Admin CRUD & forced password reset · in-progress
+### 15. Admin CRUD & forced password reset · done
 
 Let Super Admin create, edit, deactivate, or delete Admin and Lobby Device accounts, set temporary passwords that trigger `must_change_password`, and protect the last active Super Admin.
 **Done when:** Super Admin manages accounts cleanly, password resets revoke active sessions and force a password update on next login, and deleting or demoting the last Super Admin is blocked.
@@ -301,7 +301,7 @@ spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 - [x] Verify it: `/check verify admin crud & password reset`
 - [x] Test it: `/test admin crud & password reset`
 - [x] Review it: `/check review admin crud & password reset`
-- [ ] Document it: `/document admin crud & password reset`
+- [x] Document it: `/document admin crud & password reset`
 
 ### 16. Activity & transaction log viewers · in-progress
 
