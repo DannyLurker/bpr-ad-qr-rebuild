@@ -443,6 +443,52 @@ describe('useDiagnostics', () => {
         expect(diagnostics.isMasterChecking.value).toBe(false);
     });
 
+    it('flags only the running printer recheck while it is pending', async () => {
+        let resolveRecheck: (value: unknown) => void = () => {};
+        mockedApiRequest
+            .mockResolvedValueOnce(successResult(diagnosticsData()))
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveRecheck = (value) =>
+                            resolve(value as ApiResult<unknown>);
+                    }),
+            );
+        const diagnostics = useDiagnostics();
+
+        await diagnostics.load();
+        const recheck = diagnostics.recheckPrinter();
+
+        expect(diagnostics.isPrinterChecking.value).toBe(true);
+        expect(diagnostics.isMasterChecking.value).toBe(false);
+        expect(diagnostics.isTestPrinting.value).toBe(false);
+
+        resolveRecheck(successResult(diagnosticsData()));
+        await recheck;
+
+        expect(diagnostics.isPrinterChecking.value).toBe(false);
+    });
+
+    it('keeps a null selection and refuses a test print when no device exists', async () => {
+        mockedApiRequest.mockResolvedValueOnce(
+            successResult(
+                diagnosticsData({
+                    printer: printerData(null),
+                    devices: [],
+                }),
+            ),
+        );
+        const diagnostics = useDiagnostics();
+
+        await diagnostics.load();
+        await diagnostics.printTestSlip();
+
+        expect(diagnostics.selectedDeviceId.value).toBeNull();
+        expect(diagnostics.selectedDevice.value).toBeNull();
+        expect(diagnostics.printer.value?.state).toBe('no_device');
+        expect(mockedApiRequest).toHaveBeenCalledTimes(1);
+    });
+
     it('surfaces an initial load failure without loaded values', async () => {
         mockedApiRequest.mockResolvedValueOnce(
             failureResult('Diagnostik belum dapat dimuat.'),

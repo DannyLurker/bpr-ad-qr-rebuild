@@ -506,6 +506,41 @@ it('keeps tokens and base URL paths out of the live master check audit row (AC-5
         ->not->toContain('secret-path');
 });
 
+it('audits an explicit printer probe when no active device exists (AC-3, AC-5)', function () {
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.diagnostics.index', ['probe' => 'printer']))
+        ->assertOk()
+        ->assertJsonPath('data.printer.state', 'no_device')
+        ->assertJsonPath('data.printer.device', null)
+        ->assertJsonPath('data.recent_checks.0.kind', 'printer_check')
+        ->assertJsonPath('data.recent_checks.0.result', 'failed')
+        ->assertJsonPath('data.recent_checks.0.device_code', null);
+
+    $audit = ActivityLog::query()->sole();
+    expect($audit->action)->toBe('diagnostics.printer_checked')
+        ->and($audit->target_id)->toBeNull()
+        ->and($audit->metadata)->toMatchArray([
+            'device_code' => null,
+            'printer_ip' => null,
+            'state' => 'no_device',
+            'description' => 'Super Admin memeriksa koneksi printer, tetapi belum ada perangkat aktif.',
+        ]);
+});
+
+it('reports an invalid printer address as present but unusable in the picker (AC-3)', function () {
+    LobbyDevice::factory()->create([
+        'device_code' => 'KIOS-BAD',
+        'printer_ip' => 'bukan-ip',
+    ]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.diagnostics.index', ['probe' => 'master']))
+        ->assertOk()
+        ->assertJsonPath('data.devices.0.printer_ip', 'bukan-ip')
+        ->assertJsonPath('data.devices.0.has_printer_ip', false);
+});
+
 it('returns 401 to guests and 403 to admin and lobby device callers', function () {
     postJson(route('bff.diagnostics.test-print'), ['lobby_device_id' => 1])
         ->assertUnauthorized()
