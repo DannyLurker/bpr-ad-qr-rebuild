@@ -1,7 +1,7 @@
 export type LogDatePreset = 'today' | '7' | '30' | 'all' | 'custom';
 export type LogSortOrder = 'asc' | 'desc';
 
-export const LOG_DEBOUNCE_MS = 300;
+export const LOG_DEBOUNCE_MS = 1000;
 
 export const LOG_PRESET_OPTIONS: {
     value: Exclude<LogDatePreset, 'custom'>;

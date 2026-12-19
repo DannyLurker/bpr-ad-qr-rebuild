@@ -163,7 +163,7 @@ describe('useActivityLogs', () => {
         await logs.load(1);
         logs.cifText.value = '000777';
         await nextTick();
-        await vi.advanceTimersByTimeAsync(299);
+        await vi.advanceTimersByTimeAsync(999);
         expect(mockedApiRequest).toHaveBeenCalledTimes(1);
         await vi.advanceTimersByTimeAsync(1);
         await nextTick();
