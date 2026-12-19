@@ -36,6 +36,7 @@ const props = defineProps<{
     devices: DiagnosticsDeviceOption[];
     selectedDeviceId: number | null;
     isChecking: boolean;
+    isActionPending: boolean;
     isTestPrinting: boolean;
     testPrintError: string | null;
     testPrintErrorRequestId: string | null;
@@ -132,7 +133,7 @@ function handleDeviceChange(value: unknown): void {
                 </Label>
                 <Select
                     :model-value="selectedDeviceId?.toString() ?? ''"
-                    :disabled="isChecking || isTestPrinting"
+                    :disabled="isActionPending"
                     @update:model-value="handleDeviceChange"
                 >
                     <SelectTrigger
@@ -268,8 +269,7 @@ function handleDeviceChange(value: unknown): void {
                 :disabled="
                     selectedDevice === null ||
                     !selectedDevice.has_printer_ip ||
-                    isChecking ||
-                    isTestPrinting
+                    isActionPending
                 "
                 @click="emit('recheck')"
             >
@@ -281,8 +281,7 @@ function handleDeviceChange(value: unknown): void {
                 :disabled="
                     selectedDevice === null ||
                     !selectedDevice.has_printer_ip ||
-                    isChecking ||
-                    isTestPrinting
+                    isActionPending
                 "
                 @click="emit('printTestSlip')"
             >

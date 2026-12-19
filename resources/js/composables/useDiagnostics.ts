@@ -39,6 +39,12 @@ export function useDiagnostics() {
                 (device) => device.id === selectedDeviceId.value,
             ) ?? null,
     );
+    const isActionPending = computed(
+        () =>
+            isMasterChecking.value ||
+            isPrinterChecking.value ||
+            isTestPrinting.value,
+    );
 
     async function fetchStatus(
         probe: ProbeScope,
@@ -92,7 +98,11 @@ export function useDiagnostics() {
     }
 
     async function recheckMaster(): Promise<void> {
-        if (isMasterChecking.value || isTestPrinting.value) {
+        if (
+            isMasterChecking.value ||
+            isPrinterChecking.value ||
+            isTestPrinting.value
+        ) {
             return;
         }
 
@@ -108,6 +118,7 @@ export function useDiagnostics() {
     async function recheckPrinter(): Promise<void> {
         if (
             selectedDeviceId.value === null ||
+            isMasterChecking.value ||
             isPrinterChecking.value ||
             isTestPrinting.value
         ) {
@@ -124,7 +135,11 @@ export function useDiagnostics() {
     }
 
     async function selectDevice(deviceId: number): Promise<void> {
-        if (isPrinterChecking.value || isTestPrinting.value) {
+        if (
+            isMasterChecking.value ||
+            isPrinterChecking.value ||
+            isTestPrinting.value
+        ) {
             return;
         }
 
@@ -153,6 +168,7 @@ export function useDiagnostics() {
         if (
             deviceId === null ||
             !selectedDevice.value?.has_printer_ip ||
+            isMasterChecking.value ||
             isPrinterChecking.value ||
             isTestPrinting.value
         ) {
@@ -183,11 +199,11 @@ export function useDiagnostics() {
             } else {
                 testPrintSuccess.value = `Slip uji terkirim ke printer ${result.data.device_code}.`;
             }
-
-            await fetchStatus('all', deviceId);
         } finally {
             isTestPrinting.value = false;
         }
+
+        await fetchStatus('all', deviceId);
     }
 
     return {
@@ -197,6 +213,7 @@ export function useDiagnostics() {
         recentChecks,
         selectedDeviceId,
         selectedDevice,
+        isActionPending,
         hasLoaded,
         isInitialLoading,
         isMasterChecking,

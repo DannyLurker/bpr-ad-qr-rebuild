@@ -36,6 +36,7 @@ const {
     recentChecks,
     selectedDeviceId,
     selectedDevice,
+    isActionPending,
     hasLoaded,
     isInitialLoading,
     isMasterChecking,
@@ -132,7 +133,7 @@ onMounted(() => {
                     v-if="master !== null"
                     :master="master"
                     :is-checking="isMasterChecking"
-                    :is-test-printing="isTestPrinting"
+                    :is-action-pending="isActionPending"
                     @recheck="recheckMaster"
                 />
                 <PrinterDiagnosticsCard
@@ -140,6 +141,7 @@ onMounted(() => {
                     :devices="devices"
                     :selected-device-id="selectedDeviceId"
                     :is-checking="isPrinterChecking"
+                    :is-action-pending="isActionPending"
                     :is-test-printing="isTestPrinting"
                     :test-print-error="testPrintError"
                     :test-print-error-request-id="testPrintErrorRequestId"

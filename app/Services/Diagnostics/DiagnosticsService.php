@@ -13,6 +13,7 @@ use App\Services\Kiosk\Printing\Data\PrinterResult;
 use App\Services\Kiosk\Printing\Data\SlipDocument;
 use App\Services\Kiosk\Printing\ReceiptPrinterInterface;
 use App\Services\MasterData\Contracts\MasterDataClientInterface;
+use App\Services\MasterData\Support\MasterDataBaseUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -246,19 +247,7 @@ final class DiagnosticsService
             return null;
         }
 
-        $baseUrl = config('bpr.master_data.http.base_url');
-        if (! is_string($baseUrl) || filter_var($baseUrl, FILTER_VALIDATE_URL) === false) {
-            return null;
-        }
-
-        $parts = parse_url($baseUrl);
-        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
-            return null;
-        }
-
-        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
-
-        return strtolower($parts['scheme']).'://'.$parts['host'].$port;
+        return MasterDataBaseUrl::hostDisplay(config('bpr.master_data.http.base_url'));
     }
 
     private function elapsedMilliseconds(int $startedAt): int

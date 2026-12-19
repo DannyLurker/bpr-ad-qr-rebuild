@@ -8,6 +8,7 @@ use App\Services\MasterData\Data\MasterDataProbeResult;
 use App\Services\MasterData\Exceptions\MasterDataNotFoundException;
 use App\Services\MasterData\Exceptions\MasterDataTimeoutException;
 use App\Services\MasterData\Exceptions\MasterDataUpstreamException;
+use App\Services\MasterData\Support\MasterDataBaseUrl;
 use App\Services\MasterData\Support\MasterDataPayloadNormalizer;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -32,20 +33,10 @@ final class HttpMasterDataClient implements MasterDataClientInterface
     {
         $rawConfig = config('bpr.master_data.http');
         $baseUrl = is_array($rawConfig)
-            ? $this->optionalTrimmedString($rawConfig['base_url'] ?? null)
+            ? MasterDataBaseUrl::normalized($rawConfig['base_url'] ?? null)
             : '';
 
-        if (! $this->isValidBaseUrl($baseUrl)) {
-            return new MasterDataProbeResult(
-                mode: 'http',
-                state: 'not_configured',
-                httpStatus: null,
-                latencyMs: null,
-            );
-        }
-
-        $scheme = parse_url($baseUrl, PHP_URL_SCHEME);
-        if (app()->isProduction() && strtolower((string) $scheme) !== 'https') {
+        if (! MasterDataBaseUrl::isValid($baseUrl) || MasterDataBaseUrl::isRejectedInProduction($baseUrl)) {
             return new MasterDataProbeResult(
                 mode: 'http',
                 state: 'not_configured',
@@ -201,8 +192,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
 
         $baseUrl = $this->requireNonEmptyString($raw, 'base_url', $operation);
 
-        $scheme = parse_url($baseUrl, PHP_URL_SCHEME);
-        if (! $this->isValidBaseUrl($baseUrl)) {
+        if (! MasterDataBaseUrl::isValid($baseUrl)) {
             Log::error('Master data HTTP base_url is invalid.', [
                 'operation' => $operation,
             ]);
@@ -210,7 +200,7 @@ final class HttpMasterDataClient implements MasterDataClientInterface
             throw new MasterDataUpstreamException;
         }
 
-        if (app()->isProduction() && (! is_string($scheme) || strtolower($scheme) !== 'https')) {
+        if (MasterDataBaseUrl::isRejectedInProduction($baseUrl)) {
             Log::error('Master data HTTP base_url must use HTTPS outside local development.', [
                 'operation' => $operation,
             ]);
@@ -263,15 +253,6 @@ final class HttpMasterDataClient implements MasterDataClientInterface
         }
 
         return trim((string) $value);
-    }
-
-    private function isValidBaseUrl(string $baseUrl): bool
-    {
-        $scheme = parse_url($baseUrl, PHP_URL_SCHEME);
-
-        return filter_var($baseUrl, FILTER_VALIDATE_URL) !== false
-            && is_string($scheme)
-            && in_array(strtolower($scheme), ['http', 'https'], true);
     }
 
     private function elapsedMilliseconds(int $startedAt): int

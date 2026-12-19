@@ -89,6 +89,42 @@ test('http probe reports a blank or invalid base URL as not configured without a
     'missing' => [null],
 ]);
 
+// covers: AC-2
+test('http probe reports plain HTTP base URLs as not configured in production without a request', function () {
+    Http::preventStrayRequests();
+    config(['bpr.master_data.http' => [
+        'base_url' => 'http://bank.internal/api',
+        'verify_tls' => true,
+    ]]);
+    app()->detectEnvironment(static fn (): string => 'production');
+    Http::fake();
+
+    $result = app(HttpMasterDataClient::class)->probe();
+
+    expect($result)->toEqual(new MasterDataProbeResult('http', 'not_configured', null, null));
+    Http::assertNothingSent();
+});
+
+test('http probe forwards TLS verification and its own timeouts to the HTTP client', function () {
+    Http::preventStrayRequests();
+    config(['bpr.master_data.http' => [
+        'base_url' => 'https://bank.internal/api',
+        'verify_tls' => false,
+    ]]);
+    $capturedOptions = null;
+    Http::fake(function ($request, $options) use (&$capturedOptions) {
+        $capturedOptions = $options;
+
+        return Http::response('', 200);
+    });
+
+    app(HttpMasterDataClient::class)->probe();
+
+    expect($capturedOptions['verify'] ?? null)->toBeFalse()
+        ->and($capturedOptions['timeout'] ?? null)->toBe(3)
+        ->and($capturedOptions['connect_timeout'] ?? null)->toBe(2);
+});
+
 // covers: AC-3
 test('HttpMasterDataClient sends JSON POST payloads without diterima, preserves auth headers, and caches nothing', function () {
     config([

@@ -22,7 +22,7 @@ import {
 defineProps<{
     master: DiagnosticsMasterData;
     isChecking: boolean;
-    isTestPrinting: boolean;
+    isActionPending: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -119,7 +119,7 @@ const emit = defineEmits<{
                 type="button"
                 variant="outline"
                 class="min-h-11 w-full sm:w-auto"
-                :disabled="isChecking || isTestPrinting"
+                :disabled="isActionPending"
                 @click="emit('recheck')"
             >
                 {{ isChecking ? 'Memeriksa koneksi…' : 'Uji koneksi ulang' }}

@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.0] - 2026-12-19
+
+### Important to read
+
+- Currently this project with production environment doesn't allow a HTTP request without TLS. It must be HTTPS. If still want to use HTTP only (without TLS), need to change the codebase.
+
+### Added
+
+- Super Admin diagnostics page for master API and lobby printer health, including explicit checks and marked test slips that do not create transaction log entries (see spec 0017).
+
+### Fixed
+
+- Diagnostics now show the configured bank host when the base URL contains surrounding whitespace, and probe configuration keeps the production HTTPS rule, TLS setting, and dedicated timeouts covered by tests.
+- Diagnostics actions no longer overlap across the bank and printer cards, and test print feedback clears its pending state as soon as printing finishes.
+- Printer connection failure now has direct coverage, and the diagnostics verification command points to the probe tests that exist.
+
 ## [0.14.0] - 2026-12-19
 
 ### Added

@@ -489,6 +489,54 @@ describe('useDiagnostics', () => {
         expect(mockedApiRequest).toHaveBeenCalledTimes(1);
     });
 
+    it('ignores printer and test print actions while a master recheck is pending', async () => {
+        let resolveRecheck: (value: unknown) => void = () => {};
+        mockedApiRequest
+            .mockResolvedValueOnce(successResult(diagnosticsData()))
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveRecheck = (value) =>
+                            resolve(value as ApiResult<unknown>);
+                    }),
+            );
+        const diagnostics = useDiagnostics();
+
+        await diagnostics.load();
+        const recheck = diagnostics.recheckMaster();
+        await diagnostics.recheckPrinter();
+        await diagnostics.printTestSlip();
+        await diagnostics.selectDevice(1);
+
+        expect(mockedApiRequest).toHaveBeenCalledTimes(2);
+
+        resolveRecheck(successResult(diagnosticsData()));
+        await recheck;
+    });
+
+    it('ignores a master recheck while a printer recheck is pending', async () => {
+        let resolveRecheck: (value: unknown) => void = () => {};
+        mockedApiRequest
+            .mockResolvedValueOnce(successResult(diagnosticsData()))
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveRecheck = (value) =>
+                            resolve(value as ApiResult<unknown>);
+                    }),
+            );
+        const diagnostics = useDiagnostics();
+
+        await diagnostics.load();
+        const recheck = diagnostics.recheckPrinter();
+        await diagnostics.recheckMaster();
+
+        expect(mockedApiRequest).toHaveBeenCalledTimes(2);
+
+        resolveRecheck(successResult(diagnosticsData()));
+        await recheck;
+    });
+
     it('surfaces an initial load failure without loaded values', async () => {
         mockedApiRequest.mockResolvedValueOnce(
             failureResult('Diagnostik belum dapat dimuat.'),

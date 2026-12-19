@@ -238,6 +238,49 @@ it('shows only the sanitized host for a live master probe', function () {
         ->assertJsonMissing(['private', 'secret-path', 'secret-token']);
 });
 
+it('shows the sanitized host for a whitespace padded live base URL (AC-3)', function () {
+    config([
+        'bpr.master_data.driver' => 'http',
+        'bpr.master_data.http' => [
+            'base_url' => '  https://bank.internal:8443/private/path  ',
+            'cif_path' => '/customers',
+            'account_path' => '/accounts',
+            'cif_payload_key' => 'cif',
+            'account_payload_key' => 'account_number',
+            'auth_header' => 'Authorization',
+            'auth_scheme' => 'Bearer',
+            'auth_token' => 'secret-token',
+            'verify_tls' => true,
+            'timeout' => 8,
+            'connect_timeout' => 3,
+            'retry_times' => 0,
+            'retry_sleep_ms' => 0,
+        ],
+    ]);
+    Http::fake(['https://bank.internal:8443/private/path' => Http::response('', 200)]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.diagnostics.index', ['probe' => 'master']))
+        ->assertOk()
+        ->assertJsonPath('data.master.state', 'reachable')
+        ->assertJsonPath('data.master.http_status', 200)
+        ->assertJsonPath('data.master.host_display', 'https://bank.internal:8443');
+});
+
+it('reports unreachable when the printer socket cannot be connected (AC-3)', function () {
+    $server = stream_socket_server('tcp://127.0.0.1:0', $errorCode, $errorMessage);
+    expect($server)->toBeResource();
+
+    $serverAddress = stream_socket_get_name($server, false);
+    $port = (int) substr((string) $serverAddress, strrpos((string) $serverAddress, ':') + 1);
+    fclose($server);
+
+    $result = (new TcpPrinterProbe($port))->probe(new PrinterAddress('127.0.0.1'));
+
+    expect($result->state)->toBe('unreachable')
+        ->and($result->latencyMs)->toBeGreaterThanOrEqual(0);
+});
+
 it('validates probe scope and device identifiers without writing audit rows', function () {
     actingAs(User::factory()->superAdmin()->create());
 

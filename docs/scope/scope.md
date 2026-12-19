@@ -14,26 +14,26 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 
 ## At a glance
 
-| #   | Feature                                     | Phase      | Status      |
-| --- | ------------------------------------------- | ---------- | ----------- |
-| A   | Starter kit & auth base                     | Existing   | existing    |
-| 1   | Coding standards & tooling                  | Foundation | done        |
-| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done        |
-| 3   | Core data model & migrations                | Foundation | done        |
-| 4   | API contract & response envelope            | Foundation | done        |
-| 5   | Master data BFF bridge                      | Foundation | done        |
-| 6   | RBAC, closed auth & session security        | Foundation | done        |
-| 7   | Indonesian UI & kiosk design system         | Foundation | done        |
-| 8   | Single QR generator & PDF sheet             | Slice 1    | done        |
-| 9   | Lobby device lock, full screen & admin exit | Slice 1    | done        |
-| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done        |
-| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | done        |
-| 12  | Bulk QR upload & batch PDF export           | Slice 2    | done        |
-| 13  | Customer balance lookup & PIN reset         | Slice 2    | done        |
-| 14  | Settings & lobby device session control     | Slice 3    | done        |
-| 15  | Admin CRUD & forced password reset          | Slice 3    | done        |
-| 16  | Activity & transaction log viewers          | Slice 3    | done        |
-| 17  | Printer & master API health diagnostics     | Slice 3    | in-progress |
+| #   | Feature                                     | Phase      | Status   |
+| --- | ------------------------------------------- | ---------- | -------- |
+| A   | Starter kit & auth base                     | Existing   | existing |
+| 1   | Coding standards & tooling                  | Foundation | done     |
+| 2   | Docker & Nginx LAN HTTPS setup              | Foundation | done     |
+| 3   | Core data model & migrations                | Foundation | done     |
+| 4   | API contract & response envelope            | Foundation | done     |
+| 5   | Master data BFF bridge                      | Foundation | done     |
+| 6   | RBAC, closed auth & session security        | Foundation | done     |
+| 7   | Indonesian UI & kiosk design system         | Foundation | done     |
+| 8   | Single QR generator & PDF sheet             | Slice 1    | done     |
+| 9   | Lobby device lock, full screen & admin exit | Slice 1    | done     |
+| 10  | Kiosk QR scan, account entry & PIN gate     | Slice 1    | done     |
+| 11  | Deposit & withdrawal slip & thermal print   | Slice 1    | done     |
+| 12  | Bulk QR upload & batch PDF export           | Slice 2    | done     |
+| 13  | Customer balance lookup & PIN reset         | Slice 2    | done     |
+| 14  | Settings & lobby device session control     | Slice 3    | done     |
+| 15  | Admin CRUD & forced password reset          | Slice 3    | done     |
+| 16  | Activity & transaction log viewers          | Slice 3    | done     |
+| 17  | Printer & master API health diagnostics     | Slice 3    | done     |
 
 ## Existing context
 
@@ -321,7 +321,7 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
 - [x] Review it (fresh model): `/check review log viewers`
 - [x] Document it: `/document log viewers`
 
-### 17. Printer & master API health diagnostics · in-progress
+### 17. Printer & master API health diagnostics · done
 
 Give Admin and Super Admin a diagnostic status screen showing master data driver mode and connectivity plus thermal printer TCP port 9100 reachability with a safe test print action. Only super admin can access this feature
 **Done when:** staff can inspect live or mock bank API health and send a thermal test slip from the back office with clear Indonesian error feedback when unreachable.
@@ -338,8 +338,8 @@ spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Providers
     - [x] Pest and Vitest coverage for the diagnostics UI and behavior, plus the full gates (`AC-7`)
 - [x] Verify it: `/check verify health diagnostics`
 - [x] Test it: `/test health diagnostics`
-- [ ] Review it (fresh model): `/check review health diagnostics`
-- [ ] Document it: `/document health diagnostics`
+- [x] Review it (fresh model): `/check review health diagnostics`
+- [x] Document it: `/document health diagnostics`
 
 ## Deferred
 

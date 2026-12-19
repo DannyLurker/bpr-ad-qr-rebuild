@@ -29,9 +29,7 @@ final class TestPrintController extends Controller
         if (! $result['printed']) {
             return $this->apiError(
                 ApiErrorCode::BadGateway,
-                message: $result['uncertain']
-                    ? 'Slip uji mungkin sudah tercetak sebagian. Periksa printer sebelum mencoba lagi.'
-                    : 'Slip uji tidak dapat dikirim ke printer. Periksa printer sebelum mencoba lagi.',
+                message: 'Slip uji tidak dapat dikirim ke printer.',
                 status: 502,
                 meta: [
                     'code' => $result['code'],

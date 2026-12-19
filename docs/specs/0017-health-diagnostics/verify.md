@@ -15,7 +15,7 @@ _Steps derived from spec 0017 acceptance criteria. `/check verify` runs these; `
 
 ## Commands
 
-- [x] `php artisan test --compact tests/Unit/MasterDataProbeTest.php tests/Feature/DiagnosticsBffTest.php` → all tests pass → AC-2 through AC-5, AC-7
+- [x] `php artisan test --compact tests/Feature/HttpMasterDataClientTest.php tests/Feature/DiagnosticsBffTest.php` → all tests pass → AC-2 through AC-5, AC-7
 - [x] `pnpm test` → all Vitest tests pass, including `useDiagnostics.test.ts` → AC-6
 - [x] `pnpm run api:check` → generated OpenAPI types are current → AC-7
 - [x] `pnpm run check` → format and lint clean → AC-7
