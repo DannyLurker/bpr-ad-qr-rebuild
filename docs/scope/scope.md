@@ -32,7 +32,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 13  | Customer balance lookup & PIN reset         | Slice 2    | done        |
 | 14  | Settings & lobby device session control     | Slice 3    | done        |
 | 15  | Admin CRUD & forced password reset          | Slice 3    | done        |
-| 16  | Activity & transaction log viewers          | Slice 3    | in-progress |
+| 16  | Activity & transaction log viewers          | Slice 3    | done        |
 | 17  | Printer & master API health diagnostics     | Slice 3    | in-progress |
 
 ## Existing context
@@ -303,7 +303,7 @@ spec [0015](../specs/0015-admin-crud-password-reset/index.md)
 - [x] Review it: `/check review admin crud & password reset`
 - [x] Document it: `/document admin crud & password reset`
 
-### 16. Activity & transaction log viewers · in-progress
+### 16. Activity & transaction log viewers · done
 
 Provide searchable and filterable back office tables for `transaction_logs` and `activity_logs` by date, actor, action, CIF, and Lobby Device while guaranteeing zero sensitive secrets ever appear in logs. Only super_admin can access actvity and transaction log
 **Done when:** super admin can filter operational and transaction logs accurately in Indonesian UI tables and automated checks confirm no passwords, PINs, or exit credentials are ever logged or returned.
@@ -319,7 +319,7 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
 - [x] Verify it: `/check verify log viewers`
 - [x] Test it: `/test log viewers`
 - [x] Review it (fresh model): `/check review log viewers`
-- [ ] Document it: `/document log viewers`
+- [x] Document it: `/document log viewers`
 
 ### 17. Printer & master API health diagnostics · in-progress
 

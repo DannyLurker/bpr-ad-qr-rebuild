@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.14.0] - 2026-12-19
+
+### Added
+
+- Log viewer page at `/logs` (`pages/logs/Index.vue`, `Log` sidebar entry with the `ScrollText` icon) for `super_admin` users, with `Aktivitas` and `Transaksi` tabs over the existing append only `activity_logs` and `transaction_logs` tables. Both tabs open on the last 30 days in WIB, offer `Hari ini`, `7 hari terakhir`, `30 hari terakhir`, and `Semua waktu` presets plus manual date inputs, a `Terbaru`/`Terlama` sort toggle, 15 rows per page, and expandable detail rows, all in Indonesian copy. Shared pieces live in `resources/js/pages/logs/components/` (preset bar, date inputs, device selects, sort toggle, pagination, expand button, device cell, empty state) with filter state and requests in `useActivityLogs.ts`, `useTransactionLogs.ts`, `logPresets.ts`, and `useExpandedRows.ts` (see spec 0016).
+- Activity log endpoint `GET /bff/activity-logs` backed by `LogViewerService`, `ListActivityLogsRequest`, and `IndexActivityLogsController`. Optional filters: `page`, `from` and `until` as whole `Asia/Jakarta` days on `activity_logs.created_at`, `actor` by user id or the literal `system` for null actors, `action_group` across `auth`, `kiosk`, `master_data`, `qr_token`, `settings`, `lobby_device`, `user`, `customer_pin`, and `log_viewer`, exact `cif` on `target_id`, `lobby_device_id`, exact device account email, exact `ip_address`, and `sort`. Each row carries the actor resolved with soft deleted users (name kept, role read from the write time snapshot, never the current role), the device resolved with soft deleted devices plus its account email, the promoted `metadata.description`, sanitized metadata, and user agent. `meta.filter_options` returns every actor (including soft deleted, ordered by name) and every device (including soft deleted, ordered by device code).
+- Transaction log endpoint `GET /bff/transaction-logs` backed by `LogViewerService`, `ListTransactionLogsRequest`, and `IndexTransactionLogsController`. Optional filters: `page`, `from` and `until` on `transaction_logs.transaction_date`, `type` (`deposit` or `withdrawal`, labelled `Slip Setoran` or `Slip Penarikan`), literal case insensitive `search` across account number, CIF, owner name, and phone number, exact `cif`, `lobby_device_id`, exact device account email, session `ip_address` (rows without a lobby session never match), and `sort`. Every stored field is shown in full to Super Admin, including phone number, the amount as a two place string, and the session IP or null. `idempotency_key` and the lobby session id are never returned. `meta.filter_options` returns devices only.
+- Index only migration `2026_12_18_113208_add_log_viewer_indexes`: `activity_logs(created_at)`, `activity_logs(ip_address)`, `transaction_logs(transaction_date)`, and `transaction_logs(created_at)`, portable across MySQL and SQLite with a matching rollback. No new tables or columns, and both log models keep their append only guards.
+- OpenAPI contract additions for both list paths (every query parameter, row schemas, `filter_options`, shared pagination meta), regenerated TypeScript definitions, matching types in `resources/js/types/api.ts`, and Wayfinder helpers for `/logs` and both BFF routes.
+- Pest feature suite (`LogViewersBffTest`, 29 tests) and Vitest composable suites (`useActivityLogs`, `useTransactionLogs`, `useExpandedRows`) covering every filter on both tabs, sort both ways, pagination at 15, invalid ranges and invalid IP, email, actor, and type values returning `422 VALIDATION_ERROR`, role denial, the metadata poison strip across all five secret fragments, snapshot roles, soft deleted actors, devices, and device account users, sessionless IP exclusion, literal `%_` search, page open audit counts, constant query counts as rows grow, the four indexes, and WIB presets with 300 ms debounce and dispose cleanup.
+
+### Security
+
+- The `/logs` page, both BFF endpoints, and the sidebar entry allow `super_admin` only, behind `auth`, `active`, and `password.changed` (plus the shared `bff` stack with `lobby.lock` and `throttle:60,1`). Admin and lobby device accounts receive `403` (`FORBIDDEN` on BFF routes), guests receive `401 UNAUTHENTICATED` on BFF routes or a redirect to `/login` on pages, and `must_change_password` accounts redirect to `/password/force-change` with no audit row written.
+- Opening `/logs` writes exactly one append only `activity_logs` row (`log_viewer.page_viewed`, actor plus role snapshot, actor IP, user agent truncated to 512, metadata with `request_id` and `description` only) before the page renders, and a failed audit write aborts the page load with `500` (fail closed). Filter changes, pagination, tab switches, and both BFF list fetches write nothing.
+- Before any activity row leaves the backend, metadata keys containing `pin`, `password`, `secret`, `token`, or `credential` (case insensitive, at any depth) are stripped server side, so a secret shaped value stored by a future writer can never surface through this viewer. Responses keep the shared envelope with `Cache-Control: no-store, private`.
+- When a fetch fails on an empty result set, the error alert shows above the filters and the filter controls stay mounted and usable, so an invalid free text filter (for example a mistyped IP) can be corrected in place instead of trapping the user behind a retry button.
+
+### Upgrade notes
+
+- Run `php artisan migrate` to apply the index only migration. No new environment variables or dependencies are required, and both log tables stay append only with no retention or deletion changes.
+- Run `pnpm run build` after pulling so the Vite manifest includes `logs/Index` (page tests and the page route itself need it), then run `composer ci:check` and `pnpm run check` before deploying.
+- There is no log export in this release. Downloadable audit reports remain a deferred idea in `docs/scope/scope.md`.
+
 ## [0.13.0] - 2026-12-18
 
 ### Added
