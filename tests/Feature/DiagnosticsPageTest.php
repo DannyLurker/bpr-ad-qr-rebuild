@@ -10,9 +10,14 @@ use function Pest\Laravel\get;
 it('renders the Super Admin diagnostics page without writing an audit row', function () {
     actingAs(User::factory()->superAdmin()->create());
 
-    $response = get(route('diagnostics.index'))->assertOk();
+    $response = get(route('diagnostics.index'));
 
-    expect($response->getContent())->toContain('diagnostics/Index');
+    $response
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('diagnostics/Index')
+        );
 
     expect(ActivityLog::query()->count())->toBe(0);
 });

@@ -316,7 +316,7 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
     - [x] Transaction query and BFF endpoint with its OpenAPI contract (`AC-3`, `AC-8`)
     - [x] Super Admin only `/logs` page route with the fail closed page open audit row and sidebar gate, plus the Vue page with Aktivitas and Transaksi tabs, composables, filters, sort toggle and expandable rows (`AC-1`, `AC-5`, `AC-6`)
     - [x] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-8`)
-- [ ] Verify it: `/check verify log viewers`
+- [x] Verify it: `/check verify log viewers`
 - [ ] Test it: `/test log viewers`
 - [ ] Review it (fresh model): `/check review log viewers`
 - [ ] Document it: `/document log viewers`
