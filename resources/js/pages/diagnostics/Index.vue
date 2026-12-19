@@ -64,12 +64,13 @@ onMounted(() => {
 </script>
 
 <template>
-
     <Head title="Diagnostik perangkat" />
 
     <div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
         <header class="space-y-3 border-b border-border pb-5">
-            <p class="font-label text-xs font-bold tracking-[0.15em] text-brand-red uppercase">
+            <p
+                class="font-label text-xs font-bold tracking-[0.15em] text-brand-red uppercase"
+            >
                 Operasional / Diagnostik
             </p>
             <div class="space-y-2">
@@ -98,7 +99,12 @@ onMounted(() => {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Button type="button" class="min-h-11" :disabled="isInitialLoading" @click="load">
+                    <Button
+                        type="button"
+                        class="min-h-11"
+                        :disabled="isInitialLoading"
+                        @click="load"
+                    >
                         Coba lagi
                     </Button>
                 </CardContent>
@@ -106,18 +112,43 @@ onMounted(() => {
         </template>
 
         <template v-else>
-            <AlertError v-if="pageError !== null" :errors="pageErrors" :request-id="pageErrorRequestId" />
+            <AlertError
+                v-if="pageError !== null"
+                :errors="pageErrors"
+                :request-id="pageErrorRequestId"
+            />
 
-            <DiagnosticsSummaryCards :master="master" :printer="printer" :selected-device="selectedDevice" />
+            <DiagnosticsSummaryCards
+                :master="master"
+                :printer="printer"
+                :selected-device="selectedDevice"
+            />
 
-            <section class="grid gap-6 xl:grid-cols-2" aria-label="Detail pemeriksaan">
-                <MasterDiagnosticsCard v-if="master !== null" :master="master" :is-checking="isMasterChecking"
-                    :is-test-printing="isTestPrinting" @recheck="recheckMaster" />
-                <PrinterDiagnosticsCard :printer="printer" :devices="devices" :selected-device-id="selectedDeviceId"
-                    :is-checking="isPrinterChecking" :is-test-printing="isTestPrinting"
-                    :test-print-error="testPrintError" :test-print-error-request-id="testPrintErrorRequestId"
-                    :is-test-print-uncertain="isTestPrintUncertain" :test-print-success="testPrintSuccess"
-                    @select-device="selectDevice" @recheck="recheckPrinter" @print-test-slip="printTestSlip" />
+            <section
+                class="grid gap-6 xl:grid-cols-2"
+                aria-label="Detail pemeriksaan"
+            >
+                <MasterDiagnosticsCard
+                    v-if="master !== null"
+                    :master="master"
+                    :is-checking="isMasterChecking"
+                    :is-test-printing="isTestPrinting"
+                    @recheck="recheckMaster"
+                />
+                <PrinterDiagnosticsCard
+                    :printer="printer"
+                    :devices="devices"
+                    :selected-device-id="selectedDeviceId"
+                    :is-checking="isPrinterChecking"
+                    :is-test-printing="isTestPrinting"
+                    :test-print-error="testPrintError"
+                    :test-print-error-request-id="testPrintErrorRequestId"
+                    :is-test-print-uncertain="isTestPrintUncertain"
+                    :test-print-success="testPrintSuccess"
+                    @select-device="selectDevice"
+                    @recheck="recheckPrinter"
+                    @print-test-slip="printTestSlip"
+                />
             </section>
 
             <RecentDiagnosticsCard :checks="recentChecks" />

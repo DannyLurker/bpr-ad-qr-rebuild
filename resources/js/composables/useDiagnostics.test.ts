@@ -416,4 +416,50 @@ describe('useDiagnostics', () => {
         );
         expect(diagnostics.isMasterChecking.value).toBe(false);
     });
+
+    it('flags only the running master recheck while it is pending', async () => {
+        let resolveRecheck: (value: unknown) => void = () => {};
+        mockedApiRequest
+            .mockResolvedValueOnce(successResult(diagnosticsData()))
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveRecheck = (value) =>
+                            resolve(value as ApiResult<unknown>);
+                    }),
+            );
+        const diagnostics = useDiagnostics();
+
+        await diagnostics.load();
+        const recheck = diagnostics.recheckMaster();
+
+        expect(diagnostics.isMasterChecking.value).toBe(true);
+        expect(diagnostics.isPrinterChecking.value).toBe(false);
+        expect(diagnostics.isTestPrinting.value).toBe(false);
+
+        resolveRecheck(successResult(diagnosticsData()));
+        await recheck;
+
+        expect(diagnostics.isMasterChecking.value).toBe(false);
+    });
+
+    it('surfaces an initial load failure without loaded values', async () => {
+        mockedApiRequest.mockResolvedValueOnce(
+            failureResult('Diagnostik belum dapat dimuat.'),
+        );
+        const diagnostics = useDiagnostics();
+
+        await diagnostics.load();
+
+        expect(diagnostics.hasLoaded.value).toBe(false);
+        expect(diagnostics.isInitialLoading.value).toBe(false);
+        expect(diagnostics.master.value).toBeNull();
+        expect(diagnostics.printer.value).toBeNull();
+        expect(diagnostics.pageError.value).toBe(
+            'Diagnostik belum dapat dimuat.',
+        );
+        expect(diagnostics.pageErrorRequestId.value).toBe(
+            'diagnostics-failure',
+        );
+    });
 });

@@ -337,6 +337,8 @@ it('prints a fixed test slip to the selected device and records no transaction',
         ->assertJsonPath('data.printed', true)
         ->assertJsonPath('data.code', 'write_accepted')
         ->assertJsonPath('data.bytes_written', 512)
+        ->assertJsonPath('data.latency_ms', fn ($value): bool => is_int($value) && $value >= 0)
+        ->assertJsonPath('data.checked_at', fn ($value): bool => is_string($value) && $value !== '')
         ->assertJsonPath('data.device_code', 'KIOS-TEST')
         ->assertJsonPath('data.printer_address', '192.168.10.20:9100');
 
@@ -413,6 +415,96 @@ it('returns 422 for missing, invalid, unknown, inactive, or unconfigured print t
     expect(ActivityLog::query()->count())->toBe(0)
         ->and(TransactionLog::query()->count())->toBe(0);
 })->with(['missing', 'non_integer', 'unknown', 'inactive', 'blank_ip', 'invalid_ip']);
+
+it('falls back to the first active device when no device has a printer address (AC-3)', function () {
+    LobbyDevice::factory()->create([
+        'device_code' => 'KIOS-B',
+        'printer_ip' => '  ',
+    ]);
+    $firstActive = LobbyDevice::factory()->create([
+        'device_code' => 'KIOS-A',
+        'printer_ip' => null,
+    ]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    $probe = Mockery::mock(PrinterProbeInterface::class);
+    $probe->shouldNotReceive('probe');
+    app()->instance(PrinterProbeInterface::class, $probe);
+
+    getJson(route('bff.diagnostics.index', ['probe' => 'printer']))
+        ->assertOk()
+        ->assertJsonPath('data.printer.device.id', $firstActive->id)
+        ->assertJsonPath('data.printer.state', 'not_configured')
+        ->assertJsonPath('data.printer.printer_address', null)
+        ->assertJsonPath('data.printer.checked_at', fn ($value): bool => is_string($value) && $value !== '');
+
+    expect(ActivityLog::query()->sole()->action)->toBe('diagnostics.printer_checked');
+});
+
+it('falls back to the default device when the requested device is inactive (AC-3)', function () {
+    $inactive = LobbyDevice::factory()->inactive()->create([
+        'device_code' => 'KIOS-Z',
+        'printer_ip' => '192.168.10.40',
+    ]);
+    $defaultDevice = LobbyDevice::factory()->create([
+        'device_code' => 'KIOS-A',
+        'printer_ip' => '192.168.10.41',
+    ]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    $probe = Mockery::mock(PrinterProbeInterface::class);
+    $probe->shouldReceive('probe')
+        ->once()
+        ->withArgs(fn ($address): bool => $address->ip === '192.168.10.41')
+        ->andReturn(new PrinterProbeResult('reachable', 9));
+    app()->instance(PrinterProbeInterface::class, $probe);
+
+    getJson(route('bff.diagnostics.index', ['probe' => 'printer', 'lobby_device_id' => $inactive->id]))
+        ->assertOk()
+        ->assertJsonPath('data.printer.device.id', $defaultDevice->id)
+        ->assertJsonPath('data.printer.state', 'reachable');
+});
+
+it('keeps tokens and base URL paths out of the live master check audit row (AC-5)', function () {
+    config([
+        'bpr.master_data.driver' => 'http',
+        'bpr.master_data.http' => [
+            'base_url' => 'https://bank.internal:8443/private/secret-path',
+            'cif_path' => '/customers',
+            'account_path' => '/accounts',
+            'cif_payload_key' => 'cif',
+            'account_payload_key' => 'account_number',
+            'auth_header' => 'Authorization',
+            'auth_scheme' => 'Bearer',
+            'auth_token' => 'secret-token',
+            'verify_tls' => true,
+            'timeout' => 8,
+            'connect_timeout' => 3,
+            'retry_times' => 0,
+            'retry_sleep_ms' => 0,
+        ],
+    ]);
+    Http::fake(['https://bank.internal:8443/private/secret-path' => Http::response('', 200)]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.diagnostics.index', ['probe' => 'master']))
+        ->assertOk()
+        ->assertJsonPath('data.master.state', 'reachable')
+        ->assertJsonPath('data.master.http_status', 200)
+        ->assertJsonPath('data.master.latency_ms', fn ($value): bool => is_int($value) && $value >= 0)
+        ->assertJsonPath('data.master.checked_at', fn ($value): bool => is_string($value) && $value !== '');
+
+    $audit = ActivityLog::query()->sole();
+    expect($audit->action)->toBe('diagnostics.master_checked')
+        ->and($audit->metadata)->toMatchArray([
+            'driver_mode' => 'http',
+            'state' => 'reachable',
+            'http_status' => 200,
+        ])
+        ->and(json_encode($audit->metadata))
+        ->not->toContain('secret-token')
+        ->not->toContain('secret-path');
+});
 
 it('returns 401 to guests and 403 to admin and lobby device callers', function () {
     postJson(route('bff.diagnostics.test-print'), ['lobby_device_id' => 1])

@@ -336,7 +336,7 @@ spec [0017](../specs/0017-health-diagnostics/index.md) · code in `app/Providers
     - [x] Super Admin only `/diagnostics` page route and role gated sidebar entry (`AC-1`)
     - [x] `useDiagnostics.ts` and the diagnostics page with summary cards, picker, recheck and test print actions, recent checks, and Indonesian copy (`AC-6`)
     - [x] Pest and Vitest coverage for the diagnostics UI and behavior, plus the full gates (`AC-7`)
-- [ ] Verify it: `/check verify health diagnostics`
+- [x] Verify it: `/check verify health diagnostics`
 - [ ] Test it: `/test health diagnostics`
 - [ ] Review it (fresh model): `/check review health diagnostics`
 - [ ] Document it: `/document health diagnostics`
