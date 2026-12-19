@@ -4,24 +4,24 @@ _Steps derived from spec 0017 acceptance criteria. `/check verify` runs these; `
 
 ## UI / manual
 
-- [ ] Sign in as Super Admin, open Diagnostik in the sidebar, and confirm the page loads with summary cards, both detail cards, and the recent checks list → AC-1, AC-6
-- [ ] Sign in as Admin, confirm the Diagnostik entry is absent from the sidebar, open `/diagnostics` directly, and expect a 403 page → AC-1
-- [ ] In mock mode, confirm Mode data bank reads Mock with Lingkungan pengujian, Koneksi master API reads Mode simulasi with a dash latency, and no bank server is contacted → AC-2, AC-6
-- [ ] Press Uji koneksi ulang and confirm a `diagnostics.master_checked` row with result Mode simulasi tops Pemeriksaan terbaru → AC-5, AC-6
-- [ ] Pick another lobby device in the printer picker and confirm the printer card rechecks that device and records a `printer_checked` row → AC-3, AC-5, AC-6
-- [ ] Press Cetak slip uji against a reachable printer and confirm a marked test slip prints (0 amounts, dash identifiers, slip uji remark), a success row appears in Pemeriksaan terbaru, and no transaction log row exists for it → AC-4, AC-5, AC-6
-- [ ] Go offline from a printer (wrong printer IP on a scratch device), recheck, and confirm Tidak terjangkau plus a failed history row; attempt the test print and confirm the error plus the partial paper warning when the write is uncertain → AC-3, AC-4, AC-6
-- [ ] Select a device with no printer IP and confirm Belum diatur with both printer buttons disabled → AC-3, AC-6
+- [x] Sign in as Super Admin, open Diagnostik in the sidebar, and confirm the page loads with summary cards, both detail cards, and the recent checks list → AC-1, AC-6
+- [x] Sign in as Admin, confirm the Diagnostik entry is absent from the sidebar, open `/diagnostics` directly, and expect a 403 page → AC-1
+- [x] In mock mode, confirm Mode data bank reads Mock with Lingkungan pengujian, Koneksi master API reads Mode simulasi with a dash latency, and no bank server is contacted → AC-2, AC-6
+- [x] Press Uji koneksi ulang and confirm a `diagnostics.master_checked` row with result Mode simulasi tops Pemeriksaan terbaru → AC-5, AC-6
+- [x] Pick another lobby device in the printer picker and confirm the printer card rechecks that device and records a `printer_checked` row → AC-3, AC-5, AC-6
+- [x] Press Cetak slip uji against a reachable printer and confirm a marked test slip prints (0 amounts, dash identifiers, slip uji remark), a success row appears in Pemeriksaan terbaru, and no transaction log row exists for it → AC-4, AC-5, AC-6
+- [x] Go offline from a printer (wrong printer IP on a scratch device), recheck, and confirm Tidak terjangkau plus a failed history row; attempt the test print and confirm the error plus the partial paper warning when the write is uncertain → AC-3, AC-4, AC-6
+- [x] Select a device with no printer IP and confirm Belum diatur with both printer buttons disabled → AC-3, AC-6
 
 ## Commands
 
-- [ ] `php artisan test --compact tests/Unit/MasterDataProbeTest.php tests/Feature/DiagnosticsBffTest.php` → all tests pass → AC-2 through AC-5, AC-7
-- [ ] `pnpm test` → all Vitest tests pass, including `useDiagnostics.test.ts` → AC-6
-- [ ] `pnpm run api:check` → generated OpenAPI types are current → AC-7
-- [ ] `pnpm run check` → format and lint clean → AC-7
-- [ ] `pnpm run types:check` and `composer types:check` → type checks clean → AC-7
-- [ ] `pnpm run build` → frontend build succeeds and the Vite manifest includes `diagnostics/Index` → AC-7
-- [ ] `composer ci:check` → full backend and frontend gate passes → AC-7
+- [x] `php artisan test --compact tests/Unit/MasterDataProbeTest.php tests/Feature/DiagnosticsBffTest.php` → all tests pass → AC-2 through AC-5, AC-7
+- [x] `pnpm test` → all Vitest tests pass, including `useDiagnostics.test.ts` → AC-6
+- [x] `pnpm run api:check` → generated OpenAPI types are current → AC-7
+- [x] `pnpm run check` → format and lint clean → AC-7
+- [x] `pnpm run types:check` and `composer types:check` → type checks clean → AC-7
+- [x] `pnpm run build` → frontend build succeeds and the Vite manifest includes `diagnostics/Index` → AC-7
+- [x] `composer ci:check` → full backend and frontend gate passes → AC-7
 
 ## Acceptance criteria coverage
 
