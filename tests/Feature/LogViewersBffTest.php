@@ -6,6 +6,8 @@ use App\Models\LobbyDeviceSession;
 use App\Models\TransactionLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -249,6 +251,204 @@ it('denies other roles from the log page and does not audit denied visits', func
     actingAsLobbyDevice();
     get(route('logs.index'))->assertForbidden();
     expect(ActivityLog::query()->count())->toBe(0);
+});
+
+it('strips every secret shaped metadata fragment at any depth (AC-4)', function () {
+    ActivityLog::factory()->create([
+        'action' => 'auth.login',
+        'metadata' => [
+            'description' => 'Percobaan masuk.',
+            'password' => 'leak-password-value',
+            'my_secret' => 'leak-secret-value',
+            'api_token' => 'leak-token-value',
+            'credential_hint' => 'leak-credential-value',
+            'PIN_CODE' => 'leak-pin-value',
+            'nested' => ['deep_password' => 'leak-deep-value', 'safe' => 'tetap ada'],
+        ],
+    ]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    $response = getJson(route('bff.activity-logs.index'))
+        ->assertOk()
+        ->assertJsonPath('data.0.description', 'Percobaan masuk.')
+        ->assertJsonPath('data.0.metadata.nested.safe', 'tetap ada')
+        ->assertJsonMissingPath('data.0.metadata.password')
+        ->assertJsonMissingPath('data.0.metadata.my_secret')
+        ->assertJsonMissingPath('data.0.metadata.api_token')
+        ->assertJsonMissingPath('data.0.metadata.credential_hint')
+        ->assertJsonMissingPath('data.0.metadata.PIN_CODE')
+        ->assertJsonMissingPath('data.0.metadata.nested.deep_password');
+
+    expect($response->getContent())
+        ->not->toContain('leak-password-value')
+        ->not->toContain('leak-secret-value')
+        ->not->toContain('leak-token-value')
+        ->not->toContain('leak-credential-value')
+        ->not->toContain('leak-pin-value')
+        ->not->toContain('leak-deep-value');
+});
+
+it('paginates activity logs at fifteen per page newest first by default (AC-2)', function () {
+    $rows = collect(range(0, 15))
+        ->map(fn (int $i): ActivityLog => ActivityLog::factory()->create([
+            'action' => 'auth.login',
+            'created_at' => sprintf('2026-12-10 00:%02d:00', $i),
+        ]));
+    actingAs(User::factory()->superAdmin()->create());
+
+    $pageOne = getJson(route('bff.activity-logs.index'))
+        ->assertOk()
+        ->assertJsonPath('meta.pagination.current_page', 1)
+        ->assertJsonPath('meta.pagination.per_page', 15)
+        ->assertJsonPath('meta.pagination.total', 16)
+        ->assertJsonPath('meta.pagination.last_page', 2)
+        ->assertJsonPath('data.0.id', $rows->last()?->id);
+
+    expect($pageOne->json('data'))->toHaveCount(15);
+
+    getJson(route('bff.activity-logs.index', ['page' => 2]))
+        ->assertOk()
+        ->assertJsonPath('meta.pagination.current_page', 2)
+        ->assertJsonPath('data.0.id', $rows->first()?->id)
+        ->assertJsonPath('data', fn (array $data): bool => count($data) === 1);
+});
+
+it('keeps the snapshot role on a row after the actor role changes (AC-2)', function () {
+    $actor = User::factory()->admin()->create();
+    $snapshotRoleId = $actor->role_id;
+    $log = ActivityLog::factory()->create([
+        'actor_user_id' => $actor->id,
+        'actor_role_id' => $snapshotRoleId,
+        'action' => 'auth.login',
+    ]);
+    $actor->update(['role_id' => User::factory()->superAdmin()->create()->role_id]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.activity-logs.index', ['actor' => $actor->id]))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $log->id)
+        ->assertJsonPath('data.0.actor.role_code', 'admin');
+});
+
+it('returns deleted actors and devices in the activity filter options (AC-2, AC-3)', function () {
+    $deletedActor = User::factory()->admin()->create(['name' => 'Zzz Petugas Terhapus']);
+    $deletedActor->delete();
+    $device = LobbyDevice::factory()->create(['device_code' => 'LOBBY-OPTIONS']);
+    $device->user->update(['email' => 'options-kiosk@bprad.local']);
+    $device->delete();
+    actingAs(User::factory()->superAdmin()->create());
+
+    $response = getJson(route('bff.activity-logs.index'))->assertOk();
+
+    $actors = collect($response->json('meta.filter_options.actors'));
+    $actorOption = $actors->firstWhere('id', $deletedActor->id);
+    $devices = collect($response->json('meta.filter_options.devices'));
+    $deviceOption = $devices->firstWhere('id', $device->id);
+    $actorNames = $actors->pluck('name')->all();
+
+    expect($actorOption['name'])->toBe('Zzz Petugas Terhapus')
+        ->and($actorOption['is_deleted'])->toBeTrue()
+        ->and($deviceOption['email'])->toBe('options-kiosk@bprad.local')
+        ->and($deviceOption['is_deleted'])->toBeTrue()
+        ->and($actorNames)->toBe(collect($actorNames)->sort()->values()->all());
+
+    getJson(route('bff.transaction-logs.index'))
+        ->assertOk()
+        ->assertJsonPath('meta.filter_options.devices.0.device_code', $devices->first()['device_code'] ?? $device->device_code);
+
+    $transactionOptions = getJson(route('bff.transaction-logs.index'))->json('meta.filter_options');
+    expect(array_keys($transactionOptions))->toBe(['devices']);
+});
+
+it('finds transactions by phone and account fragments with a null session ip (AC-3)', function () {
+    $transaction = TransactionLog::factory()->create([
+        'lobby_session_id' => null,
+        'cif' => '000655',
+        'account_number' => '010100000655',
+        'initiator_phone_number' => '081234567890',
+    ]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.transaction-logs.index', ['search' => '345678']))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $transaction->id)
+        ->assertJsonPath('data.0.session_ip_address', null);
+
+    getJson(route('bff.transaction-logs.index', ['search' => '00000655']))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $transaction->id);
+});
+
+it('runs a constant query count on both lists as rows grow (AC-8)', function () {
+    $superAdmin = User::factory()->superAdmin()->create();
+    $actor = User::factory()->admin()->create();
+    $device = LobbyDevice::factory()->create();
+
+    ActivityLog::factory()->count(2)->create([
+        'actor_user_id' => $actor->id,
+        'actor_role_id' => $actor->role_id,
+        'lobby_device_id' => $device->id,
+    ]);
+    TransactionLog::factory()->count(2)->create(['lobby_device_id' => $device->id]);
+
+    actingAs($superAdmin)->getJson(route('bff.activity-logs.index'))->assertOk();
+    actingAs($superAdmin)->getJson(route('bff.transaction-logs.index'))->assertOk();
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    actingAs($superAdmin)->getJson(route('bff.activity-logs.index'))->assertOk();
+    $activityBaseline = count(DB::getQueryLog());
+
+    DB::flushQueryLog();
+    actingAs($superAdmin)->getJson(route('bff.transaction-logs.index'))->assertOk();
+    $transactionBaseline = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    ActivityLog::factory()->count(10)->create([
+        'actor_user_id' => $actor->id,
+        'actor_role_id' => $actor->role_id,
+        'lobby_device_id' => $device->id,
+    ]);
+    TransactionLog::factory()->count(10)->create(['lobby_device_id' => $device->id]);
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    actingAs($superAdmin)->getJson(route('bff.activity-logs.index'))->assertOk();
+    $activityScaled = count(DB::getQueryLog());
+
+    DB::flushQueryLog();
+    actingAs($superAdmin)->getJson(route('bff.transaction-logs.index'))->assertOk();
+    $transactionScaled = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($activityScaled)->toBe($activityBaseline)
+        ->and($transactionScaled)->toBe($transactionBaseline);
+});
+
+it('creates the four log viewer indexes (AC-7)', function () {
+    $activityIndexes = collect(Schema::getIndexes('activity_logs'))->pluck('name');
+    $transactionIndexes = collect(Schema::getIndexes('transaction_logs'))->pluck('name');
+
+    expect($activityIndexes)->toContain('idx_activity_logs_created_at')
+        ->and($activityIndexes)->toContain('idx_activity_logs_ip_address')
+        ->and($transactionIndexes)->toContain('idx_tx_logs_transaction_date')
+        ->and($transactionIndexes)->toContain('idx_tx_logs_created_at');
+});
+
+it('shows the Log navigation item only in the Super Admin branch (AC-1)', function () {
+    $sidebar = File::get(resource_path('js/components/AppSidebar.vue'));
+    $superAdminBranchStart = strpos($sidebar, '...(isSuperAdmin.value');
+    expect($superAdminBranchStart)->not->toBeFalse();
+
+    $superAdminBranchEnd = strpos($sidebar, ': []),', $superAdminBranchStart);
+    expect($superAdminBranchEnd)->not->toBeFalse();
+
+    $superAdminBranch = substr($sidebar, $superAdminBranchStart, $superAdminBranchEnd - $superAdminBranchStart);
+
+    expect($superAdminBranch)
+        ->toContain("title: 'Log'")
+        ->toContain('href: logsIndex()')
+        ->toContain('icon: ScrollText');
 });
 
 it('fails closed when the page open audit insert fails', function () {

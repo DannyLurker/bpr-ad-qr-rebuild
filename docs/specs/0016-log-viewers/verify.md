@@ -21,7 +21,7 @@ _Steps derived from spec 0016 acceptance criteria. `/check verify` runs these; `
 - [x] `pnpm run check` → format and lint clean → AC-8
 - [x] `pnpm run types:check` and `composer types:check` → type checks clean → AC-8
 - [x] `pnpm run build` → frontend build succeeds and the Vite manifest includes `logs/Index` → AC-8
-- [ ] `composer ci:check` → full backend and frontend gate passes → AC-8
+- [x] `composer ci:check` → full backend and frontend gate passes → AC-8
 
 ## Acceptance criteria coverage
 

@@ -317,7 +317,7 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
     - [x] Super Admin only `/logs` page route with the fail closed page open audit row and sidebar gate, plus the Vue page with Aktivitas and Transaksi tabs, composables, filters, sort toggle and expandable rows (`AC-1`, `AC-5`, `AC-6`)
     - [x] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-8`)
 - [x] Verify it: `/check verify log viewers`
-- [ ] Test it: `/test log viewers`
+- [x] Test it: `/test log viewers`
 - [ ] Review it (fresh model): `/check review log viewers`
 - [ ] Document it: `/document log viewers`
 

@@ -139,6 +139,20 @@ describe('useActivityLogs', () => {
         scope.stop();
     });
 
+    it('applies the last seven days preset in WIB and restarts from page one', async () => {
+        mockedApiRequest.mockResolvedValueOnce(successResult([]));
+        const { logs, scope } = createLogs();
+
+        logs.applyPreset('7');
+        await nextTick();
+
+        expect(logs.activePreset.value).toBe('7');
+        expect(mockedIndex).toHaveBeenCalledWith({
+            query: { page: 1, from: '2026-12-12', until: '2026-12-18' },
+        });
+        scope.stop();
+    });
+
     it('debounces CIF and IP text changes and preserves rows when a fetch fails', async () => {
         const existingRow = { id: 9 } as ActivityLogData;
         mockedApiRequest

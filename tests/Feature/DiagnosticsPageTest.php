@@ -15,7 +15,7 @@ it('renders the Super Admin diagnostics page without writing an audit row', func
     $response
         ->assertOk()
         ->assertInertia(
-            fn($page) => $page
+            fn ($page) => $page
                 ->component('diagnostics/Index')
         );
 
