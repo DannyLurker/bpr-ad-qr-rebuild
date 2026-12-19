@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 import { apiRequest } from '@/lib/apiClient';
 import { index } from '@/routes/bff/activity-logs';
 import type {
@@ -8,44 +8,14 @@ import type {
     LogDeviceData,
     PaginationMeta,
 } from '@/types/api';
+import {
+    LOG_DEBOUNCE_MS,
+    presetRange,
+    type LogDatePreset,
+    type LogSortOrder,
+} from '@/composables/logPresets';
 
-export type LogDatePreset = 'today' | '7' | '30' | 'all' | 'custom';
-export type LogSortOrder = 'asc' | 'desc';
-
-function todayInWib(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Jakarta',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
-}
-
-function shiftYmd(ymd: string, days: number): string {
-    const [year, month, day] = ymd.split('-').map(Number);
-    const shifted = new Date(Date.UTC(year, month - 1, day + days));
-
-    return shifted.toISOString().slice(0, 10);
-}
-
-function presetRange(preset: Exclude<LogDatePreset, 'custom'>): {
-    from: string;
-    until: string;
-} {
-    if (preset === 'all') {
-        return { from: '', until: '' };
-    }
-
-    const today = todayInWib();
-
-    if (preset === 'today') {
-        return { from: today, until: today };
-    }
-
-    const daysBack = preset === '7' ? 6 : 29;
-
-    return { from: shiftYmd(today, -daysBack), until: today };
-}
+export type { LogDatePreset, LogSortOrder } from '@/composables/logPresets';
 
 export function useActivityLogs() {
     const rows = ref<ActivityLogData[]>([]);
@@ -81,11 +51,13 @@ export function useActivityLogs() {
         }
     }
 
+    onScopeDispose(clearDebounce);
+
     function scheduleDebouncedLoad(): void {
         clearDebounce();
         debounceTimer = setTimeout(() => {
             void load(1);
-        }, 1000);
+        }, LOG_DEBOUNCE_MS);
     }
 
     watch([cifText, ipText], scheduleDebouncedLoad);

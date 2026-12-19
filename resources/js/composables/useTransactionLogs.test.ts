@@ -189,4 +189,16 @@ describe('useTransactionLogs', () => {
         expect(logs.rows.value).toEqual(previousRows);
         scope.stop();
     });
+
+    it('cancels a pending debounced load when the scope is disposed', async () => {
+        mockedApiRequest.mockResolvedValue(successResult([]));
+        const { logs, scope } = createLogs();
+
+        logs.searchText.value = '081234567890';
+        await nextTick();
+        scope.stop();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(mockedApiRequest).not.toHaveBeenCalled();
+    });
 });

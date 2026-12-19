@@ -448,7 +448,50 @@ it('shows the Log navigation item only in the Super Admin branch (AC-1)', functi
     expect($superAdminBranch)
         ->toContain("title: 'Log'")
         ->toContain('href: logsIndex()')
-        ->toContain('icon: ScrollText');
+        ->toContain('icon: ScrollText')
+        ->and($sidebar)->not->toContain('!isSuperAdmin.value')
+        ->and(strpos($superAdminBranch, "title: 'Log'"))
+        ->toBeGreaterThan(strpos($superAdminBranch, "title: 'Diagnostik'"));
+});
+
+it('matches LIKE punctuation literally in transaction search (AC-3)', function () {
+    $literal = TransactionLog::factory()->create([
+        'account_owner_name' => 'Diskon %_Promo',
+    ]);
+    TransactionLog::factory()->create([
+        'account_owner_name' => 'Diskon XYZ Promo',
+    ]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.transaction-logs.index', ['search' => '%_']))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $literal->id)
+        ->assertJsonPath('meta.pagination.total', 1);
+});
+
+it('resolves device emails when the device account user is soft deleted (AC-2, AC-3)', function () {
+    $device = LobbyDevice::factory()->create(['device_code' => 'LOBBY-GONE-USER']);
+    $device->user->update(['email' => 'gone-user-kiosk@bprad.local']);
+    $device->user->delete();
+    $activity = ActivityLog::factory()->create([
+        'lobby_device_id' => $device->id,
+        'action' => 'kiosk.pin_verified',
+    ]);
+    $transaction = TransactionLog::factory()->create([
+        'lobby_device_id' => $device->id,
+    ]);
+    actingAs(User::factory()->superAdmin()->create());
+
+    getJson(route('bff.activity-logs.index', ['lobby_device_email' => 'gone-user-kiosk@bprad.local']))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $activity->id)
+        ->assertJsonPath('data.0.device.email', 'gone-user-kiosk@bprad.local')
+        ->assertJsonPath('data.0.device.is_deleted', false);
+
+    getJson(route('bff.transaction-logs.index', ['lobby_device_email' => 'gone-user-kiosk@bprad.local']))
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $transaction->id)
+        ->assertJsonPath('data.0.device.email', 'gone-user-kiosk@bprad.local');
 });
 
 it('fails closed when the page open audit insert fails', function () {

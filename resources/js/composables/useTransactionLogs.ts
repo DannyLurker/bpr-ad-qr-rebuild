@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 import { apiRequest } from '@/lib/apiClient';
 import { index } from '@/routes/bff/transaction-logs';
 import type {
@@ -7,45 +7,12 @@ import type {
     TransactionLogData,
     TransactionLogFilterOptionsData,
 } from '@/types/api';
-import type {
-    LogDatePreset,
-    LogSortOrder,
-} from '@/composables/useActivityLogs';
-
-function todayInWib(): string {
-    return new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Asia/Jakarta',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-    }).format(new Date());
-}
-
-function shiftYmd(ymd: string, days: number): string {
-    const [year, month, day] = ymd.split('-').map(Number);
-    const shifted = new Date(Date.UTC(year, month - 1, day + days));
-
-    return shifted.toISOString().slice(0, 10);
-}
-
-function presetRange(preset: Exclude<LogDatePreset, 'custom'>): {
-    from: string;
-    until: string;
-} {
-    if (preset === 'all') {
-        return { from: '', until: '' };
-    }
-
-    const today = todayInWib();
-
-    if (preset === 'today') {
-        return { from: today, until: today };
-    }
-
-    const daysBack = preset === '7' ? 6 : 29;
-
-    return { from: shiftYmd(today, -daysBack), until: today };
-}
+import {
+    LOG_DEBOUNCE_MS,
+    presetRange,
+    type LogDatePreset,
+    type LogSortOrder,
+} from '@/composables/logPresets';
 
 export function useTransactionLogs() {
     const rows = ref<TransactionLogData[]>([]);
@@ -80,11 +47,13 @@ export function useTransactionLogs() {
         }
     }
 
+    onScopeDispose(clearDebounce);
+
     function scheduleDebouncedLoad(): void {
         clearDebounce();
         debounceTimer = setTimeout(() => {
             void load(1);
-        }, 300);
+        }, LOG_DEBOUNCE_MS);
     }
 
     watch([searchText, cifText, ipText], scheduleDebouncedLoad);

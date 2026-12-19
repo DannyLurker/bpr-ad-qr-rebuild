@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronRight, RefreshCw, ScrollText } from '@lucide/vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import AlertError from '@/components/AlertError.vue';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
     CardDescription,
-    CardFooter,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
@@ -22,12 +19,18 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import type { LogDatePreset } from '@/composables/useActivityLogs';
 import { useTransactionLogs } from '@/composables/useTransactionLogs';
-import { formatDateId, formatRupiah, formatTimeWib } from '@/lib/formatters';
-import { ChevronsLeft, ChevronsRight } from '@lucide/vue';
-
-const MAX_VISIBLE_PAGES = 5;
+import { useExpandedRows } from '@/composables/useExpandedRows';
+import { formatDateId, formatRupiah } from '@/lib/formatters';
+import LogDateInputs from '@/pages/logs/components/LogDateInputs.vue';
+import LogDeviceCell from '@/pages/logs/components/LogDeviceCell.vue';
+import LogDeviceSelects from '@/pages/logs/components/LogDeviceSelects.vue';
+import LogEmptyState from '@/pages/logs/components/LogEmptyState.vue';
+import LogExpandButton from '@/pages/logs/components/LogExpandButton.vue';
+import LogPagination from '@/pages/logs/components/LogPagination.vue';
+import LogPresetBar from '@/pages/logs/components/LogPresetBar.vue';
+import LogSortToggle from '@/pages/logs/components/LogSortToggle.vue';
+import { formatTimestamp, tdClass, thClass } from './components/logTable';
 
 const {
     rows,
@@ -56,72 +59,18 @@ const {
     goToPage,
 } = useTransactionLogs();
 
+const { toggleExpand, isExpanded } = useExpandedRows(rows);
+
 const pageErrors = computed(() =>
     pageError.value !== null ? [pageError.value] : [],
 );
 
-const presets: { value: Exclude<LogDatePreset, 'custom'>; label: string }[] = [
-    { value: 'today', label: 'Hari ini' },
-    { value: '7', label: '7 hari terakhir' },
-    { value: '30', label: '30 hari terakhir' },
-    { value: 'all', label: 'Semua waktu' },
-];
-
-const deviceEmailOptions = computed(() => {
-    const seen = new Set<string>();
-    const emails: string[] = [];
-
-    for (const device of filterDevices.value) {
-        if (device.email !== null && !seen.has(device.email)) {
-            seen.add(device.email);
-            emails.push(device.email);
-        }
-    }
-
-    return emails;
-});
-
-const expandedIds = ref<number[]>([]);
-
-function toggleExpand(id: number): void {
-    expandedIds.value = expandedIds.value.includes(id)
-        ? expandedIds.value.filter((expandedId) => expandedId !== id)
-        : [...expandedIds.value, id];
-}
-
-function isExpanded(id: number): boolean {
-    return expandedIds.value.includes(id);
-}
-
-const thClass =
-    'px-4 py-3 font-label text-xs font-bold tracking-[0.15em] text-white uppercase';
 const thAmountClass = `${thClass} text-right`;
-const tdClass = 'px-4 py-3';
 const tdAmountClass = `${tdClass} text-right font-medium tabular-nums`;
-
-function formatTimestamp(value: string | null): string {
-    if (value === null) {
-        return '-';
-    }
-
-    return `${formatDateId(value)}, ${formatTimeWib(value)}`;
-}
 
 function formatAmount(value: string): string {
     return formatRupiah(Number(value));
 }
-
-const visiblePages = computed<number[]>(() => {
-    const total = Math.max(1, lastPage.value);
-    const windowSize = Math.min(MAX_VISIBLE_PAGES, total);
-    const half = Math.floor(windowSize / 2);
-    const start = Math.min(
-        Math.max(1, currentPage.value - half),
-        total - windowSize + 1,
-    );
-
-    return Array.from({ length: windowSize }, (_, index) => start + index);
-});
 
 onMounted(() => {
     void load(1);
@@ -145,21 +94,6 @@ onMounted(() => {
             </CardContent>
         </Card>
 
-        <template v-else-if="pageError !== null && rows.length === 0">
-            <AlertError :errors="pageErrors" :request-id="pageErrorRequestId" />
-            <div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    class="min-h-11"
-                    :disabled="isLoading"
-                    @click="load(1)"
-                >
-                    Coba Lagi
-                </Button>
-            </div>
-        </template>
-
         <template v-else>
             <AlertError
                 v-if="pageError !== null"
@@ -170,70 +104,21 @@ onMounted(() => {
             <Card class="border-border bg-card">
                 <CardContent class="pt-6">
                     <div class="flex flex-col gap-4">
-                        <div
-                            class="flex flex-wrap items-center justify-between gap-3"
-                        >
-                            <div
-                                class="flex flex-wrap gap-2"
-                                role="group"
-                                aria-label="Periode"
-                            >
-                                <Button
-                                    v-for="preset in presets"
-                                    :key="preset.value"
-                                    type="button"
-                                    class="min-h-11 min-w-11"
-                                    :variant="
-                                        activePreset === preset.value
-                                            ? 'default'
-                                            : 'outline'
-                                    "
-                                    :aria-pressed="
-                                        activePreset === preset.value
-                                    "
-                                    :disabled="isLoading"
-                                    @click="applyPreset(preset.value)"
-                                >
-                                    {{ preset.label }}
-                                </Button>
-                            </div>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                class="min-h-11 min-w-11"
-                                :disabled="isLoading"
-                                :aria-busy="isLoading"
-                                @click="load(currentPage)"
-                            >
-                                <Spinner v-if="isLoading" aria-hidden="true" />
-                                <RefreshCw v-else aria-hidden="true" />
-                                Muat Ulang
-                            </Button>
-                        </div>
+                        <LogPresetBar
+                            :active-preset="activePreset"
+                            :is-loading="isLoading"
+                            @preset="applyPreset"
+                            @reload="load(currentPage)"
+                        />
 
                         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                            <div class="grid gap-2">
-                                <Label for="transaction-from">Dari</Label>
-                                <Input
-                                    id="transaction-from"
-                                    v-model="fromDate"
-                                    type="date"
-                                    class="min-h-11 tabular-nums"
-                                    :disabled="isLoading"
-                                    @change="onDateChange"
-                                />
-                            </div>
-                            <div class="grid gap-2">
-                                <Label for="transaction-until">Sampai</Label>
-                                <Input
-                                    id="transaction-until"
-                                    v-model="untilDate"
-                                    type="date"
-                                    class="min-h-11 tabular-nums"
-                                    :disabled="isLoading"
-                                    @change="onDateChange"
-                                />
-                            </div>
+                            <LogDateInputs
+                                id-prefix="transaction"
+                                v-model:from-date="fromDate"
+                                v-model:until-date="untilDate"
+                                :is-loading="isLoading"
+                                @change="onDateChange"
+                            />
                             <div class="grid gap-2">
                                 <Label for="transaction-type">
                                     Jenis transaksi
@@ -287,77 +172,14 @@ onMounted(() => {
                                     :disabled="isLoading"
                                 />
                             </div>
-                            <div class="grid gap-2">
-                                <Label for="transaction-device">
-                                    Perangkat
-                                </Label>
-                                <Select
-                                    v-model="deviceFilter"
-                                    :disabled="isLoading"
-                                    @update:model-value="applyFilters"
-                                >
-                                    <SelectTrigger
-                                        id="transaction-device"
-                                        class="min-h-11 w-full bg-background"
-                                    >
-                                        <SelectValue
-                                            placeholder="Semua perangkat"
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem
-                                            value="all"
-                                            class="min-h-11"
-                                        >
-                                            Semua perangkat
-                                        </SelectItem>
-                                        <SelectItem
-                                            v-for="device in filterDevices"
-                                            :key="device.id"
-                                            :value="String(device.id)"
-                                            class="min-h-11"
-                                        >
-                                            {{ device.device_code }} ·
-                                            {{ device.device_name }}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div class="grid gap-2">
-                                <Label for="transaction-email">
-                                    Email perangkat
-                                </Label>
-                                <Select
-                                    v-model="emailFilter"
-                                    :disabled="isLoading"
-                                    @update:model-value="applyFilters"
-                                >
-                                    <SelectTrigger
-                                        id="transaction-email"
-                                        class="min-h-11 w-full bg-background"
-                                    >
-                                        <SelectValue
-                                            placeholder="Semua email"
-                                        />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem
-                                            value="all"
-                                            class="min-h-11"
-                                        >
-                                            Semua email
-                                        </SelectItem>
-                                        <SelectItem
-                                            v-for="email in deviceEmailOptions"
-                                            :key="email"
-                                            :value="email"
-                                            class="min-h-11"
-                                        >
-                                            {{ email }}
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                            <LogDeviceSelects
+                                id-prefix="transaction"
+                                v-model:device-filter="deviceFilter"
+                                v-model:email-filter="emailFilter"
+                                :devices="filterDevices"
+                                :is-loading="isLoading"
+                                @apply="applyFilters"
+                            />
                             <div class="grid gap-2">
                                 <Label for="transaction-cif">CIF</Label>
                                 <Input
@@ -388,43 +210,11 @@ onMounted(() => {
                                     IP.
                                 </p>
                             </div>
-                            <div class="grid gap-2">
-                                <Label>Urutan</Label>
-                                <div
-                                    class="flex gap-2"
-                                    role="group"
-                                    aria-label="Urutan"
-                                >
-                                    <Button
-                                        type="button"
-                                        class="min-h-11 min-w-11 flex-1"
-                                        :variant="
-                                            sortOrder === 'desc'
-                                                ? 'default'
-                                                : 'outline'
-                                        "
-                                        :aria-pressed="sortOrder === 'desc'"
-                                        :disabled="isLoading"
-                                        @click="setSort('desc')"
-                                    >
-                                        Terbaru
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        class="min-h-11 min-w-11 flex-1"
-                                        :variant="
-                                            sortOrder === 'asc'
-                                                ? 'default'
-                                                : 'outline'
-                                        "
-                                        :aria-pressed="sortOrder === 'asc'"
-                                        :disabled="isLoading"
-                                        @click="setSort('asc')"
-                                    >
-                                        Terlama
-                                    </Button>
-                                </div>
-                            </div>
+                            <LogSortToggle
+                                v-model:sort-order="sortOrder"
+                                :is-loading="isLoading"
+                                @sort="setSort"
+                            />
                         </div>
                     </div>
                 </CardContent>
@@ -439,19 +229,7 @@ onMounted(() => {
                 </CardHeader>
 
                 <CardContent>
-                    <div
-                        v-if="rows.length === 0"
-                        class="flex flex-col items-center justify-center gap-3 rounded-lg bg-[rgba(249,250,251,0.4)] p-6 text-center"
-                    >
-                        <ScrollText
-                            class="size-10 text-muted-foreground"
-                            aria-hidden="true"
-                        />
-                        <p class="max-w-xs text-sm text-muted-foreground">
-                            Tidak ada data untuk filter ini. Coba longgarkan
-                            filter periode atau kata kunci yang Anda pakai.
-                        </p>
-                    </div>
+                    <LogEmptyState v-if="rows.length === 0" />
 
                     <div v-else class="overflow-x-auto">
                         <table class="w-full min-w-300 text-left text-sm">
@@ -478,26 +256,10 @@ onMounted(() => {
                                         class="border-b border-gray-200 last:border-b-0 even:bg-gray-50"
                                     >
                                         <td :class="tdClass">
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                class="min-h-11 min-w-11"
-                                                :aria-expanded="
-                                                    isExpanded(row.id)
-                                                "
-                                                aria-label="Tampilkan atau sembunyikan detail baris"
-                                                @click="toggleExpand(row.id)"
-                                            >
-                                                <ChevronDown
-                                                    v-if="isExpanded(row.id)"
-                                                    aria-hidden="true"
-                                                />
-                                                <ChevronRight
-                                                    v-else
-                                                    aria-hidden="true"
-                                                />
-                                            </Button>
+                                            <LogExpandButton
+                                                :expanded="isExpanded(row.id)"
+                                                @toggle="toggleExpand(row.id)"
+                                            />
                                         </td>
                                         <td
                                             :class="[
@@ -557,26 +319,9 @@ onMounted(() => {
                                             {{ formatAmount(row.amount) }}
                                         </td>
                                         <td :class="tdClass">
-                                            <template
-                                                v-if="row.device !== null"
-                                            >
-                                                <span class="font-medium">
-                                                    {{ row.device.device_code }}
-                                                </span>
-                                                <span
-                                                    class="mt-0.5 block text-xs text-muted-foreground"
-                                                >
-                                                    {{ row.device.device_name }}
-                                                </span>
-                                                <Badge
-                                                    v-if="row.device.is_deleted"
-                                                    variant="secondary"
-                                                    class="mt-1"
-                                                >
-                                                    dihapus
-                                                </Badge>
-                                            </template>
-                                            <span v-else>-</span>
+                                            <LogDeviceCell
+                                                :device="row.device"
+                                            />
                                         </td>
                                         <td
                                             :class="[
@@ -637,68 +382,14 @@ onMounted(() => {
                     </div>
                 </CardContent>
 
-                <CardFooter
-                    v-if="pagination !== null && pagination.total > 0"
-                    class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
-                >
-                    <p class="text-sm text-muted-foreground tabular-nums">
-                        Halaman {{ currentPage }} dari {{ lastPage }} ·
-                        {{ pagination.total }} catatan
-                    </p>
-
-                    <nav
-                        aria-label="Navigasi halaman"
-                        class="flex items-center gap-1"
-                    >
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            class="min-h-11 min-w-11 text-muted-foreground hover:text-foreground"
-                            :disabled="isLoading || currentPage <= 1"
-                            aria-label="Halaman sebelumnya"
-                            @click="goToPage(currentPage - 1)"
-                        >
-                            <ChevronsLeft class="size-4" aria-hidden="true" />
-                        </Button>
-
-                        <Button
-                            v-for="page in visiblePages"
-                            :key="page"
-                            type="button"
-                            :variant="
-                                page === currentPage ? 'default' : 'ghost'
-                            "
-                            size="icon"
-                            :class="[
-                                'min-h-11 min-w-11 tabular-nums',
-                                page === currentPage
-                                    ? 'cursor-default shadow-sm hover:bg-primary'
-                                    : 'font-normal text-muted-foreground hover:text-foreground',
-                            ]"
-                            :disabled="isLoading"
-                            :aria-current="
-                                page === currentPage ? 'page' : undefined
-                            "
-                            :aria-label="`Halaman ${page}`"
-                            @click="page !== currentPage && goToPage(page)"
-                        >
-                            {{ page }}
-                        </Button>
-
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            class="min-h-11 min-w-11 text-muted-foreground hover:text-foreground"
-                            :disabled="isLoading || currentPage >= lastPage"
-                            aria-label="Halaman berikutnya"
-                            @click="goToPage(currentPage + 1)"
-                        >
-                            <ChevronsRight class="size-4" aria-hidden="true" />
-                        </Button>
-                    </nav>
-                </CardFooter>
+                <LogPagination
+                    v-if="pagination !== null"
+                    :current-page="currentPage"
+                    :last-page="lastPage"
+                    :total="pagination.total"
+                    :is-loading="isLoading"
+                    @page="goToPage"
+                />
             </Card>
         </template>
     </div>

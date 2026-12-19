@@ -163,7 +163,7 @@ describe('useActivityLogs', () => {
         await logs.load(1);
         logs.cifText.value = '000777';
         await nextTick();
-        await vi.advanceTimersByTimeAsync(999);
+        await vi.advanceTimersByTimeAsync(299);
         expect(mockedApiRequest).toHaveBeenCalledTimes(1);
         await vi.advanceTimersByTimeAsync(1);
         await nextTick();
@@ -173,5 +173,17 @@ describe('useActivityLogs', () => {
         expect(logs.pageErrorRequestId.value).toBe('activity-failure');
         expect(logs.rows.value).toEqual([existingRow]);
         scope.stop();
+    });
+
+    it('cancels a pending debounced load when the scope is disposed', async () => {
+        mockedApiRequest.mockResolvedValue(successResult([]));
+        const { logs, scope } = createLogs();
+
+        logs.cifText.value = '000777';
+        await nextTick();
+        scope.stop();
+        await vi.advanceTimersByTimeAsync(1000);
+
+        expect(mockedApiRequest).not.toHaveBeenCalled();
     });
 });

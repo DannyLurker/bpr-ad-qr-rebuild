@@ -318,7 +318,7 @@ spec [0016](../specs/0016-log-viewers/index.md) · code in `app/Services/Logs/Lo
     - [x] Pest and Vitest coverage plus `api:check`, `build`, `check`, `types:check`, and `ci:check` (`AC-8`)
 - [x] Verify it: `/check verify log viewers`
 - [x] Test it: `/test log viewers`
-- [ ] Review it (fresh model): `/check review log viewers`
+- [x] Review it (fresh model): `/check review log viewers`
 - [ ] Document it: `/document log viewers`
 
 ### 17. Printer & master API health diagnostics · in-progress

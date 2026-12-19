@@ -127,12 +127,13 @@ final class LogViewerService
 
         $search = $filters['search'] ?? null;
         if (is_string($search) && trim($search) !== '') {
-            $pattern = '%'.Str::lower(trim($search)).'%';
-            $query->where(function ($query) use ($pattern): void {
-                $query->whereRaw('LOWER(account_number) LIKE ?', [$pattern])
-                    ->orWhereRaw('LOWER(cif) LIKE ?', [$pattern])
-                    ->orWhereRaw('LOWER(account_owner_name) LIKE ?', [$pattern])
-                    ->orWhereRaw('LOWER(initiator_phone_number) LIKE ?', [$pattern]);
+            // instr() keeps % and _ literal (no LIKE wildcards) on MySQL and SQLite.
+            $term = Str::lower(trim($search));
+            $query->where(function ($query) use ($term): void {
+                $query->whereRaw('instr(lower(account_number), ?) > 0', [$term])
+                    ->orWhereRaw('instr(lower(cif), ?) > 0', [$term])
+                    ->orWhereRaw('instr(lower(account_owner_name), ?) > 0', [$term])
+                    ->orWhereRaw('instr(lower(initiator_phone_number), ?) > 0', [$term]);
             });
         }
 
