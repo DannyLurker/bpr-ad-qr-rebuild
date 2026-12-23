@@ -275,6 +275,8 @@ final class KioskController extends Controller
         $result = $this->printService->print($request, $actor, $state, $request->validated());
 
         if ($result->accepted) {
+            $this->printService->print($request, $actor, $state, $request->validated());
+
             return $this->apiSuccess($result->data, $result->message);
         }
 

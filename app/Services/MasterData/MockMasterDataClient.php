@@ -151,7 +151,7 @@ final class MockMasterDataClient implements MasterDataClientInterface
                     ],
                 ],
             ],
-            '000655' => [
+            '123456' => [
                 'status' => [
                     'code' => '000',
                     'message' => 'Success',
@@ -160,8 +160,8 @@ final class MockMasterDataClient implements MasterDataClientInterface
                     [
                         'kdunit' => '100',
                         'produk' => 'T',
-                        'norek' => '1000655001',
-                        'cif' => '000655',
+                        'norek' => '012345689',
+                        'cif' => '123456',
                         'nama_cif' => 'gab',
                         'nama_rek' => '',
                         'nama_rekening' => 'gab',
@@ -171,8 +171,8 @@ final class MockMasterDataClient implements MasterDataClientInterface
                     [
                         'kdunit' => '100',
                         'produk' => 'D',
-                        'norek' => '1000655002',
-                        'cif' => '000655',
+                        'norek' => '1123456789',
+                        'cif' => '123456',
                         'nama_cif' => 'gab',
                         'nama_rek' => '',
                         'nama_rekening' => 'gab',
@@ -182,8 +182,8 @@ final class MockMasterDataClient implements MasterDataClientInterface
                     [
                         'kdunit' => '100',
                         'produk' => 'D',
-                        'norek' => '1000655003',
-                        'cif' => '000655',
+                        'norek' => '2123456789',
+                        'cif' => '123456',
                         'nama_cif' => 'gab',
                         'nama_rek' => '',
                         'nama_rekening' => 'gab',

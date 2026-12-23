@@ -287,7 +287,7 @@ const downloadPdf = async (): Promise<void> => {
                                     :disabled="isSubmitting"
                                     :aria-invalid="fieldError !== null"
                                     aria-describedby="cif-help cif-error"
-                                    maxlength="7"
+                                    maxlength="6"
                                 />
                             </div>
                             <InputError

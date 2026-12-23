@@ -11,7 +11,7 @@ const devOrigin =
     (dockerDev ? process.env.APP_URL || 'https://localhost' : undefined);
 
 // makesure the ipconfig match to device ip address, otherwise hmr will not work
-const hmrHost = process.env.VITE_HMR_HOST || '192.168.1.9';
+const hmrHost = process.env.VITE_HMR_HOST || '192.168.10.252';
 const hmrClientPort =
     process.env.VITE_HMR_CLIENT_PORT ||
     (dockerDev ? process.env.APP_HTTPS_PORT || '443' : undefined);
